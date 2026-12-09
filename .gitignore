@@ -20,6 +20,9 @@ node_modules/
 # generated
 logo.txt
 dist/
+env-config.js
+.local-db.json
+.local-db.json.bak
 
 # content must live in Supabase only, never in the public repo
 knowledge.json

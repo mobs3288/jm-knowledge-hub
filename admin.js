@@ -1,9 +1,30 @@
 (function () {
   "use strict";
 
-  const SB_URL = "https://dqeldbwpvbujrpqnecws.supabase.co";
-  const SB_KEY = "sb_publishable_J6aSq9sZY0QHA70VVY9IgA_ZKMmENgi";
+  const ENV_CFG = window.__JM_ENV__ || {};
+  const APP_ENV = ENV_CFG.env === "production" ? "production" : (ENV_CFG.env === "local" ? "local" : "");
+  const SB_URL = String(ENV_CFG.supabaseUrl || "").replace(/\/+$/, "");
+  const SB_KEY = String(ENV_CFG.supabaseKey || "");
   const AUTH_KEY = "jmhub.auth";
+
+  function isLocalHostUrl(url) {
+    try {
+      const u = new URL(String(url || ""), location.origin);
+      return (u.protocol === "http:" || u.protocol === "https:") && ["127.0.0.1", "localhost", "::1"].includes(u.hostname.toLowerCase());
+    } catch (e) { return false; }
+  }
+  function envError() {
+    if (!APP_ENV || !SB_URL || !SB_KEY) {
+      return "Konfigurasi environment belum dibuat. Jalankan `python build.py` terlebih dahulu.";
+    }
+    if (APP_ENV === "local" && (!isLocalHostUrl(SB_URL) || SB_URL.toLowerCase().includes("supabase.co"))) {
+      return "Pelanggaran isolasi environment: mode LOCAL tidak boleh terhubung ke URL produksi.";
+    }
+    if (APP_ENV === "production" && (isLocalHostUrl(SB_URL) || SB_KEY.toLowerCase().includes("local-dev"))) {
+      return "Pelanggaran isolasi environment: mode PRODUCTION tidak boleh memakai konfigurasi local/mock.";
+    }
+    return "";
+  }
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -48,6 +69,8 @@
   }
 
   function api(path, opts = {}, token) {
+    const err = envError();
+    if (err) return Promise.reject(new Error(err));
     const headers = { apikey: SB_KEY, ...(opts.headers || {}) };
     if (opts.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
     if (token) headers.Authorization = "Bearer " + token;
@@ -162,6 +185,10 @@
   }
 
   async function boot() {
+    const badge = $("#envBadge");
+    if (badge) badge.hidden = APP_ENV !== "local";
+    const cfgErr = envError();
+    if (cfgErr) { showLogin(cfgErr); return; }
     const sess = readAuth();
     if (!sess) { showLogin(""); return; }
     if (!await ensureSession(sess)) { showLogin("Sesi berakhir. Masuk lagi."); return; }

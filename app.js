@@ -1645,6 +1645,11 @@ async function fetchContribStats(headers){
   return [];
 }
 async function loadContributors(force){
+  if(appEnv()==="local"){
+    state.contributors={...CONTRIB_FALLBACK,source:"local-fixture"};
+    if(location.hash.startsWith("#/contributors"))route();
+    return;
+  }
   const cached=getStore(CONTRIB_CACHE,null);
   if(!force&&cached&&cached.data&&Date.now()-cached.ts<15*60*1000){
     state.contributors={...cached.data,source:"cache"};
@@ -2463,8 +2468,40 @@ async function authInit(){
 function logoutAuth(){state.auth=null;state.remote.token="";state.remote.rev=null;state.remote.pending=false;state.data=clone(EMBEDDED);state.appChosen=false;state.relock=false;try{localStorage.removeItem("jmhub.auth");localStorage.removeItem(DATA_KEY);sessionStorage.removeItem("jmhub.app");sessionStorage.removeItem("jmhub.locked")}catch(e){}showLockForm("");updateAuthUI();updateRoleUI();try{route()}catch(e){}toast("Sudah keluar")}
 function requireAuth(){if(state.auth)return true;openAuthModal();toast("Login dulu untuk mengedit");return false}
 
+function isLocalHostUrl(url){
+  try{
+    const base=(typeof location!=="undefined"&&location.origin&&location.origin!=="null")?location.origin:"http://127.0.0.1";
+    const u=new URL(String(url||""),base);
+    return (u.protocol==="http:"||u.protocol==="https:")&&["127.0.0.1","localhost","::1"].includes(u.hostname.toLowerCase());
+  }catch(e){return false}
+}
+function appEnv(){
+  const e=state.data?.meta?.env||(typeof window!=="undefined"&&window.__JM_ENV__?.env)||"";
+  if(e==="local"||e==="production")return e;
+  return isLocalHostUrl(state.remote?.cfg?.url||"")?"local":"production";
+}
+function validateRuntimeEnv(){
+  const cfg=state.remote.cfg||{};
+  if(!cfg.url||!cfg.key)return true;
+  const env=appEnv();
+  if(env==="local"){
+    if(!isLocalHostUrl(cfg.url)||String(cfg.url).toLowerCase().includes("supabase.co")){
+      throw new Error("Pelanggaran isolasi environment: mode LOCAL tidak boleh terhubung ke URL produksi ("+cfg.url+").");
+    }
+  }else{
+    if(isLocalHostUrl(cfg.url)||String(cfg.key).toLowerCase().includes("local-dev")){
+      throw new Error("Pelanggaran isolasi environment: mode PRODUCTION tidak boleh memakai konfigurasi local/mock.");
+    }
+  }
+  return true;
+}
+function updateEnvBadge(){
+  const b=$("#envBadge");if(!b)return;
+  b.hidden=appEnv()!=="local";
+}
+
 /* ---------- Supabase shared sync (publishable key + authenticated editor) ---------- */
-function sbBase(){return (state.remote.cfg.url||"").replace(/\/+$/,"")}
+function sbBase(){validateRuntimeEnv();return (state.remote.cfg.url||"").replace(/\/+$/,"")}
 function sbHeaders(auth){
   const h={"apikey":state.remote.cfg.key,"Content-Type":"application/json"};
   const token=state.remote.token||(state.auth&&state.auth.access_token)||"";
@@ -2538,6 +2575,7 @@ function deviceLabel(ua){
   return b+" · "+o;
 }
 async function publicIP(){
+  if(appEnv()==="local")return "127.0.0.1";
   let ip=sessionStorage.getItem("jmhub.ip");if(ip)return ip;
   try{const r=await fetch("https://api.ipify.org?format=json",{cache:"no-store"});const j=await r.json();ip=j.ip;sessionStorage.setItem("jmhub.ip",ip)}catch(e){ip=null}
   return ip;
@@ -2918,6 +2956,8 @@ async function init(){
 
   const su=state.data.meta.supabase||{};
   if(su.url&&su.key)state.remote.cfg={url:su.url,key:su.key};
+  try{validateRuntimeEnv()}catch(err){showLockForm(err.message);return}
+  updateEnvBadge();
 
   await authInit();
 
@@ -2969,6 +3009,6 @@ async function init(){
     }
   },10*60*1000);
 }
-window.JMHub={state,sessions,sessionById,openTopicForm,renderBlockList,sbPush,sbPull,learningOrder,nextUnfinished,continueTarget,takeawaysOf,viewCheatsheet};
+window.JMHub={state,sessions,sessionById,openTopicForm,renderBlockList,sbPush,sbPull,learningOrder,nextUnfinished,continueTarget,takeawaysOf,viewCheatsheet,appEnv,validateRuntimeEnv,publicIP,loadContributors};
 document.addEventListener("DOMContentLoaded",init);
 })();

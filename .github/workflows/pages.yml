@@ -24,14 +24,16 @@ jobs:
           python-version: "3.12"
       - name: Build standalone index.html
         env:
+          APP_ENV: production
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
-        run: python build.py
+        run: python build.py --env production
       - name: Check Angkatan data
         run: node tests/angkatan-check.js
       - name: Verify build output
         run: |
           test -f index.html
+          test -f env-config.js
           test -f jh.html
           grep -q "Jetro Knowledge Hub" index.html
           grep -q "Jetro Hub" jh.html
@@ -41,8 +43,12 @@ jobs:
           test -f assets/angkatan-editor.js
           test -f assets/angkatan.css
           test -f assets/angkatan-editor.css
+          ! grep -q '"env":"local"' env-config.js
+          ! grep -q 'local-dev-anon-key' index.html
+          ! grep -q '127.0.0.1' index.html
           mkdir -p dist
           cp index.html dist/
+          cp env-config.js dist/
           cp jh.html dist/
           cp admin.html dist/
           cp admin.css dist/

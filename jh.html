@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://dqeldbwpvbujrpqnecws.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Jetro Hub — Arsip Angkatan</title>
 <meta name="description" content="Jetro Hub — arsip angkatan Jetroadster: peta organisasi 3D/2D, divisi, profil anggota, dan pengelolaan data angkatan.">
 <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -339,6 +339,7 @@ body.jh-locked .app{filter:blur(10px);pointer-events:none;user-select:none}
       <div class="crumb"><span>Jetro Hub</span><i>/</i><b>Angkatan</b></div>
       <div class="top-actions">
         <a class="icon-btn" href="index.html?apps=1" title="Pilih aplikasi" aria-label="Pilih aplikasi">▦</a>
+        <span class="env" id="jhEnvBadge" hidden title="Mode pengembangan lokal terisolasi">LOCAL</span>
         <span class="env" id="envBatch">Batch 2 · 2026</span>
         <button class="icon-btn" type="button" data-soon="Notifikasi" aria-label="Notifikasi">🔔</button>
         <button class="icon-btn" type="button" id="jhLogoutTop" title="Keluar" aria-label="Keluar">⎋</button>
@@ -597,23 +598,41 @@ body.jh-locked .app{filter:blur(10px);pointer-events:none;user-select:none}
   </div>
 </dialog>
 
+<script src="env-config.js"></script>
 <script src="assets/angkatan-data.js" defer></script>
 <script src="assets/angkatan.js" defer></script>
 <script src="assets/angkatan-editor.js" defer></script>
 <script>
 (function(){
   const $=(s,r=document)=>r.querySelector(s);
-  const SB_URL="https://dqeldbwpvbujrpqnecws.supabase.co";
-  const SB_KEY="sb_publishable_J6aSq9sZY0QHA70VVY9IgA_ZKMmENgi";
+  const ENV_CFG=window.__JM_ENV__||{};
+  const APP_ENV=ENV_CFG.env==="production"?"production":(ENV_CFG.env==="local"?"local":"");
+  const SB_URL=String(ENV_CFG.supabaseUrl||"").replace(/\/+$/,"");
+  const SB_KEY=String(ENV_CFG.supabaseKey||"");
   const AUTH_KEY="jmhub.auth";
+  function isLocalHostUrl(url){
+    try{
+      const u=new URL(String(url||""),location.origin);
+      return (u.protocol==="http:"||u.protocol==="https:")&&["127.0.0.1","localhost","::1"].includes(u.hostname.toLowerCase());
+    }catch(e){return false}
+  }
+  function envError(){
+    if(!APP_ENV||!SB_URL||!SB_KEY)return "Konfigurasi environment belum dibuat. Jalankan `python build.py` terlebih dahulu.";
+    if(APP_ENV==="local"&&(!isLocalHostUrl(SB_URL)||SB_URL.toLowerCase().includes("supabase.co")))return "Pelanggaran isolasi environment: mode LOCAL tidak boleh terhubung ke URL produksi.";
+    if(APP_ENV==="production"&&(isLocalHostUrl(SB_URL)||SB_KEY.toLowerCase().includes("local-dev")))return "Pelanggaran isolasi environment: mode PRODUCTION tidak boleh memakai konfigurasi local/mock.";
+    return "";
+  }
   const roleLabel=r=>r==="owner"?"Owner":r==="admin"?"Admin":r==="maintainer"?"Maintainer":r==="viewer"?"Viewer":"Akses terbatas";
   function api(path,opts={},token){
+    const err=envError();
+    if(err)return Promise.reject(new Error(err));
     const headers={apikey:SB_KEY,"Content-Type":"application/json",...(opts.headers||{})};
     if(token)headers.Authorization="Bearer "+token;
     return fetch(SB_URL+path,{...opts,headers});
   }
   function readAuth(){try{return JSON.parse(localStorage.getItem(AUTH_KEY)||"null")}catch(e){return null}}
   function saveAuth(a){try{localStorage.setItem(AUTH_KEY,JSON.stringify(a))}catch(e){}}
+  window.JH_SUPABASE={url:SB_URL,key:SB_KEY,getSession:readAuth};
   window.JH_SUPABASE={url:SB_URL,key:SB_KEY,getSession:readAuth};
   function setAppLocked(locked){
     const app=document.querySelector(".app");
@@ -731,6 +750,9 @@ body.jh-locked .app{filter:blur(10px);pointer-events:none;user-select:none}
   $("#jhLogout")?.addEventListener("click",logout);
   $("#jhLogoutTop")?.addEventListener("click",logout);
   async function bootAuth(){
+    const badge=$("#jhEnvBadge");if(badge)badge.hidden=APP_ENV!=="local";
+    const err=envError();
+    if(err){showLogin(err);return}
     const sess=readAuth();
     if(sess){try{if(await unlockWithSession(sess))return}catch(e){}}
     showLogin("");

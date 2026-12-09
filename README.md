@@ -257,3 +257,74 @@ logo, and the login/registration UI. GitHub Pages always serves these publicly.
 If you need the **page itself** hidden (not just the data), put the site behind
 an identity-aware proxy such as Cloudflare Access, or host it on a platform with
 built-in SSO. The Supabase login gate remains mandatory in every case.
+
+---
+
+## Local Development vs Production Environment Separation
+
+This project enforces strict isolation between **local development (`local`)** and **production (`production`)**.
+
+### How Local Mode Works
+
+- **Default environment:** Running `python build.py` (without `--env`) or `node scripts/local_server.mjs` always defaults to `local` mode.
+- **Zero production dependencies:** Local mode does not require `.env`, production Supabase credentials, or internet access.
+- **Isolated local simulation server:** `scripts/local_server.mjs` serves all static apps (`index.html`, `jh.html`, `admin.html`) on `http://127.0.0.1:4173` and simulates Supabase Auth (`/auth/v1/*`), PostgREST (`/rest/v1/*`), RLS role/status checks, and all RPCs (`/rest/v1/rpc/*`) backed by `.local-db.json` (gitignored).
+- **Visual indicator:** A `LOCAL` badge is shown in the top bar of Knowledge Hub, Jetro Hub, and Admin when running in `local` mode.
+- **Runtime & build guardrails:** `build.py` and the browser apps (`app.js`, `admin.js`, `jh.html`) fail loudly if a production `*.supabase.co` URL is used in `local` mode, or if a local/mock URL/key is used in `production` mode.
+
+### Starting the Application Locally
+
+```powershell
+node scripts/local_server.mjs
+```
+
+This automatically builds `index.html` and `env-config.js` in `local` mode and starts the server at `http://127.0.0.1:4173`.
+
+- **Knowledge Hub:** `http://127.0.0.1:4173/index.html`
+- **Jetro Hub:** `http://127.0.0.1:4173/jh.html`
+- **Admin:** `http://127.0.0.1:4173/admin.html`
+
+Seeded local test accounts (password for all: `localdev123`):
+
+| Email | Role | Status |
+| --- | --- | --- |
+| `owner@local.test` | `owner` | `approved` |
+| `admin@local.test` | `admin` | `approved` |
+| `maintainer@local.test` | `maintainer` | `approved` |
+| `viewer@local.test` | `viewer` | `approved` |
+| `pending@local.test` | `viewer` | `pending` |
+| `rejected@local.test` | `viewer` | `rejected` |
+
+### Resetting Local Data
+
+To reset `.local-db.json` back to the initial fixtures:
+
+```powershell
+node scripts/local_server.mjs --reset --only
+```
+
+Or reset and start immediately:
+
+```powershell
+node scripts/local_server.mjs --reset
+```
+
+### Switching Environments & Production Injection
+
+- **Local build (default):** `python build.py` or `python build.py --env local`
+- **Production build:** `python build.py --env production` (or `APP_ENV=production`)
+  - Requires `SUPABASE_URL` and `SUPABASE_ANON_KEY` in the environment.
+  - Rejects `127.0.0.1`/`localhost`, `local-dev` keys, non-HTTPS URLs, and `service_role` keys.
+- **CI/CD deployment:** `.github/workflows/pages.yml` explicitly runs `python build.py --env production` using GitHub repository variables (`vars.SUPABASE_URL`, `vars.SUPABASE_ANON_KEY`) and verifies that `index.html` and `env-config.js` do not contain `local` or `127.0.0.1` configuration before deploying to GitHub Pages.
+
+### Troubleshooting
+
+- **"Konfigurasi environment belum dibuat" in `admin.html` or `jh.html`:** Run `python build.py` (or `node scripts/local_server.mjs`) to generate `env-config.js`.
+- **"SUPABASE_URL produksi terdeteksi saat build mode 'local'":** Unset `SUPABASE_URL` in your shell before running `python build.py`, or pass `--env production` if you intentionally want a production build.
+- **Tests:** Run the environment isolation and local server suites anytime:
+  ```powershell
+  python tests/env-isolation-check.py
+  node tests/local-server-check.mjs
+  node tests/xss-check.js
+  python tests/publish-materi-check.py
+  ```
