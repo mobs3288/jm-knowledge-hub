@@ -43,6 +43,7 @@ jobs:
           test -f assets/angkatan-editor.js
           test -f assets/angkatan.css
           test -f assets/angkatan-editor.css
+          test -f assets/agenda-calendar.js
           ! grep -q '"env":"local"' env-config.js
           ! grep -q 'local-dev-anon-key' index.html
           ! grep -q '127.0.0.1' index.html

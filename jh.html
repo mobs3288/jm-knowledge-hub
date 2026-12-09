@@ -19,11 +19,11 @@
   --bg:#f4f6f9;--panel:#fff;--panel-2:#eef2f7;--text:#172033;--muted:#647084;
   --line:#e1e6ef;--line-2:#cfd6e3;--ok:#0e7a4f;--ok-soft:#e6f6ee;--warn:#9a6400;--warn-soft:#fff4df;
   --shadow:0 1px 2px rgba(16,24,40,.05),0 12px 32px rgba(16,24,40,.07);
-  --radius:16px;--sidebar:272px;--font:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --radius:16px;--sidebar:272px;--font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
 *{box-sizing:border-box}
 html,body{min-height:100%;overflow-x:hidden}
-body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:14.5px;line-height:1.55;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.62;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 img{max-width:100%}
 a{color:inherit;text-decoration:none}
 button{font-family:inherit}
@@ -252,6 +252,75 @@ button{font-family:inherit}
   .page-foot{flex-direction:column}
 }
 
+/* Agenda & Kalender (s.d. 2099) */
+.agenda-section{margin-top:0;scroll-margin-top:76px}
+.agenda-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.cal-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 0 12px}
+.cal-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cal-nav select,.cal-nav input[type="number"],.cal-btn{padding:7px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:600 13px var(--font);cursor:pointer}
+.cal-nav input[type="number"]{width:84px;cursor:text}
+.cal-btn:hover{border-color:var(--line-2);background:var(--panel-2)}
+.cal-legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+.cal-legend span{display:inline-flex;align-items:center;gap:5px}
+.cal-dot{width:9px;height:9px;border-radius:3px;display:inline-block;flex:0 0 auto}
+.cal-dot.libur{background:#b42318}
+.cal-dot.cuti{background:var(--warn)}
+.cal-dot.event{background:var(--navy)}
+.cal-source-note{font-size:13px;line-height:1.5;color:var(--muted);margin:0 0 14px}
+.cal-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr);gap:18px;align-items:start}
+.cal-weekdays{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:8px;text-align:center;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.cal-weekdays .sun{color:#b42318}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-cell{min-height:90px;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--panel);text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:5px;min-width:0;transition:border-color .12s,background .12s}
+.cal-cell:hover{border-color:var(--navy);background:var(--panel-2)}
+.cal-cell.other{opacity:.45;background:var(--bg)}
+.cal-cell.today{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.cal-cell.selected{border-color:var(--navy);background:#eef3fb}
+.cal-cell.is-libur{background:#fdf3f2}
+.cal-cell.is-cuti{background:#fffaf0}
+.cal-day-row{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.cal-num{font-size:14px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+.cal-cell.sun .cal-num,.cal-cell.is-libur .cal-num{color:#b42318}
+.cal-today-tag{font-size:9.5px;font-weight:800;text-transform:uppercase;background:var(--teal);color:#fff;border-radius:999px;padding:2px 6px}
+.cal-pills{display:flex;flex-direction:column;gap:3px;min-width:0}
+.cal-pill{font-size:11.5px;line-height:1.35;padding:3px 6px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.cal-pill.libur{background:#fde8e8;color:#b42318}
+.cal-pill.cuti{background:var(--warn-soft);color:var(--warn)}
+.cal-pill.event{background:#e6eefb;color:var(--navy)}
+.cal-side{display:flex;flex-direction:column;gap:14px}
+.cal-side-card{padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)}
+.cal-detail-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.cal-detail-head h3{margin:3px 0 0;font-size:17px;color:var(--navy);line-height:1.3}
+.cal-list{display:flex;flex-direction:column;gap:9px;margin-top:12px}
+.cal-item{padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--panel);display:flex;flex-direction:column;gap:5px}
+.cal-item b{font-size:14px;line-height:1.4}
+.cal-item-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.cal-item-actions{display:flex;gap:4px;flex:0 0 auto}
+.btn-mini{padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--text);font-size:11.5px;font-weight:600;cursor:pointer}
+.btn-mini.danger{color:#b42318;border-color:#f3c4c0}
+.cal-meta{font-size:13px;line-height:1.5;color:var(--muted)}
+.cal-empty{margin:4px 0;font-size:13.5px;line-height:1.5;color:var(--muted)}
+.cal-summary-row{display:flex;align-items:center;gap:9px;width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel);text-align:left;cursor:pointer}
+.cal-summary-row:hover{border-color:var(--navy)}
+.cal-summary-date{font-size:12.5px;font-weight:700;color:var(--navy);min-width:52px;font-variant-numeric:tabular-nums}
+.cal-summary-copy{min-width:0;flex:1}
+.cal-summary-copy b{display:block;font-size:13.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cal-summary-copy small{display:block;font-size:12px;line-height:1.4;color:var(--muted)}
+.btn-soft{padding:7px 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:700 12px var(--font);cursor:pointer}
+.btn-soft.primary{background:var(--yellow);border-color:var(--yellow);color:#14213c}
+.agenda-dialog{border:0;border-radius:16px;padding:0;width:min(460px,92vw);box-shadow:0 24px 70px rgba(0,0,0,.3)}
+.agenda-dialog::backdrop{background:rgba(8,29,64,.55);backdrop-filter:blur(4px)}
+.agenda-dialog-inner{padding:20px 22px;background:var(--panel);color:var(--text)}
+.agenda-dialog-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.agenda-dialog-head h2{margin:0;font-size:18px;color:var(--navy)}
+.agenda-form{display:grid;gap:10px}
+.agenda-form label{display:block;font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.agenda-form input,.agenda-form select,.agenda-form textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:13.5px var(--font);background:var(--panel);color:var(--text)}
+.agenda-form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.agenda-form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+@media (max-width:960px){.cal-layout{grid-template-columns:1fr}}
+@media (max-width:640px){.cal-cell{min-height:60px;padding:5px}.cal-pill{font-size:9px;padding:1px 4px}.agenda-form-row{grid-template-columns:1fr}}
+
 /* Supabase Auth gate */
 .jh-gate{position:fixed;inset:0;z-index:900;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 20% 10%,#123a78,#071c3f 55%,#050d1d);overflow-y:auto}
 body.jh-ready .jh-gate{display:none}
@@ -313,7 +382,7 @@ body.jh-locked .app{filter:blur(10px);pointer-events:none;user-select:none}
       <button class="nav-item" type="button" data-goto="mapSection"><span class="ico">⌘</span><span>Struktur Organisasi</span></button>
       <button class="nav-item" type="button" data-goto="membersSection"><span class="ico">◉</span><span>Peserta</span></button>
       <button class="nav-item" type="button" data-goto="gamesSection"><span class="ico">✦</span><span>Games</span><span class="soon">Preview</span></button>
-      <button class="nav-item" type="button" data-soon="Agenda"><span class="ico">▦</span><span>Agenda</span><span class="soon">Soon</span></button>
+      <button class="nav-item" type="button" data-jh-tab="agenda"><span class="ico">📅</span><span>Agenda</span></button>
       <button class="nav-item" type="button" data-soon="Arsip"><span class="ico">▣</span><span>Arsip</span><span class="soon">Soon</span></button>
       <button class="nav-item" type="button" data-soon="Pengaturan"><span class="ico">⚙</span><span>Pengaturan</span><span class="soon">Soon</span></button>
     </nav>
@@ -351,6 +420,7 @@ body.jh-locked .app{filter:blur(10px);pointer-events:none;user-select:none}
     </header>
 
     <main class="content">
+      <div id="jhTabAngkatan">
       <section class="hero angk-hero" id="angkatanTop">
         <div class="hero-copy">
           <div class="eyebrow">Jetro Hub · Angkatan 2026</div>
@@ -538,6 +608,44 @@ body.jh-locked .app{filter:blur(10px);pointer-events:none;user-select:none}
           </div>
         </article>
       </section>
+      </div>
+
+      <div id="jhTabAgenda" hidden>
+      <section class="card agenda-section" id="agendaSection" aria-labelledby="agendaTitle">
+        <div class="agenda-head">
+          <div>
+            <div class="eyebrow">Kalender &amp; Agenda · 2020–2099</div>
+            <h2 id="agendaTitle">Agenda &amp; Hari Libur Nasional</h2>
+          </div>
+          <button type="button" class="btn-soft primary" id="calAddBtn">+ Tambah kegiatan</button>
+        </div>
+        <div class="cal-toolbar">
+          <div class="cal-nav">
+            <button type="button" class="cal-btn" id="calPrev" aria-label="Bulan sebelumnya">‹</button>
+            <select id="calMonth" aria-label="Pilih bulan"></select>
+            <input id="calYear" type="number" min="2020" max="2099" value="2026" aria-label="Pilih tahun (hingga 2099)">
+            <button type="button" class="cal-btn" id="calNext" aria-label="Bulan berikutnya">›</button>
+            <button type="button" class="cal-btn" id="calToday">Hari ini</button>
+          </div>
+          <div class="cal-legend">
+            <span><i class="cal-dot libur"></i> Libur Nasional</span>
+            <span><i class="cal-dot cuti"></i> Cuti Bersama</span>
+            <span><i class="cal-dot event"></i> Kegiatan</span>
+          </div>
+        </div>
+        <p class="cal-source-note" id="calSourceNote"></p>
+        <div class="cal-layout">
+          <div>
+            <div class="cal-weekdays" id="calWeekdays"></div>
+            <div class="cal-grid" id="calGrid"></div>
+          </div>
+          <aside class="cal-side">
+            <div class="cal-side-card" id="calDetail"></div>
+            <div class="cal-side-card" id="calMonthList"></div>
+          </aside>
+        </div>
+      </section>
+      </div>
 
       <footer class="page-foot">
         <span>Jetro Hub · Angkatan 2026 — Batch 2 · 2026/2027</span>
@@ -598,10 +706,60 @@ body.jh-locked .app{filter:blur(10px);pointer-events:none;user-select:none}
   </div>
 </dialog>
 
+<dialog class="agenda-dialog" id="agendaDialog" aria-labelledby="agendaDialogTitle">
+  <div class="agenda-dialog-inner">
+    <div class="agenda-dialog-head">
+      <h2 id="agendaDialogTitle">Tambah Data Kegiatan</h2>
+      <button type="button" class="btn-mini" id="agendaDialogClose" aria-label="Tutup">×</button>
+    </div>
+    <form class="agenda-form" id="agendaForm">
+      <div>
+        <label for="evTitle">Judul kegiatan</label>
+        <input id="evTitle" type="text" maxlength="120" required placeholder="Contoh: Rapat Koordinasi Batch 2">
+      </div>
+      <div class="agenda-form-row">
+        <div>
+          <label for="evDate">Tanggal</label>
+          <input id="evDate" type="date" min="2020-01-01" max="2099-12-31" required>
+        </div>
+        <div>
+          <label for="evTime">Waktu</label>
+          <input id="evTime" type="text" maxlength="40" placeholder="09:00 - 11:00">
+        </div>
+      </div>
+      <div class="agenda-form-row">
+        <div>
+          <label for="evCategory">Kategori</label>
+          <select id="evCategory">
+            <option value="Rapat">Rapat</option>
+            <option value="Pelatihan">Pelatihan</option>
+            <option value="Kunjungan">Kunjungan</option>
+            <option value="Deadline">Deadline</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+        </div>
+        <div>
+          <label for="evLocation">Lokasi / Link</label>
+          <input id="evLocation" type="text" maxlength="100" placeholder="Ruang Rapat / Online">
+        </div>
+      </div>
+      <div>
+        <label for="evNotes">Catatan</label>
+        <textarea id="evNotes" rows="2" maxlength="300" placeholder="Catatan singkat kegiatan..."></textarea>
+      </div>
+      <div class="agenda-form-actions">
+        <button type="button" class="btn-soft" id="agendaCancelBtn">Batal</button>
+        <button type="submit" class="btn-soft primary">Simpan kegiatan</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+
 <script src="env-config.js"></script>
 <script src="assets/angkatan-data.js" defer></script>
 <script src="assets/angkatan.js" defer></script>
 <script src="assets/angkatan-editor.js" defer></script>
+<script src="assets/agenda-calendar.js" defer></script>
 <script>
 (function(){
   const $=(s,r=document)=>r.querySelector(s);
@@ -771,9 +929,33 @@ body.jh-locked .app{filter:blur(10px);pointer-events:none;user-select:none}
     sidebar.classList.toggle("open",open);
     menu.setAttribute("aria-expanded",String(open));
   });
+  function setJhTab(tab){
+    const isAgenda=tab==="agenda";
+    const angEl=document.getElementById("jhTabAngkatan");
+    const agEl=document.getElementById("jhTabAgenda");
+    if(angEl)angEl.hidden=isAgenda;
+    if(agEl)agEl.hidden=!isAgenda;
+    const crumb=$(".crumb b");
+    if(crumb)crumb.textContent=isAgenda?"Agenda & Kalender":"Angkatan";
+  }
+  function setActiveNav(btn){
+    if(!btn||!btn.closest("#nav"))return;
+    document.querySelectorAll("#nav .nav-item").forEach(n=>n.classList.remove("active"));
+    btn.classList.add("active");
+  }
   document.addEventListener("click",e=>{
+    const tabBtn=e.target.closest("[data-jh-tab]");
+    if(tabBtn){
+      setJhTab(tabBtn.dataset.jhTab);
+      setActiveNav(tabBtn);
+      window.scrollTo({top:0,behavior:"auto"});
+      sidebar.classList.remove("open");menu?.setAttribute("aria-expanded","false");
+      return;
+    }
     const go=e.target.closest("[data-goto]");
     if(go){
+      setJhTab("angkatan");
+      setActiveNav(go);
       const behavior=matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth";
       document.getElementById(go.dataset.goto)?.scrollIntoView({behavior,block:"start"});
       sidebar.classList.remove("open");menu?.setAttribute("aria-expanded","false");

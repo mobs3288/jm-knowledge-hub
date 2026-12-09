@@ -6,7 +6,7 @@
   --ok:#0e7a4f; --ok-soft:#e6f6ee; --warn:#a15c00; --warn-soft:#fff4df; --danger:#b42318;
   --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.06);
   --radius:14px; --radius-sm:9px; --sidebar:268px; --toc:250px;
-  --font:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
 [data-theme="dark"]{
   color-scheme:dark;
@@ -18,7 +18,7 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.62;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15.5px;line-height:1.68;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 a{color:var(--accent);text-decoration:none}
 a:hover{text-decoration:underline}
 button{font-family:inherit}
@@ -146,7 +146,7 @@ p{margin:0 0 14px;line-height:1.7}
 .topic .topic-actions{display:flex;gap:4px;margin-left:auto;align-self:center}
 .topic .topic-actions button{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:12px}
 .topic .topic-actions button:hover{color:var(--text);background:var(--panel-2)}
-.topic .body{padding-left:34px;line-height:1.72;max-width:860px}
+.topic .body{padding-left:34px;font-size:15.5px;line-height:1.75;max-width:860px}
 .topic .body>p,.topic .body>ul,.topic .body>ol,.topic .body>blockquote,.subtopic>p,.subtopic>ul,.subtopic>ol,.subtopic>blockquote{max-width:74ch}
 .subtopic{border-left:3px solid var(--line-2);padding:4px 0 4px 18px;margin:24px 0 6px;scroll-margin-top:80px}
 .subtopic h4{font-size:15.5px;margin:0 0 10px;color:var(--text);line-height:1.35}
