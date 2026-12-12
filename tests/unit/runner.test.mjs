@@ -431,6 +431,17 @@ test("static integration contains tables, RPCs, RLS and bridge docs", () => {
   assert.ok(page.includes("runner-realtime.js"));
   assert.ok(page.includes("only light"));
 
+  const recordView = fs.readFileSync(path.join(ROOT, "assets", "runner", "runner-app.js"), "utf8");
+  assert.ok(recordView.includes('id="rnStartMap"'), "record setup must preview the starting location");
+  assert.ok(recordView.includes('id="rnStartLocLine"'), "record setup must show location readiness");
+  assert.ok(recordView.includes('id="rnStartBtn"'), "record start button must be gated by the location check");
+  const runnerRuntime = fs.readFileSync(path.join(ROOT, "src", "js", "runner.js"), "utf8");
+  assert.ok(runnerRuntime.includes("ensureRecordLocation"), "start must wait for the first GPS fix");
+  assert.ok(runnerRuntime.includes("recordLocationStatus"), "record setup must track location acquisition state");
+  assert.ok(runnerRuntime.includes("mapFollowPauseUntil"), "live map must follow the runner's current position");
+  const mapRuntime = fs.readFileSync(path.join(ROOT, "assets", "runner", "runner-map.js"), "utf8");
+  assert.ok(mapRuntime.includes("showLocate"), "preview maps can hide the duplicate locate control");
+
   const bridgeDoc = fs.readFileSync(path.join(ROOT, "docs", "runner", "TRACKING-BRIDGE.md"), "utf8");
   for (const method of [
     "getStatus", "startSession", "pauseSession", "resumeSession", "finishSession",

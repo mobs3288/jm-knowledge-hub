@@ -91,6 +91,7 @@
         maxZoom: options.maxZoom || 18,
         interactive: options.interactive !== false,
         showAttribution: options.showAttribution !== false,
+        showLocate: options.showLocate !== false,
         className: options.className || "",
       };
       this.center = { ...this.options.center };
@@ -165,6 +166,9 @@
         this.root.classList.add("is-static");
         this.controls.hidden = true;
         if (this.search) this.search.hidden = true;
+      } else if (!this.options.showLocate) {
+        const locate = this.controls.querySelector('[data-map-action="locate"]');
+        if (locate) locate.hidden = true;
       }
       if (!this.options.showAttribution) {
         const attr = this.root.querySelector(".rn-map-attribution");

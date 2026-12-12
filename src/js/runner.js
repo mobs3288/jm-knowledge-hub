@@ -65,7 +65,7 @@
     profileView: null,
     profileUserId: null,
     builder: null,
-    maps: { record: null, activity: null, builder: null, dialog: null, event: null },
+    maps: { record: null, start: null, activity: null, builder: null, dialog: null, event: null },
     routeToken: 0,
     currentView: "",
     loading: false,
@@ -75,6 +75,11 @@
     toastTimer: null,
     syncTimer: null,
     mapFollowAt: 0,
+    mapFollowPauseUntil: 0,
+    recordLocation: null,
+    recordLocationStatus: "idle",
+    recordLocationError: "",
+    recordLocationPromise: null,
   };
 
   /* ---------------------------------------------------------------------------
@@ -1113,6 +1118,7 @@
         updateLiveUI(S.tracking, true);
       } else {
         bindRecordSetup();
+        initRecordPreview();
       }
     }
     if (route.name === "activity") initActivityMap();
@@ -1185,19 +1191,229 @@
     }
   }
 
+  function selectedRecordProvider() {
+    const checked = $('#rnStartForm input[name="provider"]:checked');
+    if (checked) return checked.value;
+    return S.selectedProvider || (S.selection && S.selection.providerId) || "browser";
+  }
+
+  function recordProviderAvailable(id) {
+    if (!id) return false;
+    if (id === "mock") return S.env !== "production";
+    const probe = S.providerProbes[id];
+    return !probe || probe.available !== false;
+  }
+
+  function recordLocationFresh(maxAgeMs = 45000) {
+    return !!S.recordLocation && Date.now() - Number(S.recordLocation.at || 0) <= maxAgeMs;
+  }
+
+  function recordLocationMessage() {
+    const accuracy = S.recordLocation && S.recordLocation.accuracyM != null
+      ? ` · ±${Math.round(S.recordLocation.accuracyM)} m`
+      : "";
+    if (S.recordLocationStatus === "ready") return `Lokasi awal siap${accuracy}`;
+    if (S.recordLocationStatus === "acquiring") return "Mencari lokasi GPS…";
+    if (S.recordLocationStatus === "denied") return "Izin lokasi ditolak. Aktifkan izin situs, lalu coba lagi.";
+    if (S.recordLocationStatus === "unavailable") return "GPS browser tidak tersedia di perangkat ini.";
+    if (S.recordLocationStatus === "timeout" || S.recordLocationStatus === "error") {
+      return S.recordLocationError || "GPS belum menemukan lokasi. Coba lagi.";
+    }
+    if (S.recordLocationStatus === "not-needed") {
+      const provider = selectedRecordProvider();
+      if (provider === "native") return "Native GPS akan mengunci posisi saat sesi dimulai.";
+      if (provider === "mock") return "Mock tidak memakai lokasi asli.";
+    }
+    return "Menyiapkan lokasi awal…";
+  }
+
+  function updateRecordLocationUI() {
+    const status = S.recordLocationStatus;
+    const tone = ["denied", "unavailable", "timeout", "error"].includes(status)
+      ? "error"
+      : status === "ready"
+        ? "ready"
+        : "busy";
+    const wrap = $("#rnStartLoc");
+    if (wrap) wrap.className = `rn-start-loc is-${tone}`;
+    setText("#rnStartLocLine", recordLocationMessage());
+    setText("#rnStartLocDetail", recordLocationMessage());
+    const retry = $("#rnStartLocRetry");
+    if (retry) retry.hidden = tone !== "error";
+    const provider = selectedRecordProvider();
+    const needsLocation = provider === "browser";
+    const start = $("#rnStartBtn");
+    if (start) {
+      start.disabled = !recordProviderAvailable(provider) || (needsLocation && status !== "ready");
+      start.setAttribute("aria-busy", needsLocation && status === "acquiring" ? "true" : "false");
+    }
+  }
+
+  function applyRecordLocation(location, shouldCenter = true) {
+    const map = S.maps.start;
+    if (!map || !location) return;
+    map.setLocationMarker({
+      lat: location.lat,
+      lng: location.lng,
+      accuracyM: location.accuracyM,
+      label: "Kamu",
+    });
+    if (shouldCenter) {
+      map.setView({ lat: location.lat, lng: location.lng }, Math.max(Number(map.zoom) || 14, 16));
+    }
+  }
+
+  function requestRecordLocation(options = {}) {
+    const provider = selectedRecordProvider();
+    if (provider !== "browser") {
+      S.recordLocationStatus = "not-needed";
+      S.recordLocationError = "";
+      updateRecordLocationUI();
+      return Promise.resolve(false);
+    }
+    if (!options.force && recordLocationFresh()) {
+      S.recordLocationStatus = "ready";
+      applyRecordLocation(S.recordLocation, true);
+      updateRecordLocationUI();
+      return Promise.resolve(true);
+    }
+    if (S.recordLocationPromise) return S.recordLocationPromise;
+    const geolocation = typeof navigator !== "undefined" ? navigator.geolocation : null;
+    if (!geolocation) {
+      S.recordLocationStatus = "unavailable";
+      S.recordLocationError = "GPS browser tidak tersedia di perangkat ini.";
+      updateRecordLocationUI();
+      return Promise.resolve(false);
+    }
+    S.recordLocationStatus = "acquiring";
+    S.recordLocationError = "";
+    updateRecordLocationUI();
+    S.recordLocationPromise = new Promise((resolve) => {
+      const fail = (status, message) => {
+        S.recordLocationPromise = null;
+        S.recordLocationStatus = status;
+        S.recordLocationError = message;
+        updateRecordLocationUI();
+        resolve(false);
+      };
+      try {
+        geolocation.getCurrentPosition(
+          (position) => {
+            const coords = position && position.coords ? position.coords : {};
+            const lat = Number(coords.latitude);
+            const lng = Number(coords.longitude);
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+              fail("error", "Koordinat GPS tidak valid. Coba lagi.");
+              return;
+            }
+            S.recordLocationPromise = null;
+            S.recordLocation = {
+              lat,
+              lng,
+              accuracyM: Number.isFinite(Number(coords.accuracy)) ? Number(coords.accuracy) : null,
+              at: Date.now(),
+            };
+            S.recordLocationStatus = selectedRecordProvider() === "browser" ? "ready" : "not-needed";
+            S.recordLocationError = "";
+            applyRecordLocation(S.recordLocation, true);
+            updateRecordLocationUI();
+            resolve(true);
+          },
+          (error) => {
+            if (selectedRecordProvider() !== "browser") {
+              S.recordLocationPromise = null;
+              S.recordLocationStatus = "not-needed";
+              updateRecordLocationUI();
+              resolve(false);
+              return;
+            }
+            const code = Number(error && error.code);
+            if (code === 1) fail("denied", "Izin lokasi ditolak. Aktifkan izin situs, lalu coba lagi.");
+            else if (code === 2) fail("unavailable", "Lokasi tidak tersedia. Pastikan GPS perangkat aktif.");
+            else fail("timeout", "GPS belum menemukan lokasi. Coba lagi di area terbuka.");
+          },
+          { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 }
+        );
+      } catch (error) {
+        fail("error", error.message || "Lokasi belum bisa diambil. Coba lagi.");
+      }
+    });
+    return S.recordLocationPromise;
+  }
+
+  function syncRecordLocationForProvider() {
+    const provider = selectedRecordProvider();
+    if (provider === "browser") {
+      if (recordLocationFresh()) {
+        S.recordLocationStatus = "ready";
+        applyRecordLocation(S.recordLocation, true);
+        updateRecordLocationUI();
+      } else {
+        requestRecordLocation();
+      }
+      return;
+    }
+    S.recordLocationStatus = "not-needed";
+    S.recordLocationError = "";
+    updateRecordLocationUI();
+  }
+
+  function ensureRecordLocation() {
+    if (selectedRecordProvider() !== "browser") return Promise.resolve(true);
+    if (recordLocationFresh()) {
+      S.recordLocationStatus = "ready";
+      applyRecordLocation(S.recordLocation, true);
+      updateRecordLocationUI();
+      return Promise.resolve(true);
+    }
+    return requestRecordLocation();
+  }
+
+  function initRecordPreview() {
+    const container = $("#rnStartMap");
+    if (!container) return;
+    const location = S.recordLocation;
+    S.maps.start = new MapLib.RunnerMap(container, {
+      center: location ? { lat: location.lat, lng: location.lng } : DEFAULT_CENTER,
+      zoom: location ? 16 : 14,
+      interactive: true,
+      showLocate: false,
+    });
+    if (location) applyRecordLocation(location, true);
+    syncRecordLocationForProvider();
+  }
+
   function initRecordMap() {
     const container = $("#rnRecordMap");
     if (!container || !S.tracking) return;
     const points = S.tracking.points || [];
     const last = points[points.length - 1];
+    const preflight = S.recordLocation;
+    const center = last
+      ? { lat: last.lat, lng: last.lng }
+      : preflight
+        ? { lat: preflight.lat, lng: preflight.lng }
+        : DEFAULT_CENTER;
     S.maps.record = new MapLib.RunnerMap(container, {
-      center: last ? { lat: last.lat, lng: last.lng } : DEFAULT_CENTER,
-      zoom: 16,
+      center,
+      zoom: preflight || last ? 16 : 15,
       interactive: true,
     });
-    if (points.length > 1) S.maps.record.setRoute(points, { fit: true, markers: liveMarkers(points) });
+    if (points.length > 1) S.maps.record.setRoute(points, { fit: false, markers: liveMarkers(points) });
     else if (last) S.maps.record.setMarkers([{ lat: last.lat, lng: last.lng, kind: "me", label: "Kamu" }]);
+    else if (preflight) {
+      S.maps.record.setLocationMarker({
+        lat: preflight.lat,
+        lng: preflight.lng,
+        accuracyM: preflight.accuracyM,
+        label: "Kamu",
+      });
+    }
     S.mapFollowAt = Date.now();
+    S.mapFollowPauseUntil = 0;
+    const pauseFollow = () => { S.mapFollowPauseUntil = Date.now() + 15000; };
+    S.maps.record.root.addEventListener("pointerdown", pauseFollow);
+    S.maps.record.root.addEventListener("wheel", pauseFollow, { passive: true });
   }
 
   function liveMarkers(points) {
@@ -1211,11 +1427,17 @@
   function updateRecordMap(force = false) {
     const map = S.maps.record;
     const points = S.tracking ? S.tracking.points || [] : [];
-    if (!map || points.length < 2) return;
+    if (!map || !points.length) return;
+    const last = points[points.length - 1];
     const now = Date.now();
     if (!force && now - S.mapFollowAt < 2500) return;
     S.mapFollowAt = now;
-    map.setRoute(points, { fit: false, markers: liveMarkers(points) });
+    if (map.locationMarker) map.setLocationMarker(null);
+    if (points.length > 1) map.setRoute(points, { fit: false, markers: liveMarkers(points) });
+    else map.setMarkers([{ lat: last.lat, lng: last.lng, kind: "me", label: "Kamu" }]);
+    if (now >= Number(S.mapFollowPauseUntil || 0)) {
+      map.setView({ lat: last.lat, lng: last.lng }, Math.max(Number(map.zoom) || 15, 16));
+    }
   }
 
   function initActivityMap() {
@@ -1346,6 +1568,13 @@
     if (!providerId) {
       toast("Pilih provider GPS terlebih dahulu.", "warn");
       return;
+    }
+    if (providerId === "browser") {
+      const located = await ensureRecordLocation();
+      if (!located) {
+        toast(S.recordLocationError || "Lokasi awal belum ditemukan. Coba lagi.", "warn");
+        return;
+      }
     }
     const title = form.querySelector('[name="title"]')?.value.trim() || Core.sessionTitle(S.recordType);
     const visibility = form.querySelector('[name="visibility"]')?.value || "public";
@@ -2624,6 +2853,12 @@
     else if (actionName === "sync-now") syncOutbox({ silent: false });
     else if (actionName === "provider-refresh") detectProviders().then(() => toast("Provider diperiksa ulang.", "ok"));
     else if (actionName === "clear-local") clearLocalData();
+    else if (actionName === "record-locate") {
+      requestRecordLocation({ force: true }).then((ok) => {
+        if (ok) toast("Lokasi awal ditemukan.", "ok");
+        else toast(S.recordLocationError || "Lokasi awal belum ditemukan.", "warn");
+      });
+    }
     else if (actionName === "record-pause") pauseRun();
     else if (actionName === "record-resume") resumeRun();
     else if (actionName === "record-finish") openFinishDialog();
@@ -2691,6 +2926,7 @@
       });
       const mock = $("#rnMockControls");
       if (mock) mock.hidden = provider.value !== "mock";
+      syncRecordLocationForProvider();
     }
     const activity = event.target.closest("#rnStartForm [name=activityType]");
     if (activity) S.recordType = activity.value;

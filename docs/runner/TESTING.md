@@ -66,17 +66,20 @@ Open <http://127.0.0.1:4173/runner.html>. Demo login:
 ### Browser GPS (real device)
 
 1. Open Runner over HTTPS or `localhost`.
-2. Start → Browser GPS → acknowledge the foreground-only warning.
-3. Grant location permission; verify “Mencari sinyal” → “GPS aktif”.
-4. Walk/run 100 m; verify distance, duration, pace, map polyline, points.
-5. Pause 30 s; verify distance/duration stop. Resume; verify a new segment.
-6. Lock the screen for 1 minute; unlock. Observe whether the browser suspended
+2. Start → Browser GPS. Verify the record page centers its map on your current
+   position and keeps **Mulai sekarang** disabled until the first fix arrives.
+3. Acknowledge the foreground-only warning.
+4. Grant location permission; verify “Mencari sinyal” → “GPS aktif”, and that
+   the live map opens on your position and follows you.
+5. Walk/run 100 m; verify distance, duration, pace, map polyline, points.
+6. Pause 30 s; verify distance/duration stop. Resume; verify a new segment.
+7. Lock the screen for 1 minute; unlock. Observe whether the browser suspended
    GPS. This is expected on web; the app must not claim otherwise.
-7. Refresh during a session; verify “Lanjutkan sesi yang tersimpan?” and that
+8. Refresh during a session; verify “Lanjutkan sesi yang tersimpan?” and that
    points/distance survive.
-8. Enter a tunnel/basement; verify “Sinyal hilang” and no distance jump.
-9. Finish, save, verify the activity appears in history and detail.
-10. Turn off network before finishing; verify “menunggu sinkron” and the outbox
+9. Enter a tunnel/basement; verify “Sinyal hilang” and no distance jump.
+10. Finish, save, verify the activity appears in history and detail.
+11. Turn off network before finishing; verify “menunggu sinkron” and the outbox
     retries after going online.
 
 ### Mock GPS (local only)

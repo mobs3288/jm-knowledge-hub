@@ -156,7 +156,7 @@ def build_site(cfg: dict) -> Path:
     meta = {
         "title": "Jetro Knowledge Hub",
         "subtitle": "Jetro Learning Knowledge Platform",
-        "version": "2.3.1",
+        "version": "2.4.0",
         "env": cfg["env"],
         "builtAt": datetime.datetime.now().isoformat(),
         "description": (

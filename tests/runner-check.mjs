@@ -44,10 +44,13 @@ for (const marker of [
 ]) {
   assert.ok(page.includes(marker), `runner.html must include ${marker}`);
 }
-assert.ok(
-  fs.readFileSync(path.join(DIST, "assets", "runner", "runner-app.js"), "utf8").includes("rnStartForm"),
-  "runner-app.js must render the start form"
-);
+const recordView = fs.readFileSync(path.join(DIST, "assets", "runner", "runner-app.js"), "utf8");
+assert.ok(recordView.includes("rnStartForm"), "runner-app.js must render the start form");
+assert.ok(recordView.includes("rnStartMap"), "runner-app.js must preview the starting location");
+assert.ok(recordView.includes("rnStartBtn"), "runner-app.js must gate the start button on location");
+const runnerRuntime = fs.readFileSync(path.join(ROOT, "src", "js", "runner.js"), "utf8");
+assert.ok(runnerRuntime.includes("ensureRecordLocation"), "start must wait for a GPS fix");
+assert.ok(runnerRuntime.includes("recordLocation"), "record setup must track the starting location");
 for (const forbidden of ["service_role", "SUPABASE_SERVICE_ROLE_KEY"]) {
   assert.equal(page.includes(forbidden), false, `runner.html must not contain ${forbidden}`);
 }

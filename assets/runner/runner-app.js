@@ -414,6 +414,26 @@
     return esc(String(Number(value) || 0).replace(/\.0$/, ""));
   }
 
+  function recordLocationText(state) {
+    const status = state.recordLocationStatus || "idle";
+    const accuracy = state.recordLocation && state.recordLocation.accuracyM;
+    if (status === "ready") {
+      return `Lokasi awal siap${accuracy != null ? ` · ±${Math.round(accuracy)} m` : ""}`;
+    }
+    if (status === "acquiring") return "Mencari lokasi GPS…";
+    if (status === "denied") return "Izin lokasi ditolak. Aktifkan izin situs, lalu coba lagi.";
+    if (status === "unavailable") return "GPS browser tidak tersedia di perangkat ini.";
+    if (status === "timeout" || status === "error") {
+      return state.recordLocationError || "GPS belum menemukan lokasi. Coba lagi.";
+    }
+    if (status === "not-needed") {
+      const provider = state.selectedProvider || (state.selection && state.selection.providerId) || "";
+      if (provider === "native") return "Native GPS akan mengunci posisi saat sesi dimulai.";
+      if (provider === "mock") return "Mock tidak memakai lokasi asli.";
+    }
+    return "Menyiapkan lokasi awal…";
+  }
+
   function recordSetup(state) {
     const probes = state.providerProbes || {};
     const selected = state.selectedProvider || (state.selection && state.selection.providerId) || "browser";
@@ -422,6 +442,16 @@
     const mockAvailable = state.env !== "production";
     const nativeAvailable = nativeProbe && nativeProbe.available;
     const browserAvailable = probes.browser && probes.browser.available;
+    const locationStatus = state.recordLocationStatus || "idle";
+    const locationTone = ["denied", "unavailable", "timeout", "error"].includes(locationStatus)
+      ? "error"
+      : locationStatus === "ready"
+        ? "ready"
+        : "busy";
+    const locationText = recordLocationText(state);
+    const needsLocation = selected === "browser";
+    const canStart = !needsLocation || locationStatus === "ready";
+    const showLocationRetry = ["denied", "unavailable", "timeout", "error"].includes(locationStatus);
     return `${offlineBanner(state)}${pendingBanner(state)}
       <section class="rn-record-setup">
         <div class="rn-record-intro">
@@ -503,12 +533,22 @@
               </div>
               <p>Mock menghasilkan titik sintetis dan bisa mensimulasikan sinyal hilang/error. Tidak pernah dipakai di production.</p>
             </div>
-            <button type="submit" class="rn-btn rn-btn-primary rn-btn-lg rn-full" ${browserAvailable || nativeAvailable || mockAvailable ? "" : "disabled"}>
+            <div class="rn-start-loc is-${locationTone}" id="rnStartLoc">
+              <span class="rn-start-loc-dot" aria-hidden="true"></span>
+              <span id="rnStartLocLine" aria-live="polite">${esc(locationText)}</span>
+              <button type="button" class="rn-btn rn-btn-ghost rn-btn-sm" id="rnStartLocRetry" data-action="record-locate" ${showLocationRetry ? "" : "hidden"}>Perbarui</button>
+            </div>
+            <button type="submit" id="rnStartBtn" class="rn-btn rn-btn-primary rn-btn-lg rn-full" ${!canStart || !(browserAvailable || nativeAvailable || mockAvailable) ? "disabled" : ""} aria-busy="${needsLocation && locationStatus === "acquiring" ? "true" : "false"}">
               <span class="rn-play" aria-hidden="true">▶</span> Mulai sekarang
             </button>
-            <p class="rn-small rn-muted">Dengan memulai, kamu setuju sesi GPS direkam untuk aktivitas ini. Browser biasa tidak mendukung background tracking yang andal.</p>
+            <p class="rn-small rn-muted">${needsLocation ? "Titik awal GPS dicek dulu supaya peta langsung mengarah ke posisimu. Izinkan lokasi “saat digunakan”." : "Provider ini menentukan titik awal saat sesi dimulai. Browser biasa tidak mendukung background tracking yang andal."}</p>
           </form>
           <aside class="rn-record-side">
+            <div class="rn-card rn-start-map-card">
+              <div class="rn-start-map-head">${eyebrow("Lokasi awal")}<h3>Posisi kamu</h3></div>
+              <div class="rn-start-map" id="rnStartMap"></div>
+              <p class="rn-small rn-muted rn-start-map-detail" id="rnStartLocDetail">${esc(locationText)}</p>
+            </div>
             <div class="rn-card rn-gps-readiness">
               ${sectionHead("Sebelum mulai", "Status GPS", "", "")}
               <div class="rn-readiness-row"><span>Provider terdeteksi</span><b>${esc(state.providerLabel || "—")}</b></div>

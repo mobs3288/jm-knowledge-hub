@@ -402,6 +402,8 @@ A provider-based running tracker for browsers and the future Capacitor app.
   otherwise; an explicit fallback choice when a WebView has no bridge.
 - **Dashboard and history** — weekly stats, streaks, recent runs, activity
   detail, splits and map.
+- **Start preflight** — the record page locks onto the current GPS position
+  before starting; the live map opens on that position and follows the runner.
 - **Routes** — discovery plus a dependency-free click-to-draw route builder.
   Map supports drag, wheel/button zoom, **pinch-to-zoom**, and place search.
 - **Community** — feed posts, likes, comments, activity sharing.
