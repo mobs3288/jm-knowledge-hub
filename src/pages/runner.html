@@ -125,6 +125,7 @@
         </button>
         <!-- @include components/env-badge.html {"class": "rn-env", "attrs": " id=\"rnEnvBadge\"", "title": "Mode pengembangan lokal terisolasi"} -->
         <!-- @include components/app-switcher.html {"class": "rn-icon-btn rn-app-switch", "attrs": "", "label": "▦"} -->
+        <button class="rn-icon-btn rn-ann-btn" type="button" id="rnAnnBell" title="Pengumuman" aria-label="Pengumuman" aria-haspopup="dialog"><span aria-hidden="true">🔔</span><span class="rn-ann-dot" id="rnAnnDot" hidden></span></button>
         <button class="rn-icon-btn" type="button" id="rnLogoutTop" title="Keluar" aria-label="Keluar">⎋</button>
         <div class="rn-user">
           <span class="rn-avatar" id="rnAvatar">JR</span>
@@ -187,6 +188,7 @@
 <script src="assets/runner/runner-realtime.js"></script>
 <script src="assets/runner/runner-share-card.js"></script>
 <script src="assets/runner/runner-app.js"></script>
+<script src="assets/announcements-core.js"></script>
 <!-- @inline src/js/runner.js -->
 </body>
 </html>

@@ -341,3 +341,51 @@ body.wa-dialog-open{overflow:hidden}
 .wa-active-photo img:not(.is-missing) ~ .wa-monogram,
 .wa-camp-photo img:not(.is-missing) ~ .wa-monogram,
 .wa-photo-preview img:not(.is-missing) ~ .wa-monogram{display:none}
+
+/* ---------- Announcements ---------- */
+.wa-ann-btn{position:relative}
+.wa-ann-dot{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:var(--rose);color:#1a0810;font-family:var(--mono);font-size:8.5px;font-weight:700;line-height:17px;text-align:center;box-shadow:0 0 0 2px var(--ink)}
+.wa-ann-modal{border:0;padding:0;background:transparent;color:var(--paper);width:min(680px,94vw);max-height:90svh;margin:auto}
+.wa-ann-modal::backdrop{background:rgba(2,5,10,.78);backdrop-filter:blur(10px)}
+.wa-ann-shell{position:relative;display:flex;flex-direction:column;gap:12px;background:radial-gradient(60% 40% at 85% 0%,rgba(242,201,76,.1),transparent 65%),linear-gradient(160deg,#111e33,#070c15 68%);border:1px solid rgba(243,239,229,.18);border-radius:20px;padding:clamp(16px,3vw,24px);max-height:90svh;overflow:auto;box-shadow:0 40px 120px rgba(0,0,0,.65)}
+.wa-ann-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.wa-ann-head h2{font-family:var(--display);font-size:28px;font-weight:400;text-transform:uppercase;line-height:1;letter-spacing:-.015em;margin:5px 0 0}
+.wa-ann-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.wa-ann-tabs{display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03)}
+.wa-ann-tabs button{border:0;border-radius:7px;background:transparent;color:var(--muted);font-family:var(--mono);font-size:9px;letter-spacing:.05em;text-transform:uppercase;padding:6px 9px;white-space:nowrap}
+.wa-ann-tabs button.active{background:rgba(242,201,76,.14);color:var(--gold)}
+.wa-ann-tabs button span{display:inline-block;margin-left:4px;padding:0 5px;border-radius:999px;background:rgba(255,255,255,.08);font-size:8px}
+.wa-ann-toolbar-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wa-ann-list{display:flex;flex-direction:column;gap:9px}
+.wa-ann-card{background:rgba(255,255,255,.025);border:1px solid var(--line);border-left:4px solid var(--mint);border-radius:13px;padding:13px 15px;display:flex;flex-direction:column;gap:6px;min-width:0;overflow-wrap:anywhere}
+.wa-ann-card.is-important{border-left-color:var(--gold);background:rgba(242,201,76,.05)}
+.wa-ann-card.is-urgent{border-left-color:var(--rose);background:rgba(255,158,181,.06)}
+.wa-ann-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.wa-ann-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wa-ann-chip{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-family:var(--mono);font-size:8px;letter-spacing:.05em;text-transform:uppercase;background:rgba(255,255,255,.06);color:var(--muted);white-space:nowrap}
+.wa-ann-chip.info{background:rgba(140,245,211,.1);color:var(--mint)}
+.wa-ann-chip.warn{background:rgba(242,201,76,.12);color:var(--gold)}
+.wa-ann-chip.danger{background:rgba(255,158,181,.13);color:var(--rose)}
+.wa-ann-chip.ok{background:rgba(140,245,211,.1);color:var(--mint)}
+.wa-ann-unread{width:8px;height:8px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 3px rgba(140,245,211,.14);flex:0 0 auto}
+.wa-ann-meta{font-family:var(--mono);font-size:8.5px;letter-spacing:.03em;color:var(--muted);line-height:1.5}
+.wa-ann-title{margin:0;font-family:var(--serif);font-size:18px;color:var(--paper);font-weight:500;line-height:1.35}
+.wa-ann-card.is-unread .wa-ann-title{color:var(--gold-2)}
+.wa-ann-body{margin:0;font-size:12.5px;color:var(--paper-2);line-height:1.62;white-space:pre-line}
+.wa-ann-card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px;margin-top:2px}
+.wa-ann-card-actions{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-left:auto}
+.wa-ann-empty{padding:26px 16px;text-align:center;border:1px dashed var(--line-2);border-radius:12px;color:var(--muted);font-size:11.5px;line-height:1.6}
+.wa-ann-empty b{display:block;color:var(--paper);font-family:var(--serif);font-size:16px;margin-bottom:3px}
+.wa-ann-note{margin:2px 0 0;color:var(--muted);font-family:var(--mono);font-size:8.5px;line-height:1.6}
+@media (max-width:640px){
+  .wa-ann-toolbar{align-items:stretch}
+  .wa-ann-tabs,.wa-ann-toolbar-actions{width:100%}
+  .wa-ann-tabs button,.wa-ann-toolbar-actions .wa-btn{flex:1}
+  .wa-ann-card{padding:12px}
+  .wa-ann-card-foot{align-items:stretch}
+  .wa-ann-card-actions{width:100%;margin-left:0}
+  .wa-ann-card-actions .wa-btn{flex:1}
+}
+@media (max-width:640px){
+  .wa-ann-tabs button,.wa-ann-card-actions .wa-btn,.wa-ann-toolbar-actions .wa-btn{min-height:40px}
+}

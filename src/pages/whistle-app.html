@@ -94,6 +94,7 @@
           <span class="wa-avatar" id="waAvatar">—</span>
           <div><b id="waUserName">—</b><small id="waUserRole">—</small></div>
         </div>
+        <button class="wa-icon wa-ann-btn" id="waAnnBell" type="button" title="Pengumuman" aria-label="Pengumuman"><span aria-hidden="true">🔔</span><span class="wa-ann-dot" id="waAnnDot" hidden></span></button>
         <button class="wa-icon" id="waRefresh" type="button" title="Muat ulang" aria-label="Muat ulang">↻</button>
       </div>
 
@@ -173,10 +174,31 @@
   <div class="wa-modal-body" id="waModalBody"></div>
 </dialog>
 
+<dialog class="wa-ann-modal" id="waAnnDialog" aria-labelledby="waAnnTitle">
+  <div class="wa-ann-shell">
+    <div class="wa-ann-head">
+      <div><div class="wa-eyebrow">Informasi resmi</div><h2 id="waAnnTitle">Pengumuman</h2></div>
+      <button class="wa-icon" type="button" id="waAnnClose" aria-label="Tutup">×</button>
+    </div>
+    <div class="wa-ann-toolbar">
+      <div class="wa-ann-tabs" role="tablist" aria-label="Filter pengumuman">
+        <button type="button" class="active" data-wa-ann-filter="inbox" role="tab" aria-selected="true">Kotak masuk <span id="waAnnInboxCount">0</span></button>
+        <button type="button" data-wa-ann-filter="history" role="tab" aria-selected="false">Riwayat <span id="waAnnHistoryCount">0</span></button>
+      </div>
+      <div class="wa-ann-toolbar-actions">
+        <button type="button" class="wa-btn ghost sm" id="waAnnReadAll">Tandai semua dibaca</button>
+        <button type="button" class="wa-btn danger sm" id="waAnnDismissAll">Hapus semua</button>
+      </div>
+    </div>
+    <div class="wa-ann-list" id="waAnnList"></div>
+  </div>
+</dialog>
+
 <div class="wa-toast" id="waToast" role="status" aria-live="polite"></div>
 
 <script src="env-config.js"></script>
 <script src="assets/whistle-core.js"></script>
+<script src="assets/announcements-core.js"></script>
 <script src="assets/whistle-app.js"></script>
 </body>
 </html>

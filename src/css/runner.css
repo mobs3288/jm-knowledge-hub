@@ -1003,3 +1003,47 @@ code { font-family: var(--rn-mono); font-size: .92em; background: var(--rn-panel
   .rn-app { display: block; }
   .rn-content { max-width: none; padding: 0; }
 }
+
+/* ---------- Announcements ---------- */
+.rn-ann-btn { position: relative; }
+.rn-ann-dot { position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--rn-danger); color: #fff; font-size: 9px; font-weight: 800; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px var(--rn-panel); }
+.rn-ann-dot[hidden] { display: none; }
+.rn-ann-panel { display: flex; flex-direction: column; gap: 12px; }
+.rn-ann-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rn-ann-tabs { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--rn-line); border-radius: 10px; background: var(--rn-panel-2); }
+.rn-ann-tabs button { border: 0; border-radius: 8px; background: transparent; color: var(--rn-muted); font: 700 11px var(--rn-font); padding: 6px 10px; cursor: pointer; white-space: nowrap; }
+.rn-ann-tabs button.is-active { background: var(--rn-panel); color: var(--rn-navy); box-shadow: 0 1px 2px rgba(16, 24, 40, .08); }
+.rn-ann-tabs button span { display: inline-block; margin-left: 4px; padding: 0 5px; border-radius: 999px; background: var(--rn-line); font-size: 9px; }
+.rn-ann-toolbar-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rn-ann-list { display: flex; flex-direction: column; gap: 9px; }
+.rn-ann-card { background: var(--rn-panel); border: 1px solid var(--rn-line); border-left: 4px solid var(--rn-teal); border-radius: 14px; padding: 13px 15px; box-shadow: 0 1px 2px rgba(16, 24, 40, .04); display: flex; flex-direction: column; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.rn-ann-card.is-important { border-left-color: var(--rn-warn); background: color-mix(in srgb, var(--rn-warn-soft) 42%, var(--rn-panel)); }
+.rn-ann-card.is-urgent { border-left-color: var(--rn-danger); background: color-mix(in srgb, var(--rn-danger-soft) 55%, var(--rn-panel)); }
+.rn-ann-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.rn-ann-badges { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.rn-ann-chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 9.5px; font-weight: 800; background: var(--rn-panel-2); color: var(--rn-muted); white-space: nowrap; }
+.rn-ann-chip.info { background: var(--rn-teal-soft); color: var(--rn-teal); }
+.rn-ann-chip.warn { background: var(--rn-warn-soft); color: var(--rn-warn); }
+.rn-ann-chip.danger { background: var(--rn-danger-soft); color: var(--rn-danger); }
+.rn-ann-chip.ok { background: var(--rn-ok-soft); color: var(--rn-ok); }
+.rn-ann-unread { width: 8px; height: 8px; border-radius: 50%; background: var(--rn-teal); box-shadow: 0 0 0 3px var(--rn-teal-soft); flex: 0 0 auto; }
+.rn-ann-meta { font-size: 10.5px; color: var(--rn-muted); line-height: 1.45; }
+.rn-ann-title { margin: 0; font-size: 14.5px; color: var(--rn-navy); font-weight: 700; line-height: 1.38; }
+.rn-ann-card.is-unread .rn-ann-title { font-weight: 800; }
+.rn-ann-body { margin: 0; font-size: 12.5px; color: var(--rn-text); line-height: 1.58; white-space: pre-line; }
+.rn-ann-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--rn-line); padding-top: 8px; margin-top: 2px; }
+.rn-ann-card-actions { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; margin-left: auto; }
+.rn-ann-loading { padding: 18px; text-align: center; color: var(--rn-muted); font-size: 12px; }
+.rn-ann-note { margin: 2px 0 0; color: var(--rn-muted); font-size: 10.5px; line-height: 1.5; }
+@media (max-width: 640px) {
+  .rn-ann-toolbar { align-items: stretch; }
+  .rn-ann-tabs, .rn-ann-toolbar-actions { width: 100%; }
+  .rn-ann-tabs button, .rn-ann-toolbar-actions .rn-btn { flex: 1; justify-content: center; }
+  .rn-ann-card { padding: 12px; }
+  .rn-ann-card-foot { align-items: stretch; }
+  .rn-ann-card-actions { width: 100%; margin-left: 0; }
+  .rn-ann-card-actions .rn-btn { flex: 1; }
+}
+@media (max-width:640px){
+  .rn-ann-tabs button,.rn-ann-card-actions .rn-btn,.rn-ann-toolbar-actions .rn-btn{min-height:40px}
+}

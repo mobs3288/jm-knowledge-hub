@@ -826,3 +826,57 @@ body:not(.locked) .lock-screen{display:none}
 @page{size:A4 landscape;margin:0}
 
 .certificate-view #toast{display:none!important}
+
+/* ---------- Announcements ---------- */
+.ann-strip{margin:22px 0 4px;display:flex;flex-direction:column;gap:12px}
+.ann-strip-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ann-strip-head h2{margin:3px 0 0;font-size:20px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ann-strip-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ann-page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.ann-page-head h1{margin:4px 0 6px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ann-page-head p{margin:0;max-width:640px}
+.ann-page-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ann-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 14px}
+.ann-tabs{display:inline-flex;align-items:center;gap:4px;padding:4px;background:var(--panel-2);border:1px solid var(--line);border-radius:11px}
+.ann-tabs button{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:600 12.5px/1.3 var(--font);padding:7px 12px;cursor:pointer;white-space:nowrap}
+.ann-tabs button:hover{color:var(--text)}
+.ann-tabs button.active{background:var(--panel);color:var(--text);box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.ann-tabs button span{font-size:10.5px;font-weight:800;background:var(--panel-2);border-radius:999px;padding:1px 7px;color:var(--muted)}
+.ann-tabs button.active span{background:var(--accent-soft);color:var(--accent)}
+.ann-list{display:flex;flex-direction:column;gap:10px}
+.ann-card{position:relative;background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;overflow-wrap:anywhere;min-width:0}
+[data-theme="dark"] .ann-card{border-left-color:var(--accent)}
+.ann-card.is-important{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn-soft) 38%,var(--panel))}
+.ann-card.is-urgent{border-left-color:var(--danger);background:color-mix(in srgb,var(--danger) 6%,var(--panel))}
+[data-theme="dark"] .ann-card.is-important{background:color-mix(in srgb,var(--warn-soft) 30%,var(--panel))}
+[data-theme="dark"] .ann-card.is-urgent{background:color-mix(in srgb,var(--danger) 12%,var(--panel))}
+.ann-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.ann-card-badges{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ann-unread-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);flex:0 0 auto}
+.ann-card-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+.ann-card-title{margin:0;font-size:15.5px;line-height:1.4;font-weight:700;color:var(--text)}
+.ann-card.is-unread .ann-card-title{font-weight:800}
+.ann-card-body{margin:0;font-size:13.5px;line-height:1.65;white-space:pre-line;color:var(--text);min-width:0}
+.ann-card-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:10px;margin-top:2px}
+.ann-card-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-left:auto}
+.ann-card-actions .btn{white-space:nowrap}
+.ann-strip .ann-card{padding:14px 16px}
+.ann-strip .ann-card-body{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:640px){
+  .ann-page-head{align-items:flex-start}
+  .ann-page-actions{width:100%}
+  .ann-page-actions .btn{flex:1 1 auto;justify-content:center}
+  .ann-card{padding:14px}
+  .ann-card-foot{align-items:stretch}
+  .ann-card-actions{width:100%;margin-left:0}
+  .ann-card-actions .btn{flex:1 1 auto;justify-content:center}
+  .ann-strip-head{align-items:flex-start}
+  .ann-strip-actions{width:100%}
+  .ann-strip-actions .btn{flex:1 1 auto;justify-content:center}
+  .ann-toolbar{align-items:flex-start}
+  .ann-tabs{width:100%}
+  .ann-tabs button{flex:1;justify-content:center}
+}
+@media (max-width:640px){
+  .ann-tabs button,.ann-card-actions .btn,.ann-page-actions .btn{min-height:40px}
+}

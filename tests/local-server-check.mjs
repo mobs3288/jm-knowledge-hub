@@ -794,6 +794,133 @@ try {
     assert.equal(viewerDelete.status, 200);
   });
 
+  await test("announcements are readable by approved members and manageable only by owner/admin", async () => {
+    const pendingTok = await login(base, "pending@local.test");
+    const viewerTok = await login(base, "viewer@local.test");
+    const maintainerTok = await login(base, "maintainer@local.test");
+    const adminTok = await login(base, "admin@local.test");
+    const ownerTok = await login(base, "owner@local.test");
+
+    assert.equal((await api(base, "/rest/v1/announcements?select=*", {}, pendingTok)).status, 403);
+
+    const viewerRead = await api(base, "/rest/v1/announcements?select=*", {}, viewerTok);
+    assert.equal(viewerRead.status, 200);
+    assert.ok(viewerRead.json.length >= 3, "approved viewer sees the published announcements");
+    assert.ok(viewerRead.json.every((row) => row.active !== false), "viewer must not see drafts");
+    assert.ok(!viewerRead.json.some((row) => row.id === "an-local-4"), "draft stays admin-only");
+    assert.ok(viewerRead.json.some((row) => row.id === "an-local-3"), "expired announcements stay readable for history");
+
+    const adminRead = await api(base, "/rest/v1/announcements?select=*", {}, adminTok);
+    assert.equal(adminRead.status, 200);
+    assert.ok(adminRead.json.some((row) => row.id === "an-local-4"), "admin can see drafts");
+
+    assert.equal((await api(base, "/rest/v1/announcements", {
+      method: "POST",
+      body: JSON.stringify({ title: "Blocked", body: "Viewer cannot post" }),
+    }, viewerTok)).status, 403);
+    assert.equal((await api(base, "/rest/v1/announcements", {
+      method: "POST",
+      body: JSON.stringify({ title: "Blocked", body: "Maintainer cannot post" }),
+    }, maintainerTok)).status, 403);
+    assert.equal((await api(base, "/rest/v1/announcements?id=eq.an-local-1", {
+      method: "PATCH",
+      body: JSON.stringify({ title: "Hijacked" }),
+    }, viewerTok)).status, 403);
+
+    assert.equal((await api(base, "/rest/v1/announcements", {
+      method: "POST",
+      body: JSON.stringify({ title: "Invalid level", body: "Test", level: "unknown" }),
+    }, adminTok)).status, 400);
+
+    const created = await api(base, "/rest/v1/announcements", {
+      method: "POST",
+      body: JSON.stringify({
+        title: "Jadwal Townhall",
+        body: "Hadir pukul 09.00 WIB.",
+        level: "important",
+        pinned: true,
+        active: true,
+      }),
+    }, adminTok);
+    assert.equal(created.status, 201);
+    const annId = created.json[0].id;
+    assert.ok(annId);
+    assert.equal(created.json[0].author_name, "Sinta Admin (Local)");
+
+    const viewerAfter = await api(base, "/rest/v1/announcements?select=*", {}, viewerTok);
+    assert.ok(viewerAfter.json.some((row) => row.id === annId), "viewer sees the new announcement");
+
+    const hiddenByOwner = await api(base, "/rest/v1/announcements?id=eq." + annId, {
+      method: "PATCH",
+      body: JSON.stringify({ active: false, level: "urgent" }),
+    }, ownerTok);
+    assert.equal(hiddenByOwner.status, 200);
+    assert.equal(hiddenByOwner.json[0].active, false);
+
+    const viewerHidden = await api(base, "/rest/v1/announcements?select=*", {}, viewerTok);
+    assert.ok(!viewerHidden.json.some((row) => row.id === annId), "viewer must not see a pulled announcement");
+    const adminSeesDraft = await api(base, "/rest/v1/announcements?select=*", {}, adminTok);
+    assert.ok(adminSeesDraft.json.some((row) => row.id === annId), "admin still sees the draft");
+
+    const viewerReads = await api(base, "/rest/v1/announcement_reads?select=*", {}, viewerTok);
+    assert.equal(viewerReads.status, 200);
+    assert.ok(viewerReads.json.length >= 2, "seeded read state is returned");
+    assert.ok(viewerReads.json.every((row) => row.announcement_id !== "an-local-4"), "draft read state is not exposed");
+
+    const markRead = await api(base, "/rest/v1/announcement_reads?on_conflict=user_id,announcement_id", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+      body: JSON.stringify([{
+        announcement_id: "an-local-1",
+        read_at: new Date().toISOString(),
+        dismissed_at: null,
+      }]),
+    }, viewerTok);
+    assert.equal(markRead.status, 201);
+    assert.ok(markRead.json[0].read_at, "read timestamp is stored");
+
+    const spoofRead = await api(base, "/rest/v1/announcement_reads", {
+      method: "POST",
+      body: JSON.stringify([{ user_id: "00000000-0000-4000-8000-000000000001", announcement_id: "an-local-1" }]),
+    }, viewerTok);
+    assert.equal(spoofRead.status, 403, "members cannot write another member's read state");
+
+    const draftRead = await api(base, "/rest/v1/announcement_reads", {
+      method: "POST",
+      body: JSON.stringify([{ announcement_id: "an-local-4" }]),
+    }, viewerTok);
+    assert.equal(draftRead.status, 403, "members cannot mark an unpublished announcement");
+
+    const unread = await api(base, "/rest/v1/announcement_reads?announcement_id=eq.an-local-1", {
+      method: "PATCH",
+      body: JSON.stringify({ read_at: null }),
+    }, viewerTok);
+    assert.equal(unread.status, 200);
+    assert.equal(unread.json[0].read_at, null);
+
+    const dismiss = await api(base, "/rest/v1/announcement_reads?on_conflict=user_id,announcement_id", {
+      method: "POST",
+      headers: { Prefer: "resolution=merge-duplicates,return=representation" },
+      body: JSON.stringify([{
+        announcement_id: "an-local-1",
+        read_at: new Date().toISOString(),
+        dismissed_at: new Date().toISOString(),
+      }]),
+    }, viewerTok);
+    assert.equal(dismiss.status, 201);
+    assert.ok(dismiss.json[0].dismissed_at, "dismiss timestamp is stored");
+
+    const stats = await api(base, "/rest/v1/rpc/admin_announcement_stats", { method: "POST", body: "{}" }, ownerTok);
+    assert.equal(stats.status, 200);
+    assert.ok(Array.isArray(stats.json));
+    assert.ok(stats.json.some((row) => row.announcement_id === "an-local-1" && row.dismissed_count >= 1));
+    assert.equal((await api(base, "/rest/v1/rpc/admin_announcement_stats", { method: "POST", body: "{}" }, viewerTok)).status, 403);
+
+    assert.equal((await api(base, "/rest/v1/announcement_reads?select=*", {}, pendingTok)).status, 403);
+    assert.equal((await api(base, "/rest/v1/announcements?id=eq." + annId, { method: "DELETE" }, ownerTok)).status, 200);
+    assert.equal((await api(base, "/rest/v1/announcements?id=eq." + annId, { method: "DELETE" }, viewerTok)).status, 403);
+  });
+
   await test("store.reset() restores clean initial fixtures", async () => {
     const resetDb = store.reset();
     assert.equal(resetDb.users.length, 6);

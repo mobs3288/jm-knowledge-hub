@@ -3,6 +3,8 @@ name: Build & Deploy Knowledge Hub
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -48,6 +50,8 @@ jobs:
         run: node tests/agenda-calendar-check.mjs
       - name: Check local server simulation
         run: node tests/local-server-check.mjs
+      - name: Check announcements wiring
+        run: node tests/announcements-check.mjs
       - name: Verify build output
         run: |
           test -f dist/index.html
@@ -72,6 +76,7 @@ jobs:
           test -f dist/assets/runner/runner-map.js
           test -f dist/assets/runner/runner-realtime.js
           test -f dist/assets/runner/runner-share-card.js
+          test -f dist/assets/announcements-core.js
           test -f dist/assets/runner/runner-app.js
           grep -q "Jetro Admin" dist/admin.html
           test -f dist/whistle.html
@@ -116,6 +121,7 @@ jobs:
 
   deploy:
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

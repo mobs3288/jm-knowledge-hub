@@ -135,7 +135,7 @@
               <button type="button" class="cohort-add" id="cohortAddBtn" hidden>+ Angkatan baru</button>
             </div>
           </div>
-          <button class="icon-btn" type="button" data-soon="Notifikasi" aria-label="Notifikasi">🔔</button>
+          <button class="icon-btn jh-ann-btn" type="button" id="jhAnnBell" title="Pengumuman" aria-label="Pengumuman" aria-haspopup="dialog" aria-controls="jhAnnDialog">🔔<span class="jh-ann-dot" id="jhAnnDot" hidden></span></button>
           <button class="icon-btn" type="button" id="jhLogoutTop" title="Keluar" aria-label="Keluar">⎋</button>
           <div class="user">
             <span class="avatar" id="jhAvatar">JH</span>
@@ -215,6 +215,7 @@
     <div class="lz-bridge" aria-hidden="true"></div>
 
     <main class="content">
+      <section class="jh-ann-board" id="jhAnnBoard" hidden aria-label="Pengumuman"></section>
       <section class="batch-section" aria-labelledby="cohortTitle">
         <div class="section-head">
           <div><div class="eyebrow">Angkatan terverifikasi</div><h2 id="cohortTitle">Angkatan 2026 — Batch 2</h2></div>
@@ -433,6 +434,29 @@
   </div>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<dialog class="jh-ann-dialog" id="jhAnnDialog" aria-labelledby="jhAnnDialogTitle">
+  <div class="jh-ann-dialog-inner">
+    <div class="jh-ann-dialog-head">
+      <div><div class="eyebrow">Informasi resmi</div><h2 id="jhAnnDialogTitle">Pengumuman</h2></div>
+      <div class="jh-ann-head-actions">
+        <a class="jh-ann-link" id="jhAnnManage" href="admin.html#announcements" hidden>Kelola di Admin</a>
+        <button type="button" class="cohort-menu-close" id="jhAnnClose" aria-label="Tutup">×</button>
+      </div>
+    </div>
+    <div class="jh-ann-toolbar">
+      <div class="jh-ann-tabs" role="tablist" aria-label="Filter pengumuman">
+        <button type="button" class="jh-ann-tab active" id="jhAnnTabInbox" role="tab" aria-selected="true" data-ann-filter="inbox">Kotak masuk <span id="jhAnnInboxCount">0</span></button>
+        <button type="button" class="jh-ann-tab" id="jhAnnTabHistory" role="tab" aria-selected="false" data-ann-filter="history">Riwayat <span id="jhAnnHistoryCount">0</span></button>
+      </div>
+      <div class="jh-ann-dialog-actions">
+        <button type="button" class="jh-ann-link" id="jhAnnReadAll">Tandai semua dibaca</button>
+        <button type="button" class="jh-ann-link danger" id="jhAnnDismissAll">Hapus semua</button>
+      </div>
+    </div>
+    <div class="jh-ann-list" id="jhAnnDialogList"></div>
+  </div>
+</dialog>
 
 <section class="dh" id="divisionHall" role="dialog" aria-modal="true" aria-labelledby="dhTitle" hidden>
   <canvas class="dh-canvas" id="dhCanvas" tabindex="0" aria-label="Galeri foto anggota. Panah kiri dan kanan untuk berjalan, Enter untuk melihat lebih dekat atau membuka profil."></canvas>
@@ -845,6 +869,7 @@
 <script src="assets/leaders-story.js" defer></script>
 <script src="assets/agenda-calendar.js?v=20261212-24h" defer></script>
 <script src="assets/bingo.js" defer></script>
+<script src="assets/announcements-core.js"></script>
 <!-- @inline src/js/jh.js -->
 </body>
 </html>

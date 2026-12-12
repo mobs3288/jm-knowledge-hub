@@ -166,6 +166,11 @@
     API.auth.save(sess);
 
     unlockUI();
+    loadAnnouncements(true);
+    clearInterval(annTimer);
+    annTimer = setInterval(() => {
+      if (document.visibilityState === "visible" && S.unlocked) loadAnnouncements(true);
+    }, 30000);
     if (!S.appInitialized) {
       S.appInitialized = true;
       try {
@@ -191,6 +196,185 @@
     setText("#rnUserRole", roleLabel(S.user.role));
     setText("#rnAvatar", Core.initials(name));
     setText("#rnSideUser", `${name} · ${roleLabel(S.user.role)}`);
+  }
+
+  /* ---------------------------------------------------------------------------
+   * Announcements
+   * ------------------------------------------------------------------------- */
+
+  const AnnCore = window.JetroAnnouncements || null;
+  let annClient = null;
+  let annUid = "";
+  let annFilter = "inbox";
+  let annTimer = 0;
+  let annLoading = false;
+
+  function annResponse(path, options = {}) {
+    if (!API.requestFull) {
+      return Promise.resolve({
+        ok: false,
+        status: 0,
+        json: async () => null,
+        text: async () => "Modul pengumuman tidak tersedia.",
+      });
+    }
+    return API.requestFull(path, options).then(({ response, data, text }) => ({
+      ok: response.ok,
+      status: response.status,
+      json: async () => data,
+      text: async () => text,
+    }));
+  }
+
+  function annSdk() {
+    if (!AnnCore || !S.user || !S.user.id) return null;
+    if (!annClient || annUid !== S.user.id) {
+      annUid = S.user.id;
+      annClient = AnnCore.createClient({ userId: S.user.id, api: annResponse });
+    }
+    return annClient;
+  }
+
+  function annSnapshot() {
+    if (!AnnCore) return { all: [], inbox: [], history: [], unread: 0, counts: { inbox: 0, history: 0, unread: 0, pinned: 0 } };
+    const sdk = annSdk();
+    return sdk ? sdk.snapshot() : AnnCore.snapshot([], [], Date.now());
+  }
+
+  function updateAnnDot() {
+    const dot = $("#rnAnnDot");
+    if (!dot) return;
+    const count = S.unlocked ? annSnapshot().unread : 0;
+    dot.textContent = count > 99 ? "99+" : String(count);
+    dot.hidden = count === 0;
+  }
+
+  function annLevelChip(level) {
+    const l = AnnCore ? AnnCore.levelOf({ level }) : "info";
+    const labels = { info: "Informasi", important: "Penting", urgent: "Mendesak" };
+    const cls = l === "urgent" ? "danger" : l === "important" ? "warn" : "info";
+    return `<span class="rn-ann-chip ${cls}">${labels[l]}</span>`;
+  }
+
+  function annCard(row, history) {
+    const unread = !row.read;
+    const level = row.level === "urgent" ? "is-urgent" : row.level === "important" ? "is-important" : "";
+    const stamp = row.created_at ? new Date(row.created_at).toLocaleString("id-ID", {
+      day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+    }) : "";
+    return `<article class="rn-ann-card ${level} ${unread ? "is-unread" : ""}">
+      <div class="rn-ann-card-top">
+        <div class="rn-ann-badges">
+          ${annLevelChip(row.level)}
+          ${row.pinned ? '<span class="rn-ann-chip ok">Disematkan</span>' : ""}
+          ${unread ? '<span class="rn-ann-unread" title="Belum dibaca"></span>' : ""}
+          ${history && row.expired ? '<span class="rn-ann-chip">Kedaluwarsa</span>' : ""}
+          ${history && row.dismissed ? '<span class="rn-ann-chip">Dihapus dari kotak masuk</span>' : ""}
+        </div>
+        <span class="rn-ann-meta">${esc(row.author_name || "")}${row.author_name && stamp ? " · " : ""}${esc(stamp)}</span>
+      </div>
+      <h3 class="rn-ann-title">${esc(row.title)}</h3>
+      <p class="rn-ann-body">${esc(row.body)}</p>
+      <div class="rn-ann-card-foot">
+        <span class="rn-ann-meta">${row.expires_at ? "Berlaku hingga " + esc(new Date(row.expires_at).toLocaleString("id-ID")) : ""}</span>
+        <div class="rn-ann-card-actions">
+          <button type="button" class="rn-btn rn-btn-soft rn-btn-sm" data-rn-ann-act="${row.read ? "unread" : "read"}" data-id="${esc(row.id)}">${row.read ? "Tandai belum dibaca" : "Tandai dibaca"}</button>
+          ${row.dismissed
+            ? `<button type="button" class="rn-btn rn-btn-soft rn-btn-sm" data-rn-ann-act="restore" data-id="${esc(row.id)}">Pulihkan</button>`
+            : (history && row.expired ? "" : `<button type="button" class="rn-btn rn-btn-danger-soft rn-btn-sm" data-rn-ann-act="dismiss" data-id="${esc(row.id)}">Hapus</button>`)}
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function annPanelHTML() {
+    const snap = annSnapshot();
+    const items = annFilter === "history" ? snap.history : snap.inbox;
+    const empty = annFilter === "history"
+      ? '<div class="rn-empty"><div class="rn-empty-icon">◷</div><h3>Belum ada riwayat</h3><p>Pengumuman yang pernah diterbitkan akan muncul di sini.</p></div>'
+      : '<div class="rn-empty"><div class="rn-empty-icon">✓</div><h3>Kotak masuk bersih</h3><p>Semua pengumuman sudah dibaca atau dihapus. Riwayat tetap tersimpan di tab Riwayat.</p></div>';
+    return `<div class="rn-ann-toolbar">
+      <div class="rn-ann-tabs" role="tablist" aria-label="Filter pengumuman">
+        <button type="button" class="${annFilter === "inbox" ? "is-active" : ""}" data-rn-ann-filter="inbox" aria-selected="${annFilter === "inbox"}">Kotak masuk <span>${snap.counts.inbox}</span></button>
+        <button type="button" class="${annFilter === "history" ? "is-active" : ""}" data-rn-ann-filter="history" aria-selected="${annFilter === "history"}">Riwayat <span>${snap.counts.history}</span></button>
+      </div>
+      <div class="rn-ann-toolbar-actions">
+        <button type="button" class="rn-btn rn-btn-soft rn-btn-sm" data-rn-ann-act="read-all" ${snap.unread ? "" : "disabled"}>Tandai semua dibaca</button>
+        <button type="button" class="rn-btn rn-btn-danger-soft rn-btn-sm" data-rn-ann-act="dismiss-all" ${snap.inbox.length ? "" : "disabled"}>Hapus semua</button>
+      </div>
+    </div>
+    ${annLoading ? '<div class="rn-ann-loading">Memuat pengumuman…</div>' : ""}
+    ${!annLoading && items.length ? `<div class="rn-ann-list">${items.map((row) => annCard(row, annFilter === "history")).join("")}</div>` : ""}
+    ${!annLoading && !items.length ? empty : ""}
+    ${annFilter === "history" && items.length ? '<p class="rn-ann-note">Riwayat menyimpan semua pengumuman yang pernah diterbitkan, termasuk yang kedaluwarsa atau dihapus dari kotak masuk.</p>' : ""}`;
+  }
+
+  function annRenderPanel() {
+    const panel = $("#rnAnnPanel");
+    if (panel) panel.innerHTML = annPanelHTML();
+  }
+
+  async function loadAnnouncements(silent = true) {
+    if (annLoading || !S.unlocked) return;
+    const sdk = annSdk();
+    if (!sdk) return;
+    annLoading = true;
+    try {
+      await sdk.load();
+      updateAnnDot();
+      annRenderPanel();
+      if (!silent) toast("Pengumuman diperbarui.", "ok");
+    } catch (error) {
+      if (!silent) toast(error.message || "Gagal memuat pengumuman.", "danger");
+    } finally {
+      annLoading = false;
+    }
+  }
+
+  function annRun(work) {
+    const sdk = annSdk();
+    if (!sdk) return;
+    work(sdk).then(() => {
+      updateAnnDot();
+      annRenderPanel();
+    }).catch((error) => toast(error.message || "Gagal memperbarui pengumuman.", "danger"));
+  }
+
+  function openAnnouncements() {
+    annFilter = "inbox";
+    openDialog({
+      title: "Pengumuman",
+      eyebrow: "INFORMASI RESMI",
+      wide: true,
+      body: '<div id="rnAnnPanel" class="rn-ann-panel"></div>',
+      onMount: (dialog) => {
+        const panel = $("#rnAnnPanel", dialog);
+        if (!panel) return;
+        panel.addEventListener("click", (event) => {
+          const filter = event.target.closest("[data-rn-ann-filter]");
+          if (filter) {
+            annFilter = filter.dataset.rnAnnFilter === "history" ? "history" : "inbox";
+            annRenderPanel();
+            return;
+          }
+          const action = event.target.closest("[data-rn-ann-act]");
+          if (!action) return;
+          const act = action.dataset.rnAnnAct;
+          const id = action.dataset.id || "";
+          if (act === "read") { annRun((sdk) => sdk.markRead(id, true).then(() => toast("Ditandai sudah dibaca.", "ok"))); return; }
+          if (act === "unread") { annRun((sdk) => sdk.markRead(id, false).then(() => toast("Ditandai belum dibaca.", "ok"))); return; }
+          if (act === "dismiss") { annRun((sdk) => sdk.dismiss(id).then(() => toast("Pengumuman dihapus dari kotak masuk.", "ok"))); return; }
+          if (act === "restore") { annRun((sdk) => sdk.restore(id).then(() => toast("Pengumuman dikembalikan.", "ok"))); return; }
+          if (act === "read-all") { annRun((sdk) => sdk.markAllRead().then((total) => toast(total ? total + " pengumuman ditandai dibaca." : "Tidak ada pengumuman baru.", "ok"))); return; }
+          if (act === "dismiss-all") {
+            if (!window.confirm("Hapus semua pengumuman dari kotak masuk? Riwayat tetap tersimpan.")) return;
+            annRun((sdk) => sdk.dismissAll().then((total) => toast(total ? total + " pengumuman dihapus dari kotak masuk." : "Kotak masuk sudah kosong.", "ok")));
+          }
+        });
+        panel.innerHTML = annPanelHTML();
+        if (!annClient) loadAnnouncements(true);
+      },
+    });
   }
 
   function showLogin(message = "") {
@@ -2688,6 +2872,7 @@
       if (document.visibilityState === "visible" && S.tracking && S.currentView === "record") {
         updateLiveUI(S.tracking, true);
       }
+      if (document.visibilityState === "visible" && S.unlocked) loadAnnouncements(true);
     });
     window.addEventListener("pagehide", () => { if (S.session) S.session.persistNow(); });
     window.addEventListener("pageshow", (event) => {
@@ -2722,6 +2907,7 @@
     });
     $("#rnPendingLogout")?.addEventListener("click", () => logout(true));
     $("#rnLogoutTop")?.addEventListener("click", () => logout(false));
+    $("#rnAnnBell")?.addEventListener("click", openAnnouncements);
     $("#rnMenuBtn")?.addEventListener("click", () => toggleSidebar());
     $("#rnDialogClose")?.addEventListener("click", closeDialog);
     $("#rnDialog")?.addEventListener("click", (event) => {

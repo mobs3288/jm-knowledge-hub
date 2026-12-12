@@ -62,6 +62,10 @@ const state={
   users:null,
   userLoading:false,
   flags:null,
+  annLoaded:false,
+  annLoading:false,
+  annError:"",
+  annFilter:"inbox",
   appChosen:false,
   relock:false,
   recovery:false,
@@ -508,6 +512,7 @@ function route(){
   else if(p[0]==="verify")view="verify";
   else if(p[0]==="data")view="data";
   else if(p[0]==="users")view="users";
+  else if(p[0]==="announcements")view="announcements";
   render(view,p,r.q);
 }
 function setSidebar(open){$("#sidebar").classList.toggle("open",open);$("#menuBtn").setAttribute("aria-expanded",String(open))}
@@ -555,6 +560,7 @@ function render(view,parts,q){
   else if(view==="verify")c.innerHTML=viewVerify(parts[1]||"");
   else if(view==="data")c.innerHTML=viewData();
   else if(view==="users"){c.innerHTML=viewUsers();if(!state.users&&!state.userLoading)loadUsers();}
+  else if(view==="announcements"){c.innerHTML=viewAnnouncements();if(!state.annLoaded&&!state.annLoading)loadAnnouncements(true);}
   openIds.forEach(id=>{const d=document.getElementById(id);if(d)d.open=true});
   if(view==="certificate")drawCertificateQr();
   if(view==="certificate"){
@@ -1197,6 +1203,146 @@ async function loadQuizRecords(jetNumber,password){
   if(parseRoute().parts.join("/")==="quiz/records")route();
 }
 
+/* ---------- announcements ---------- */
+let annClient=null,annClientUid="";
+function annCore(){return typeof window!=="undefined"?window.JetroAnnouncements||null:null}
+function annSdk(){
+  const core=annCore();
+  if(!core||!hubOK()||!state.auth||!state.auth.uid)return null;
+  if(!annClient||annClientUid!==state.auth.uid){
+    annClientUid=state.auth.uid;
+    annClient=core.createClient({
+      userId:state.auth.uid,
+      api:(path,opts={})=>fetch(sbBase()+path,{...opts,headers:{...sbHeaders(true),...(opts.headers||{})}})
+    });
+  }
+  return annClient;
+}
+function annSnapshot(){
+  const core=annCore();
+  const sdk=annSdk();
+  if(!core)return {all:[],inbox:[],history:[],unread:0,counts:{inbox:0,history:0,unread:0,pinned:0}};
+  return sdk?sdk.snapshot():core.snapshot([],[],Date.now());
+}
+function resetAnnouncements(){
+  annClient=null;annClientUid="";
+  state.annLoaded=false;state.annLoading=false;state.annError="";state.annFilter="inbox";
+  updateAnnouncementNav();
+}
+function updateAnnouncementNav(){
+  const el=$("#annCount");if(!el)return;
+  if(!hubOK()||lockedSession()){el.hidden=true;return}
+  const count=annSnapshot().unread;
+  el.textContent=count>99?"99+":String(count);
+  el.hidden=count===0;
+}
+function annLevelChip(level){
+  const core=annCore();const l=core?core.levelOf({level}):"info";
+  const cls=l==="urgent"?"danger":l==="important"?"warn":"";
+  return `<span class="chip ${cls}">${core?core.levelLabel(l):"Informasi"}</span>`;
+}
+function annStamp(iso){
+  const date=fmtDate(iso),time=fmtTime(iso);
+  return date+(time?" · "+time:"");
+}
+function announcementCard(a,history){
+  const unread=!a.read;
+  const level=a.level==="urgent"?"is-urgent":a.level==="important"?"is-important":"";
+  return `<article class="ann-card ${level} ${unread?"is-unread":""}">
+    <div class="ann-card-top">
+      <div class="ann-card-badges">
+        ${annLevelChip(a.level)}
+        ${a.pinned?'<span class="chip ok">Disematkan</span>':""}
+        ${unread?'<span class="ann-unread-dot" title="Belum dibaca" aria-label="Belum dibaca"></span>':""}
+        ${history&&a.expired?'<span class="chip">Kedaluwarsa</span>':""}
+        ${history&&a.dismissed?'<span class="chip">Dihapus dari kotak masuk</span>':""}
+      </div>
+      <div class="ann-card-meta">${a.author_name?`<span>${esc(a.author_name)}</span>`:""}<span>${esc(annStamp(a.created_at))}</span></div>
+    </div>
+    <h3 class="ann-card-title">${esc(a.title)}</h3>
+    <p class="ann-card-body">${esc(a.body)}</p>
+    <div class="ann-card-foot">
+      <div class="ann-card-meta">${a.expires_at?`<span>Berlaku hingga ${esc(annStamp(a.expires_at))}</span>`:""}</div>
+      <div class="ann-card-actions">
+        <button class="btn sm" type="button" data-act="${a.read?"ann-unread":"ann-read"}" data-id="${esc(a.id)}">${a.read?"Tandai belum dibaca":"Tandai dibaca"}</button>
+        ${a.dismissed?`<button class="btn sm" type="button" data-act="ann-restore" data-id="${esc(a.id)}">Pulihkan</button>`:(history&&a.expired?"":`<button class="btn sm danger" type="button" data-act="ann-dismiss" data-id="${esc(a.id)}">Hapus</button>`)}
+      </div>
+    </div>
+  </article>`;
+}
+function announcementStrip(){
+  const snap=annSnapshot();
+  if(!snap.inbox.length)return "";
+  const shown=snap.inbox.slice(0,3);
+  return `<section class="ann-strip" aria-label="Pengumuman terbaru">
+    <div class="ann-strip-head">
+      <div>
+        <div class="eyebrow">Informasi resmi</div>
+        <h2>Pengumuman ${snap.unread?`<span class="chip warn">${snap.unread} baru</span>`:`<span class="chip ok">${snap.inbox.length}</span>`}</h2>
+      </div>
+      <div class="ann-strip-actions">
+        <a class="btn sm primary" href="#/announcements">Lihat semua${snap.unread?` (${snap.unread} baru)`:""}</a>
+        ${isAdmin()?'<a class="btn sm" href="admin.html#announcements">Kelola</a>':""}
+      </div>
+    </div>
+    <div class="ann-list">${shown.map(a=>announcementCard(a,false)).join("")}</div>
+  </section>`;
+}
+function viewAnnouncements(){
+  const snap=annSnapshot();
+  const filter=state.annFilter==="history"?"history":"inbox";
+  const items=filter==="history"?snap.history:snap.inbox;
+  const loading=state.annLoading&&!state.annLoaded;
+  return `<div class="breadcrumb">Knowledge Hub / Pengumuman</div>
+  <div class="ann-page-head">
+    <div>
+      <div class="eyebrow">Informasi resmi</div>
+      <h1>Pengumuman ${snap.unread?`<span class="chip warn">${snap.unread} baru</span>`:""}</h1>
+      <p class="muted">Kabar resmi dari owner dan admin. Baca, tandai, atau hapus dari kotak masuk kapan saja.</p>
+    </div>
+    <div class="ann-page-actions">
+      <button class="btn sm" type="button" data-act="ann-refresh">Refresh</button>
+      <button class="btn sm primary" type="button" data-act="ann-read-all" ${snap.unread?"":"disabled"}>Tandai semua dibaca</button>
+      <button class="btn sm danger" type="button" data-act="ann-dismiss-all" ${snap.inbox.length?"":"disabled"}>Hapus semua</button>
+      ${isAdmin()?'<a class="btn sm" href="admin.html#announcements">Kelola di Admin</a>':""}
+    </div>
+  </div>
+  <div class="ann-toolbar">
+    <div class="ann-tabs" role="tablist" aria-label="Filter pengumuman">
+      <button class="${filter==="inbox"?"active":""}" type="button" role="tab" aria-selected="${filter==="inbox"}" data-act="ann-filter" data-filter="inbox">Kotak masuk <span>${snap.counts.inbox}</span></button>
+      <button class="${filter==="history"?"active":""}" type="button" role="tab" aria-selected="${filter==="history"}" data-act="ann-filter" data-filter="history">Riwayat <span>${snap.counts.history}</span></button>
+    </div>
+    <span class="small muted">${snap.counts.unread?`${snap.counts.unread} belum dibaca dari ${snap.counts.inbox} di kotak masuk`:"Semua pengumuman di kotak masuk sudah dibaca"}</span>
+  </div>
+  ${state.annError?`<div class="banner" role="alert"><span>⚠️</span><span>${esc(state.annError)}</span></div>`:""}
+  ${loading?`<div class="quiz-loading" role="status">Memuat pengumuman…</div>`:""}
+  ${!loading&&items.length?`<div class="ann-list">${items.map(a=>announcementCard(a,filter==="history")).join("")}</div>`:""}
+  ${!loading&&!items.length?(filter==="inbox"
+    ?emptyView("Kotak masuk bersih","Semua pengumuman sudah dibaca atau dihapus. Riwayat tetap tersimpan di tab Riwayat.")
+    :emptyView("Belum ada riwayat","Pengumuman yang pernah diterbitkan akan muncul di sini.")):""}
+  ${filter==="history"&&items.length?'<p class="small muted" style="margin-top:14px">Riwayat menyimpan semua pengumuman yang pernah diterbitkan, termasuk yang sudah kedaluwarsa atau dihapus dari kotak masuk.</p>':""}`;
+}
+async function loadAnnouncements(silent){
+  if(state.annLoading||!hubOK()||lockedSession()||!appAllowed("knowledge_hub"))return;
+  const sdk=annSdk();if(!sdk)return;
+  state.annLoading=true;
+  try{
+    await sdk.load();
+    state.annLoaded=true;state.annError="";
+    updateAnnouncementNav();
+    const cur=parseRoute().parts[0]||"dashboard";
+    if(cur==="dashboard"||cur==="announcements")route();
+    if(!silent)toast("Pengumuman diperbarui");
+  }catch(e){
+    state.annError=e.message||"Gagal memuat pengumuman.";
+    if(!silent)toast(state.annError);
+  }finally{state.annLoading=false}
+}
+function annRun(work){
+  const sdk=annSdk();if(!sdk)return;
+  work(sdk).then(()=>{updateAnnouncementNav();route()}).catch(e=>toast("Gagal: "+e.message));
+}
+
 /* ---------- dashboard ---------- */
 function viewDashboard(){
   const ss=sessions();const topics=ss.reduce((n,s)=>n+s.topics.length,0);
@@ -1228,6 +1374,7 @@ function viewDashboard(){
       <a class="btn ghost" href="#/contributors">Kontributor</a>
     </div>
   </section>
+  ${announcementStrip()}
   ${storageOK?"":banner}
   <h2>Learning path</h2>
   <div class="path-grid">${state.data.paths.map(p=>pathCard(p)).join("")}</div>
@@ -2371,6 +2518,17 @@ function handleAction(el){
   if(a==="user-create"){createAccount();return}
   if(a==="contrib-sort"){state.contribSort=el.dataset.by==="commits"?"commits":"lines";setStore("jmhub.contribSort",state.contribSort);route();return}
   if(a==="contrib-refresh"){state.contributors=null;loadContributors(true);route();return}
+  if(a==="ann-refresh"){loadAnnouncements(false);return}
+  if(a==="ann-filter"){state.annFilter=el.dataset.filter==="history"?"history":"inbox";route();return}
+  if(a==="ann-read"){annRun(sdk=>sdk.markRead(el.dataset.id,true).then(()=>toast("Ditandai sudah dibaca")));return}
+  if(a==="ann-unread"){annRun(sdk=>sdk.markRead(el.dataset.id,false).then(()=>toast("Ditandai belum dibaca")));return}
+  if(a==="ann-dismiss"){annRun(sdk=>sdk.dismiss(el.dataset.id).then(()=>toast("Pengumuman dihapus dari kotak masuk")));return}
+  if(a==="ann-restore"){annRun(sdk=>sdk.restore(el.dataset.id).then(()=>toast("Pengumuman dikembalikan ke kotak masuk")));return}
+  if(a==="ann-read-all"){annRun(sdk=>sdk.markAllRead().then(n=>toast(n?`${n} pengumuman ditandai dibaca`:"Tidak ada pengumuman baru")));return}
+  if(a==="ann-dismiss-all"){
+    if(!confirm("Hapus semua pengumuman dari kotak masuk? Riwayat tetap tersimpan."))return;
+    annRun(sdk=>sdk.dismissAll().then(n=>toast(n?`${n} pengumuman dihapus dari kotak masuk`:"Kotak masuk sudah kosong")));return;
+  }
   if(a==="auth-login"){loginPassword();return}
   if(a==="auth-reset"){resetFromModal();return}
   if(a==="auth-logout"){logoutAuth();closeModal();return}
@@ -2762,6 +2920,8 @@ function updateRoleUI(){
   const qe=$('#nav button[data-nav="quiz-editor"]');if(qe)qe.hidden=!editor;
   const users=$('#nav button[data-nav="users"]');if(users)users.hidden=!admin;
   const dataBtn=$('#nav button[data-nav="data"]');if(dataBtn)dataBtn.hidden=!admin;
+  const annBtn=$('#nav button[data-nav="announcements"]');if(annBtn)annBtn.hidden=!hubOK();
+  updateAnnouncementNav();
   const lockBtn=$("#lockBtn");if(lockBtn){lockBtn.title="Kunci aplikasi";lockBtn.setAttribute("aria-label","Kunci aplikasi")}
   const out=$("#logoutBtn");if(out)out.hidden=!state.auth;
   applyEditMode();
@@ -3010,7 +3170,7 @@ async function authInit(){
   if(state.auth){state.remote.token=state.auth.access_token;await loadProfile();await registerDevice();if(hubOK())await loadFlags();if(hubOK()&&!lockedSession()&&appAllowed("knowledge_hub"))await sbPull(false)}
   updateAuthUI();updateRoleUI();
 }
-function logoutAuth(){state.auth=null;state.remote.token="";state.remote.rev=null;state.remote.pending=false;state.data=clone(EMBEDDED);state.appChosen=false;state.relock=false;try{localStorage.removeItem("jmhub.auth");localStorage.removeItem(DATA_KEY);sessionStorage.removeItem("jmhub.app");sessionStorage.removeItem("jmhub.locked")}catch(e){}showLockForm("");updateAuthUI();updateRoleUI();try{route()}catch(e){}toast("Sudah keluar")}
+function logoutAuth(){state.auth=null;state.remote.token="";state.remote.rev=null;state.remote.pending=false;state.data=clone(EMBEDDED);resetAnnouncements();state.appChosen=false;state.relock=false;try{localStorage.removeItem("jmhub.auth");localStorage.removeItem(DATA_KEY);sessionStorage.removeItem("jmhub.app");sessionStorage.removeItem("jmhub.locked")}catch(e){}showLockForm("");updateAuthUI();updateRoleUI();try{route()}catch(e){}toast("Sudah keluar")}
 function requireAuth(){if(state.auth)return true;openAuthModal();toast("Login dulu untuk mengedit");return false}
 
 function isLocalHostUrl(url){
@@ -3103,8 +3263,9 @@ function startRemote(){
   const cfg=state.remote.cfg||{};
   if(!cfg.url||!cfg.key||!hubOK()||lockedSession()||!appAllowed("knowledge_hub"))return;
   clearInterval(state.remote.timer);
-  state.remote.timer=setInterval(()=>{if(!state.dirty)sbPull(false)},8000);
+  state.remote.timer=setInterval(()=>{if(!state.dirty)sbPull(false);loadAnnouncements(true)},8000);
   sbPull(false);
+  loadAnnouncements(true);
 }
 
 /* ---------- visitor analytics ---------- */
@@ -3367,6 +3528,7 @@ function lockApp(){
   if(!state.auth){showLockForm("");return}
   state.relock=true;
   state.data=clone(EMBEDDED);
+  resetAnnouncements();
   state.remote.rev=null;
   clearInterval(state.remote.timer);state.remote.timer=null;
   const c=$("#content"),t=$("#toc");if(c)c.innerHTML="";if(t)t.innerHTML="";

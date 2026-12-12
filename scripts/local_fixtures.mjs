@@ -5,6 +5,107 @@ import { createRunnerFixtures } from "./runner_fixtures.mjs";
 
 export const LOCAL_PASSWORD = process.env.LOCAL_DEV_PASS || ["local", "dev", "123"].join("");
 
+export function createAnnouncementFixtures(users = []) {
+  const now = new Date().toISOString();
+  const twoHoursAgo = new Date(Date.now() - 2 * 3_600_000).toISOString();
+  const fiveHoursAgo = new Date(Date.now() - 5 * 3_600_000).toISOString();
+  const yesterday = new Date(Date.now() - 26 * 3_600_000).toISOString();
+  const threeDaysAgo = new Date(Date.now() - 3 * 86_400_000).toISOString();
+  const author = users.find((u) => u.role === "admin") || users[0] || {};
+  const owner = users.find((u) => u.role === "owner") || users[0] || {};
+  const maintainer = users.find((u) => u.role === "maintainer") || {};
+  const viewer = users.find((u) => u.role === "viewer") || {};
+
+  return {
+    announcements: [
+      {
+        id: "an-local-1",
+        title: "Perubahan lokasi Day 3",
+        body:
+          "Sesi Day 3 pindah ke Ruang Garuda, Gedung Utama lantai 7. Registrasi ulang dimulai pukul 08.00 WIB. Bawa kartu identitas dan laptop masing-masing.",
+        level: "urgent",
+        pinned: true,
+        active: true,
+        expires_at: null,
+        author_name: author.display_name || "Admin",
+        created_by: author.id || null,
+        updated_by: author.id || null,
+        created_at: twoHoursAgo,
+        updated_at: twoHoursAgo,
+      },
+      {
+        id: "an-local-2",
+        title: "Batas pengumpulan Time Capsule diperpanjang",
+        body:
+          "Pengumpulan surat dan foto Time Capsule diperpanjang sampai Jumat, 18 Desember 2026 pukul 23.59 WIB. Setelah tanggal itu arsip akan disegel otomatis.",
+        level: "important",
+        pinned: false,
+        active: true,
+        expires_at: null,
+        author_name: owner.display_name || "Owner",
+        created_by: owner.id || null,
+        updated_by: owner.id || null,
+        created_at: fiveHoursAgo,
+        updated_at: fiveHoursAgo,
+      },
+      {
+        id: "an-local-3",
+        title: "Jadwal pelatihan minggu lalu",
+        body:
+          "Rekap jadwal pelatihan pekan lalu sudah dipindahkan ke arsip. Hubungi admin bila kamu membutuhkan salinan materinya.",
+        level: "info",
+        pinned: false,
+        active: true,
+        expires_at: yesterday,
+        author_name: author.display_name || "Admin",
+        created_by: author.id || null,
+        updated_by: author.id || null,
+        created_at: threeDaysAgo,
+        updated_at: threeDaysAgo,
+      },
+      {
+        id: "an-local-4",
+        title: "Draf: rencana townhall akhir tahun",
+        body:
+          "Draf internal untuk admin. Townhall akhir tahun akan membahas pencapaian batch 2 dan rencana program semester berikutnya.",
+        level: "info",
+        pinned: false,
+        active: false,
+        expires_at: null,
+        author_name: author.display_name || "Admin",
+        created_by: author.id || null,
+        updated_by: author.id || null,
+        created_at: fiveHoursAgo,
+        updated_at: fiveHoursAgo,
+      },
+    ],
+    announcement_reads: [
+      {
+        user_id: maintainer.id || "00000000-0000-4000-8000-000000000003",
+        announcement_id: "an-local-1",
+        read_at: new Date(Date.now() - 3_600_000).toISOString(),
+        dismissed_at: null,
+        updated_at: new Date(Date.now() - 3_600_000).toISOString(),
+      },
+      {
+        user_id: viewer.id || "00000000-0000-4000-8000-000000000004",
+        announcement_id: "an-local-2",
+        read_at: new Date(Date.now() - 4 * 3_600_000).toISOString(),
+        dismissed_at: null,
+        updated_at: new Date(Date.now() - 4 * 3_600_000).toISOString(),
+      },
+      {
+        user_id: viewer.id || "00000000-0000-4000-8000-000000000004",
+        announcement_id: "an-local-3",
+        read_at: threeDaysAgo,
+        dismissed_at: yesterday,
+        updated_at: yesterday,
+      },
+    ],
+    announcement_seed_meta: now,
+  };
+}
+
 export function createInitialDb() {
   const now = new Date().toISOString();
   const twoMinAgo = new Date(Date.now() - 45_000).toISOString();
@@ -644,6 +745,7 @@ export function createInitialDb() {
   return {
     users,
     ...runnerFixtures,
+    ...createAnnouncementFixtures(users),
     hub_state: {
       id: "main",
       data: hubData,
