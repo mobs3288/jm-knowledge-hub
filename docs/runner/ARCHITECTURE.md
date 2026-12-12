@@ -89,11 +89,13 @@ assets/runner/tracking-session.js  Session state, recovery, persistence, finish
 assets/runner/runner-store.js      Local session/outbox/preferences, user-scoped
 assets/runner/runner-data.js       Supabase RPC adapter + auth refresh
 assets/runner/runner-map.js        Dependency-free tile map + route overlay
+assets/runner/runner-realtime.js   Supabase Realtime (Phoenix) + fallback
 assets/runner/runner-share-card.js Canvas PNG share cards (4:5, 1:1, 9:16)
 assets/runner/runner-app.js        View templates/helpers for runner.js
 
 migration/35_runner.sql            Tables, indexes, RLS, RPCs, app flag
 migration/36_runner_public_share.sql Public token + anonymous replay RPC
+migration/37_runner_event_live.sql Event detail + live participant positions
 scripts/runner_fixtures.mjs        Local-only seed data (runs, posts, events…)
 scripts/local_runner.mjs           Local simulation of the runner RPC contract
 
@@ -232,12 +234,29 @@ Browser refresh during an active run:
 | `#/routes/new` | Route builder (map click waypoints) |
 | `#/feed` | Community feed, likes, comments |
 | `#/events` | Running events and participants |
+| `#/event/<id>` | Event detail, route, live participant map |
 | `#/challenges` | Challenges and leaderboard |
 | `#/profile` / `#/profile/<user-id>` | Own/other profile and stats |
 
 Public share page: `runner-share.html?t=<token>` (no login). It renders one
 shared activity with a route replay player. Tokens are created/revoked from the
 activity's **Kartu & link** dialog by the owner.
+
+### Events and live positions
+
+Events can be created from a route (`route_id`) or with a manual meet point.
+`#/event/<id>` shows the route, participants, and an opt-in live map.
+
+- Host and going/interested participants can read live positions.
+- Only the host and going participants can share.
+- Sharing uses `navigator.geolocation.watchPosition`, throttled to ~5 s, and is
+  stopped when the page is left or the user presses Stop.
+- `runner_event_locations` stores one row per sharing user. Rows older than
+  10 minutes are ignored; leaving stops sharing immediately.
+- Supabase Realtime (Phoenix WebSocket) pushes changes; a 5-second polling loop
+  is the fallback and the only path in local simulation.
+- Browser GPS limitations apply: locking the screen or switching apps can pause
+  updates. This is not background location sharing.
 
 The app uses the shared sidebar/topbar components and a mobile bottom nav.
 `index.html` gets a Runner entry, and Admin → Apps can enable, mark WIP, or
@@ -246,7 +265,6 @@ change role access for `jetro_runner`.
 ---
 
 ## 9. Sharing
-
 - **PNG card** — client-side canvas renders 4:5, 1:1, and 9:16 cards from the
   activity data (no cross-origin map tiles, so the canvas is never tainted).
   Download or native Web Share (`navigator.share` with a PNG file) is supported;
@@ -270,13 +288,17 @@ change role access for `jetro_runner`.
 
 - keyless Esri World Street Map raster tiles (default) with attribution;
 - OpenStreetMap tiles as a fallback if the first provider fails;
-- pan/zoom, route polyline, start/end markers, numbered waypoints;
+- pan, wheel zoom, zoom buttons, and **pinch-to-zoom** on touch devices;
+- place search (Photon/OpenStreetMap) from the map corner;
+- route polyline, start/end markers, numbered waypoints, search pin;
 - click-to-add for the route builder;
 - replay marker updates without rebuilding the route;
 - graceful offline fallback: the route still renders over a neutral grid when
-  tiles fail.
+  tiles fail or the network is unavailable.
 
-No tile API key is required. For high traffic or commercial distribution, point
-the layer at an approved tile provider and update the CSP in `runner.html` and
+Place search uses `https://photon.komoot.io` (OpenStreetMap data) and is allowed
+by the page CSP. It is a convenience geocoder, not a navigation service. No tile
+API key is required. For high traffic or commercial distribution, point the
+tile layer at an approved tile provider and update the CSP in `runner.html` and
 `runner-share.html` if the host changes. OpenStreetMap may rate-limit/403
-unregistered high-volume use, which is why it is only the fallback.
+unregistered high-volume use, which is why it is only the tile fallback.

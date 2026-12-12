@@ -561,8 +561,10 @@ try {
 
     const template = fs.readFileSync(path.join(ROOT, "src", "pages", "index.html"), "utf8");
     const desktop = fs.readFileSync(path.join(ROOT, "src", "js", "app.js"), "utf8");
-    assert.ok(template.includes("whistle-app.html"), "app picker must link the private inbox");
-  assert.ok(template.includes("runner.html"), "app picker must link Jetro Runner");
+    assert.ok(template.includes('id="appChoiceGrid"'), "app picker must render a dynamic catalog grid");
+    assert.ok(template.includes('id="appSearch"'), "app picker must include search");
+    assert.ok(desktop.includes("whistle-app.html"), "app picker catalog must link the private inbox");
+    assert.ok(desktop.includes("runner.html"), "app picker catalog must link Jetro Runner");
     assert.ok(!template.includes('href="whistle.html"'), "app picker must not link the public wall");
     assert.ok(!desktop.includes('"whistle.html"'), "app runtime must not link the public wall");
   });

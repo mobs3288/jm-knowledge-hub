@@ -16,6 +16,7 @@ const Contract = require(path.join(ROOT, "assets", "runner", "tracking-contract.
 const { NativeTrackingProvider } = require(path.join(ROOT, "assets", "runner", "native-provider.js"));
 const { MockTrackingProvider } = require(path.join(ROOT, "assets", "runner", "mock-provider.js"));
 const { BrowserTrackingProvider } = require(path.join(ROOT, "assets", "runner", "browser-provider.js"));
+const { RunnerRealtime } = require(path.join(ROOT, "assets", "runner", "runner-realtime.js"));
 
 test("haversine, formatting and pace helpers", () => {
   const d = Core.haversineM({ lat: 0, lng: 0 }, { lat: 1, lng: 0 });
@@ -225,6 +226,80 @@ test("native adapter does not invent a session without a bridge", async () => {
   provider.destroy();
 });
 
+test("realtime module joins the event topic and falls back locally", () => {
+  const realEnv = globalThis.__JM_ENV__;
+  const realWebSocket = globalThis.WebSocket;
+  const realStorage = globalThis.localStorage;
+  const sockets = [];
+  const sent = [];
+  const statuses = [];
+  const changes = [];
+
+  class FakeSocket {
+    constructor(url) {
+      this.url = url;
+      this.readyState = 1;
+      this.listeners = new Map();
+      sockets.push(this);
+    }
+    addEventListener(name, handler) {
+      this.listeners.set(name, handler);
+    }
+    send(message) {
+      sent.push(JSON.parse(message));
+    }
+    close() {
+      this.readyState = 3;
+    }
+    fire(name, data) {
+      const handler = this.listeners.get(name);
+      if (handler) handler(data);
+    }
+  }
+
+  globalThis.__JM_ENV__ = { env: "production", supabaseUrl: "https://demo.supabase.co", supabaseKey: "anon" };
+  globalThis.WebSocket = FakeSocket;
+  globalThis.localStorage = { getItem: () => JSON.stringify({ access_token: "access-token" }) };
+  try {
+    const realtime = new RunnerRealtime({
+      table: "runner_event_locations",
+      filter: "event_id=eq.abc",
+      onChange: (payload) => changes.push(payload),
+      onStatus: (status) => statuses.push(status),
+    });
+    assert.equal(realtime.connect(), true);
+    assert.equal(sockets.length, 1);
+    assert.match(sockets[0].url, /wss:\/\/demo\.supabase\.co\/realtime\/v1\/websocket/);
+    sockets[0].fire("open");
+    const join = sent.find((msg) => msg.event === "phx_join");
+    assert.ok(join);
+    assert.equal(join.payload.access_token, "access-token");
+    assert.equal(join.payload.config.postgres_changes[0].table, "runner_event_locations");
+    assert.equal(join.payload.config.postgres_changes[0].filter, "event_id=eq.abc");
+    sockets[0].fire("message", {
+      data: JSON.stringify({ event: "phx_reply", topic: realtime.topic, payload: { status: "ok" } }),
+    });
+    assert.ok(statuses.includes("live"));
+    sockets[0].fire("message", {
+      data: JSON.stringify({ event: "postgres_changes", payload: { data: { type: "UPDATE" } } }),
+    });
+    assert.equal(changes.length, 1);
+    realtime.disconnect();
+  } finally {
+    globalThis.__JM_ENV__ = realEnv;
+    globalThis.WebSocket = realWebSocket;
+    globalThis.localStorage = realStorage;
+  }
+
+  globalThis.__JM_ENV__ = { env: "local" };
+  try {
+    const local = new RunnerRealtime({ table: "runner_event_locations" });
+    assert.equal(local.connect(), false);
+  } finally {
+    globalThis.__JM_ENV__ = realEnv;
+  }
+});
+
 test("mock provider is blocked in production", async () => {
   globalThis.__JM_ENV__ = { env: "production" };
   const provider = new MockTrackingProvider();
@@ -343,12 +418,17 @@ test("static integration contains tables, RPCs, RLS and bridge docs", () => {
   assert.ok(shareSql.includes("public.runner_public_activity"));
   assert.ok(shareSql.includes("public_token"));
   assert.ok(shareSql.includes("to anon, authenticated"));
+  const eventLiveSql = fs.readFileSync(path.join(ROOT, "migration", "37_runner_event_live.sql"), "utf8");
+  assert.ok(eventLiveSql.includes("public.runner_event_locations"));
+  assert.ok(eventLiveSql.includes("public.runner_event_detail"));
+  assert.ok(eventLiveSql.includes("supabase_realtime"));
 
   const page = fs.readFileSync(path.join(ROOT, "src", "pages", "runner.html"), "utf8");
   assert.ok(page.includes("components/sidebar.html"));
   assert.ok(page.includes("components/topbar.html"));
   assert.ok(page.includes("runner-core.js"));
   assert.ok(page.includes("native-provider.js"));
+  assert.ok(page.includes("runner-realtime.js"));
   assert.ok(page.includes("only light"));
 
   const bridgeDoc = fs.readFileSync(path.join(ROOT, "docs", "runner", "TRACKING-BRIDGE.md"), "utf8");

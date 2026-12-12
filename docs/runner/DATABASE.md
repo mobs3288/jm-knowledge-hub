@@ -89,6 +89,18 @@ Composite PK `(post_id, user_id)`, `created_at`. Toggled through RPC.
 
 PK `(event_id, user_id)`, `status` (`going|interested|cancelled`), `joined_at`.
 
+### `runner_event_locations`
+
+Opt-in live presence for an event: PK `(event_id, user_id)`, `lat`, `lng`,
+`accuracy_m`, `heading`, `updated_at`.
+
+- Row presence means the member is sharing.
+- Only host and going/interested participants may select rows (RLS).
+- Writes go through `runner_event_locations` RPC only.
+- Rows older than 10 minutes are ignored; leaving the event page stops sharing.
+- Added to the `supabase_realtime` publication when available; polling is the
+  fallback.
+
 ### `runner_challenges`
 
 `owner_id`, `title`, `description`, `metric`
@@ -113,6 +125,7 @@ PK `(challenge_id, user_id)`, `joined_at`.
 | `runner_post_likes/comments` | visible post + approved | RPC only |
 | `runner_events` | owner/host or public + approved | RPC only |
 | `runner_event_participants` | visible event + approved | RPC only |
+| `runner_event_locations` | host or going/interested participant + approved | RPC only |
 | `runner_challenges` | owner or public + approved | RPC only |
 | `runner_challenge_participants` | visible challenge + approved | RPC only |
 
@@ -140,6 +153,8 @@ Every RPC is `security definer`, `set search_path = public`, and starts with
 | `runner_feed_action` | own post/activity only; one post per activity; private activity cannot be shared; likes/comments on visible posts |
 | `runner_routes` | owner save/delete; public or own detail; max 200 waypoints |
 | `runner_events` | host saves; public or own list; capacity enforced on join |
+| `runner_event_detail` | visible event + route (if visible) + participant list |
+| `runner_event_locations` | host/going share; host/going/interested list; 10-min freshness |
 | `runner_challenges` | owner saves; public or own list; join/leave self only |
 | `runner_leaderboard` | approved; public activities only; values use display units |
 | `runner_activity_share` | owner only; enable/disable/status public token |
@@ -178,7 +193,8 @@ No client ever writes directly to runner tables.
 ## 5. Migration and apply order
 
 Run migration `35_runner.sql` after `34_agenda_meeting_point.sql`, then
-`36_runner_public_share.sql` after `35_runner.sql`.
+`36_runner_public_share.sql` after `35_runner.sql`, then
+`37_runner_event_live.sql` after `36_runner_public_share.sql`.
 
 ```powershell
 # production (service-role/DBA connection only; never from the browser)

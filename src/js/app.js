@@ -2787,30 +2787,126 @@ function appAllowed(key){
   if(role==="owner")return true;
   return Array.isArray(c.roles)&&c.roles.includes(role);
 }
+const APP_CATALOG=[
+  {key:"knowledge_hub",name:"Jetro Knowledge Hub",desc:"Materi, quiz, sertifikat",category:"Belajar",icon:"JK",tone:"",href:"index.html",keywords:"learning materi quiz sertifikat knowledge"},
+  {key:"jetro_hub",name:"Jetro Hub",desc:"Angkatan, struktur, agenda, games",category:"Komunitas",icon:"JH",tone:"jh",href:"jh.html",keywords:"angkatan struktur divisi leaders agenda games bingo"},
+  {key:"jetro_runner",name:"Jetro Runner",desc:"GPS lari, rute, event, komunitas",category:"Komunitas",icon:"RN",tone:"runner",href:"runner.html",keywords:"runner lari gps rute event tantangan feed"},
+  {key:"whistle_app",name:"Jetro Whistle",desc:"Pesan, moderasi, kampanye",category:"Komunitas",icon:"W",tone:"whistle",href:"whistle-app.html",keywords:"whistle pesan inbox moderasi kampanye anonym"},
+  {key:"admin_app",name:"Jetro Admin",desc:"Akun, role, analitik, audit",category:"Admin",icon:"AD",tone:"admin",href:"admin.html",keywords:"admin akun role analitik audit pengguna flags",adminOnly:true}
+];
+let pickerQuery="";
+let pickerCategory="Semua";
+const RECENT_APPS_KEY="jmhub.recentApps";
+function pickerApp(key){return APP_CATALOG.find(a=>a.key===key)||null}
+function pickerRecentKeys(){
+  try{
+    const rows=JSON.parse(localStorage.getItem(RECENT_APPS_KEY)||"[]");
+    return Array.isArray(rows)?rows.filter(k=>typeof k==="string"):[];
+  }catch(e){return []}
+}
+function recordRecentApp(key){
+  if(!key)return;
+  try{
+    const rows=[key,...pickerRecentKeys().filter(k=>k!==key)].slice(0,6);
+    localStorage.setItem(RECENT_APPS_KEY,JSON.stringify(rows));
+  }catch(e){}
+}
+function pickerAppVisible(app){
+  if(!app)return false;
+  if(app.adminOnly&&!isAdmin())return false;
+  return appFlag(app.key).enabled!==false;
+}
+function appCardHtml(app){
+  if(!pickerAppVisible(app))return "";
+  const flag=appFlag(app.key),allowed=appAllowed(app.key),locked=!allowed;
+  const badge=locked?"Terkunci":(flag.wip?"WIP":"Buka");
+  const note=locked?(app.adminOnly?"Khusus owner/admin":"Belum dibuka untuk role kamu"):app.desc;
+  const classic=`app-choice${locked?" disabled":""}`;
+  const inner=`
+    <span class="app-choice-icon ${app.tone}">${esc(app.icon)}</span>
+    <span class="app-choice-copy"><b>${esc(app.name)}</b><span>${esc(note)}</span></span>
+    <span class="app-choice-badge ${locked?"locked":"open"}">${esc(badge)}</span>
+    <span class="app-choice-arrow" aria-hidden="true">›</span>`;
+  if(app.key==="knowledge_hub"){
+    return `<button class="${classic}" type="button" data-app-key="${esc(app.key)}" ${locked?"disabled":""} aria-disabled="${locked?"true":"false"}">${inner}</button>`;
+  }
+  if(!allowed){
+    return `<button class="${classic}" type="button" data-app-key="${esc(app.key)}" disabled aria-disabled="true">${inner}</button>`;
+  }
+  return `<a class="${classic}" href="${esc(app.href)}" data-app-key="${esc(app.key)}" aria-disabled="false">${inner}</a>`;
+}
+function recentAppHtml(app){
+  if(!pickerAppVisible(app)||!appAllowed(app.key))return "";
+  const tag=app.key==="knowledge_hub"?"button":"a";
+  const open=tag==="button"?"type=\"button\"":`href="${esc(app.href)}"`;
+  const close=tag==="button"?"</button>":"</a>";
+  return `<${tag} class="app-recent-item" ${open} data-app-key="${esc(app.key)}"><span class="app-recent-icon ${esc(app.tone)}">${esc(app.icon)}</span><span>${esc(app.name.replace("Jetro ",""))}</span></${tag}>`;
+}
 function updateAppPickerFlags(){
-  const apply=(key,card,badge,note,text)=>{
-    if(!card)return;
-    const c=appFlag(key),allowed=appAllowed(key);
-    if(key==="admin_app"&&!isAdmin()){card.hidden=true;return}
-    if(key==="admin_app")card.hidden=false;
-    else card.hidden=c.enabled===false;
-    card.classList.toggle("disabled",!allowed);
-    card.setAttribute("aria-disabled",String(!allowed));
-    if(card.tagName==="A"){
-      const href=key==="admin_app"?"admin.html":key==="whistle_app"?"whistle-app.html":key==="jetro_runner"?"runner.html":"jh.html";
-      if(allowed)card.setAttribute("href",href);
-      else card.removeAttribute("href");
-    }else{
-      card.disabled=!allowed;
+  const grid=$("#appChoiceGrid");
+  if(!grid)return;
+  const search=$("#appSearch");
+  if(search&&search.value!==pickerQuery)search.value=pickerQuery;
+  const clear=$("#appSearchClear");
+  if(clear)clear.hidden=!pickerQuery;
+  const cats=$("#appCats");
+  if(cats){
+    const categories=["Semua",...[...new Set(APP_CATALOG.filter(pickerAppVisible).map(a=>a.category))]];
+    if(!categories.includes(pickerCategory))pickerCategory="Semua";
+    cats.innerHTML=categories.map(cat=>`<button type="button" class="app-cat${pickerCategory===cat?" active":""}" data-app-cat="${esc(cat)}">${esc(cat)}</button>`).join("");
+  }
+  const q=pickerQuery.trim().toLowerCase();
+  const visible=APP_CATALOG.filter(app=>{
+    if(!pickerAppVisible(app))return false;
+    if(pickerCategory!=="Semua"&&app.category!==pickerCategory)return false;
+    if(!q)return true;
+    return `${app.name} ${app.desc} ${app.category} ${app.keywords||""}`.toLowerCase().includes(q);
+  });
+  grid.innerHTML=visible.map(appCardHtml).join("");
+  const empty=$("#appPickerEmpty");
+  if(empty)empty.hidden=visible.length>0;
+  const recent=$("#appRecent"),recentList=$("#appRecentList");
+  if(recent&&recentList){
+    const keys=pickerRecentKeys();
+    const rows=!q&&pickerCategory==="Semua"?keys.map(pickerApp).filter(Boolean):[];
+    recent.hidden=rows.length===0;
+    recentList.innerHTML=rows.map(recentAppHtml).join("");
+  }
+}
+function initAppPicker(){
+  const grid=$("#appChoiceGrid");
+  const recent=$("#appRecentList");
+  const search=$("#appSearch");
+  const clear=$("#appSearchClear");
+  const cats=$("#appCats");
+  const handlePickerClick=(event)=>{
+    const item=event.target.closest("[data-app-key]");
+    if(!item)return;
+    const key=item.dataset.appKey;
+    if(!key||!appAllowed(key))return;
+    recordRecentApp(key);
+    if(key==="knowledge_hub"){
+      event.preventDefault();
+      enterKnowledge();
     }
-    if(badge)badge.textContent=!allowed?"Terkunci":(c.wip?"WIP":"Login");
-    if(note)note.textContent=!allowed?(c.enabled===false?"Aplikasi dinonaktifkan":"Belum dibuka untuk role kamu"):(c.wip?`${text} · WIP` : text);
   };
-  apply("knowledge_hub",$("#chooseKnowledge"),$("#khBadge"),$("#khNote"),"Jetro learning & knowledge base");
-  apply("jetro_hub",$("#chooseJetro"),$("#jhBadge"),$("#jhNote"),"Pengenalan angkatan, struktur & games");
-  apply("jetro_runner",$("#chooseRunner"),$("#runnerBadge"),$("#runnerNote"),"GPS run tracker, rute & komunitas");
-  apply("whistle_app",$("#chooseWhistle"),$("#whBadge"),$("#whNote"),"Pesan anonim, moderasi & kampanye");
-  apply("admin_app",$("#chooseAdmin"),$("#adminBadge"),$("#adminNote"),"Akun, role, analitik & audit");
+  grid?.addEventListener("click",handlePickerClick);
+  recent?.addEventListener("click",handlePickerClick);
+  search?.addEventListener("input",()=>{pickerQuery=search.value||"";updateAppPickerFlags()});
+  clear?.addEventListener("click",()=>{pickerQuery="";if(search)search.value="";updateAppPickerFlags();search?.focus()});
+  cats?.addEventListener("click",(event)=>{
+    const button=event.target.closest("[data-app-cat]");
+    if(!button)return;
+    pickerCategory=button.dataset.appCat||"Semua";
+    updateAppPickerFlags();
+  });
+  updateAppPickerFlags();
+}
+function resetAppPickerFilters(){
+  pickerQuery="";
+  pickerCategory="Semua";
+  const search=$("#appSearch");
+  if(search)search.value="";
 }
 function openAuthModal(){
   openModal(`<div class="field"><label>Email</label><input id="authEmail" type="email" value="${esc(authEmail())}" placeholder="nama@email.com" autocomplete="username"></div>
@@ -3225,6 +3321,7 @@ function showAppPicker(){
   state.appChosen=false;
   const who=$("#pickerUser");
   if(who)who.textContent=state.auth?`Masuk sebagai ${authDisplay()} · ${userRoleLabel(authRole())}`:"";
+  resetAppPickerFilters();
   updateAppPickerFlags();
   setAppLocked(true);
 }
@@ -3385,7 +3482,7 @@ async function init(){
     }catch(e){toast("Gagal memeriksa: "+e.message)}
     finally{if(btn){btn.disabled=false;btn.textContent="Cek lagi"}}
   });
-  $("#chooseKnowledge")?.addEventListener("click",enterKnowledge);
+  initAppPicker();
   $("#lockBtn")?.addEventListener("click",lockApp);
   $("#logoutBtn")?.addEventListener("click",logoutAuth);
   initTerms();applyTheme();applyEditMode();updateSavePill();updateSyncPill();

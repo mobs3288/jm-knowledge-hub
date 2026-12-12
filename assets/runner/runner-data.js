@@ -332,11 +332,32 @@
     list(scope = "upcoming") {
       return rpc("runner_events", { p_action: "list", p_payload: { scope } });
     },
+    detail(id) {
+      return rpc("runner_event_detail", { p_id: id });
+    },
     save(values) {
       return rpc("runner_events", { p_action: "save", p_payload: eventPayload(values) });
     },
     join(id, status = "going") {
       return rpc("runner_events", { p_action: "join", p_payload: { id, status } });
+    },
+    liveList(id) {
+      return rpc("runner_event_locations", { p_action: "list", p_payload: { id } });
+    },
+    shareLocation(id, point) {
+      return rpc("runner_event_locations", {
+        p_action: "update",
+        p_payload: {
+          id,
+          lat: point.lat,
+          lng: point.lng,
+          accuracy_m: point.accuracyM ?? point.accuracy_m ?? null,
+          heading: point.heading ?? null,
+        },
+      });
+    },
+    stopSharing(id) {
+      return rpc("runner_event_locations", { p_action: "stop", p_payload: { id } });
     },
   };
 

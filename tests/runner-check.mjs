@@ -38,6 +38,7 @@ for (const marker of [
   "assets/runner/tracking-session.js",
   "assets/runner/runner-data.js",
   "assets/runner/runner-map.js",
+  "assets/runner/runner-realtime.js",
   "assets/runner/runner-share-card.js",
   "assets/runner/runner-app.js",
 ]) {
@@ -79,6 +80,10 @@ assert.ok(sqlShare.includes("runner_activity_share"));
 assert.ok(sqlShare.includes("runner_public_activity"));
 assert.ok(sqlShare.includes("grant execute on function public.runner_public_activity(text) to anon"));
 assert.ok(sharePage.includes('content="noindex, nofollow, noarchive, nosnippet"'));
+const sqlEventLive = fs.readFileSync(path.join(ROOT, "migration", "37_runner_event_live.sql"), "utf8");
+assert.ok(sqlEventLive.includes("runner_event_locations"));
+assert.ok(sqlEventLive.includes("runner_event_detail"));
+assert.ok(sqlEventLive.includes("supabase_realtime"));
 
 let passed = 0;
 async function test(name, fn) {
@@ -284,6 +289,23 @@ try {
     const join = await rpc("runner_events", { p_action: "join", p_payload: { id: events.data.rows[0].id, status: "going" } }, viewer);
     assert.equal(join.status, 200);
     assert.equal(join.data.my_status, "going");
+    const eventId = events.data.rows[0].id;
+    const detail = await rpc("runner_event_detail", { p_id: eventId }, viewer);
+    assert.equal(detail.status, 200);
+    assert.ok(detail.data.event.title);
+    assert.ok(Array.isArray(detail.data.participants));
+    const shareLocation = await rpc("runner_event_locations", {
+      p_action: "update",
+      p_payload: { id: eventId, lat: -6.1754, lng: 106.8272, accuracy_m: 8 },
+    }, viewer);
+    assert.equal(shareLocation.status, 200);
+    assert.equal(shareLocation.data.sharing, true);
+    const live = await rpc("runner_event_locations", { p_action: "list", p_payload: { id: eventId } }, viewer);
+    assert.equal(live.status, 200);
+    assert.ok(live.data.rows.some((row) => row.is_me));
+    const stopLocation = await rpc("runner_event_locations", { p_action: "stop", p_payload: { id: eventId } }, viewer);
+    assert.equal(stopLocation.status, 200);
+    assert.equal(stopLocation.data.sharing, false);
     const challenges = await rpc("runner_challenges", { p_action: "list", p_payload: { scope: "active" } }, viewer);
     assert.equal(challenges.status, 200);
     assert.ok(challenges.data.rows.length >= 1);

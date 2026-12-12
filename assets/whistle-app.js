@@ -139,7 +139,7 @@
     const flags = await fetchFlags(sess);
     const flag = { enabled: true, wip: false, roles: ["owner", "admin", "maintainer", "viewer"], ...(flags.whistle_app || {}) };
     if (flag.enabled === false) {
-      showPending("Whistle dinonaktifkan", "Admin sedang menonaktifkan aplikasi Whistle. Coba lagi nanti.");
+      showPending("Jetro Whistle dinonaktifkan", "Admin sedang menonaktifkan aplikasi Jetro Whistle. Coba lagi nanti.");
       return false;
     }
     if (profile.role !== "owner" && (!Array.isArray(flag.roles) || !flag.roles.includes(profile.role))) {
@@ -157,7 +157,7 @@
     setText("#waAvatar", initials);
     const adminLink = $("#waAdminLink");
     if (adminLink) adminLink.hidden = !isAdmin();
-    document.title = "Whistle Inbox — Jetro";
+    document.title = "Jetro Whistle — Inbox";
     await loadInbox(false);
     switchView("inbox");
     return true;
@@ -271,7 +271,7 @@
     const titles = {
       inbox: { eyebrow: "INBOX", title: "Pesan masuk" },
       campaigns: { eyebrow: "KAMPANYE", title: "Penerima & kampanye" },
-      guide: { eyebrow: "PANDUAN", title: "Cara pakai Whistle" }
+      guide: { eyebrow: "PANDUAN", title: "Cara pakai Jetro Whistle" }
     };
     const t = titles[view];
     const eyebrow = $("#waViewEyebrow"), title = $("#waViewTitle");
@@ -515,7 +515,7 @@
       <div class="wa-section-head">
         <div>
           <div class="wa-eyebrow">PANDUAN</div>
-          <h2>Alur kerja Whistle</h2>
+          <h2>Alur kerja Jetro Whistle</h2>
           <p>Halaman publik hanya bisa dibuka lewat tautan yang dibagikan admin. Tautan semua aplikasi ada di Admin → Tautan.</p>
         </div>
       </div>
@@ -908,7 +908,7 @@
       if (btn) { btn.disabled = true; btn.textContent = "Masuk…"; }
       try {
         const ok = await login(email, pass);
-        if (ok) toast("Selamat datang di Whistle");
+        if (ok) toast("Selamat datang di Jetro Whistle");
       } catch (x) {
         if (err) err.textContent = x.message || "Login gagal.";
       } finally {

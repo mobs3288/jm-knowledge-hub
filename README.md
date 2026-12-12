@@ -232,7 +232,7 @@ KnowledgeHub/
 ├─ assets/                   feature modules, images, fonts, vendor files
 │  ├─ leaders/               leadership portraits
 │  ├─ leaders-story.js/.css  Meet Our Leaders section
-│  ├─ runner/                tracking providers, session, store, map, views
+│  ├─ runner/                tracking providers, session, store, map, realtime, views
 │  ├─ whistle-core.js        shared Whistle auth/env/storage helpers
 │  ├─ whistle-public.js/.css public wall
 │  └─ whistle-app.js/.css    private inbox
@@ -250,7 +250,7 @@ KnowledgeHub/
 │  ├─ unit/                  build-engine + layout + Runner tracking tests
 │  ├─ runner-check.mjs       Runner RPC/feature flow check
 │  └─ *-check.*              feature/security regression checks
-├─ migration/                SQL migrations 1..36
+├─ migration/                SQL migrations 1..37
 ├─ dist/                     generated deployment (gitignored)
 ├─ robots.txt
 └─ .github/workflows/        pages.yml, migrate.yml
@@ -349,6 +349,7 @@ Guardrails:
 ### Knowledge Hub (`index.html`)
 
 - Login, signup, pending-approval gate, password reset, app picker.
+- Searchable app picker with categories, recents, and one catalog entry per app.
 - Sessions, topics, mind map, cheat sheets, learning paths, glossary.
 - Quiz flow, scoring, certificates with public QR verification.
 - Owner/admin/maintainer edit mode; all writes go through Supabase with RLS.
@@ -402,6 +403,7 @@ A provider-based running tracker for browsers and the future Capacitor app.
 - **Dashboard and history** — weekly stats, streaks, recent runs, activity
   detail, splits and map.
 - **Routes** — discovery plus a dependency-free click-to-draw route builder.
+  Map supports drag, wheel/button zoom, **pinch-to-zoom**, and place search.
 - **Community** — feed posts, likes, comments, activity sharing.
 - **Share card + public replay** — download a branded PNG (4:5, 1:1, 9:16) or
   open the OS share sheet for Instagram/WhatsApp; enable a revocable public link
@@ -409,6 +411,8 @@ A provider-based running tracker for browsers and the future Capacitor app.
   controls. Anonymous data is limited to one shared activity through a
   security-definer RPC.
 - **Events** — group runs, training, meetups, capacity-aware participants.
+  Events can be linked to a route and show opt-in live participant positions
+  (Realtime + polling fallback).
 - **Challenges and leaderboards** — distance, duration, activity count, and
   elevation; values use display units.
 - **Profiles** — bio, city, weekly goal, unit preference, public/private stats.
@@ -421,7 +425,7 @@ attribution. Native background tracking, Capacitor, permissions, and store
 packaging are intentionally **not** implemented here; see
 [`docs/runner/LIMITATIONS.md`](docs/runner/LIMITATIONS.md).
 
-### Whistle — public wall + private inbox
+### Jetro Whistle - public wall + private inbox
 
 - **`whistle.html`** — public, no login, link-only. Shows the active campaign and
   published messages; visitors send anonymous or named messages through a
@@ -448,7 +452,7 @@ be active; admins can close submissions manually. App access is controlled by
 the `whistle_app` flag in **Admin → Apps**, and the owner role is always kept so
 the recovery account cannot be locked out.
 
-### Admin (`admin.html`)
+### Jetro Admin (`admin.html`)
 
 A separate owner/admin app using the same `jmhub.auth` session.
 
@@ -459,7 +463,7 @@ A separate owner/admin app using the same `jmhub.auth` session.
 | **Poin Game** | Adjust/reset Bingo points with an audit trail |
 | **Modul berubah** | Recent content edits with editor name |
 | **Analitik** | Account, role, page, device, masked IP history |
-| **Whistle** | Campaigns, moderation, recipient photo |
+| **Jetro Whistle** | Campaigns, moderation, recipient photo |
 | **Data** | JSON backup export |
 | **Tautan** | Every app entry point, copy buttons, QR for the public Whistle link |
 | **Apps** | App flags: Jetro Hub, Jetro Runner, Whistle roles and WIP labels |
@@ -608,7 +612,7 @@ checklist.
 ## 🛠️ Production Setup
 
 1. **Create a Supabase project.**
-2. **Run the migrations in order** from `migration/` (1..36).
+2. **Run the migrations in order** from `migration/` (1..37).
    `.github/workflows/migrate.yml` can apply new/changed files on `main` when
    `SUPABASE_DB_URL` is configured.
 3. **Set GitHub repository variables:**

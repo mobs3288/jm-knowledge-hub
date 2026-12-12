@@ -18,6 +18,7 @@ function ensure(db) {
     "runner_post_comments",
     "runner_events",
     "runner_event_participants",
+    "runner_event_locations",
     "runner_challenges",
     "runner_challenge_participants",
   ]) {
@@ -713,8 +714,7 @@ function routes(db, user, payload) {
 }
 
 function events(db, user, payload) {
-  const action = String(payload.action || "list").toLowerCase();
-  if (action === "list") {
+  const action = String(payload.action || "list").toLowerCase();  if (action === "list") {
     const scope = String(payload.scope || "upcoming").toLowerCase();
     const yesterday = Date.now() - 86400000;
     const rows = db.runner_events
@@ -823,6 +823,110 @@ function events(db, user, payload) {
   }
 
   return fail(400, "Aksi event tidak dikenal.");
+}
+
+function eventDetail(db, user, payload) {
+  const event = db.runner_events.find((e) => e.id === payload.id);
+  if (!event || !canSeeEvent(event, user.id)) return fail(404, "Event tidak ditemukan.");
+  let route = null;
+  if (event.route_id) {
+    const r = db.runner_routes.find((row) => row.id === event.route_id);
+    if (r && (r.owner_id === user.id || r.visibility === "public")) {
+      route = { ...routeSummary(db, r), waypoints: r.waypoints || [] };
+    }
+  }
+  const participants = db.runner_event_participants
+    .filter((p) => p.event_id === event.id)
+    .sort((a, b) => {
+      if (a.user_id === event.host_id) return -1;
+      if (b.user_id === event.host_id) return 1;
+      return String(a.joined_at).localeCompare(String(b.joined_at));
+    })
+    .map((p) => ({
+      user_id: p.user_id,
+      name: nameOf(db, p.user_id),
+      status: p.status,
+      is_me: p.user_id === user.id,
+      is_host: p.user_id === event.host_id,
+      joined_at: p.joined_at,
+    }));
+  return ok({
+    event: eventSummary(db, event, user.id),
+    route,
+    participants,
+  });
+}
+
+function eventLocations(db, user, payload) {
+  const action = String(payload.action || "list").toLowerCase();
+  if (!["update", "stop", "list"].includes(action)) {
+    return fail(400, "Aksi lokasi event tidak dikenal.");
+  }
+  const event = db.runner_events.find((e) => e.id === payload.id);
+  if (!event || !canSeeEvent(event, user.id)) return fail(404, "Event tidak ditemukan.");
+  if (event.status === "cancelled") return fail(400, "Event ini dibatalkan.");
+  const mine = db.runner_event_participants.find(
+    (p) => p.event_id === event.id && p.user_id === user.id
+  );
+  const isHost = event.host_id === user.id;
+
+  if (action === "update" || action === "stop") {
+    if (!isHost && (!mine || mine.status !== "going")) {
+      return fail(403, "Hanya peserta yang hadir dapat membagikan lokasi.");
+    }
+    if (action === "stop") {
+      db.runner_event_locations = db.runner_event_locations.filter(
+        (row) => !(row.event_id === event.id && row.user_id === user.id)
+      );
+      return ok({ sharing: false });
+    }
+    const lat = num(payload.lat, null, -90, 90);
+    const lng = num(payload.lng, null, -180, 180);
+    if (lat == null || lng == null) return fail(400, "Koordinat lokasi tidak valid.");
+    const accuracy = payload.accuracy_m == null ? null : num(payload.accuracy_m, null, 0, 5000);
+    const heading = payload.heading == null ? null : num(payload.heading, null, 0, 360);
+    const now = new Date().toISOString();
+    let row = db.runner_event_locations.find(
+      (r) => r.event_id === event.id && r.user_id === user.id
+    );
+    if (row) {
+      Object.assign(row, { lat, lng, accuracy_m: accuracy, heading, updated_at: now });
+    } else {
+      row = {
+        event_id: event.id,
+        user_id: user.id,
+        lat,
+        lng,
+        accuracy_m: accuracy,
+        heading,
+        updated_at: now,
+      };
+      db.runner_event_locations.push(row);
+    }
+    db.runner_event_locations = db.runner_event_locations.filter(
+      (r) => r.event_id !== event.id || Date.now() - new Date(r.updated_at).getTime() <= 3600000
+    );
+    return ok({ sharing: true, updated_at: now });
+  }
+
+  if (!isHost && (!mine || !["going", "interested"].includes(mine.status))) {
+    return fail(403, "Ikut event untuk melihat lokasi peserta.");
+  }
+  const cutoff = Date.now() - 10 * 60 * 1000;
+  const rows = db.runner_event_locations
+    .filter((r) => r.event_id === event.id && new Date(r.updated_at).getTime() >= cutoff)
+    .sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)))
+    .map((r) => ({
+      user_id: r.user_id,
+      name: nameOf(db, r.user_id),
+      lat: r.lat,
+      lng: r.lng,
+      accuracy_m: r.accuracy_m,
+      heading: r.heading,
+      updated_at: r.updated_at,
+      is_me: r.user_id === user.id,
+    }));
+  return ok({ rows, server_time: new Date().toISOString() });
 }
 
 function challenges(db, user, payload) {
@@ -1077,6 +1181,10 @@ export function handleRunnerRpc(name, body, db, user) {
       return routes(db, user, payload);
     case "runner_events":
       return events(db, user, payload);
+    case "runner_event_detail":
+      return eventDetail(db, user, payload);
+    case "runner_event_locations":
+      return eventLocations(db, user, payload);
     case "runner_challenges":
       return challenges(db, user, payload);
     case "runner_leaderboard":

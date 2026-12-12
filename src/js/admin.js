@@ -43,8 +43,8 @@
     { key: "knowledge_hub", name: "Jetro Knowledge Hub", desc: "Materi, learning path, quiz, dan sertifikat." },
     { key: "jetro_hub", name: "Jetro Hub", desc: "Pengenalan angkatan, struktur, dan games." },
     { key: "jetro_runner", name: "Jetro Runner", desc: "GPS run tracker, rute, event, tantangan, dan komunitas." },
-    { key: "whistle_app", name: "Whistle Inbox", desc: "Pesan anonim, moderasi, kampanye penerima, dan foto Supabase." },
-    { key: "admin_app", name: "Admin", desc: "Akun, role, analitik, audit, dan semua tautan aplikasi. Selalu tersedia untuk owner/admin.", locked: true }
+    { key: "whistle_app", name: "Jetro Whistle", desc: "Pesan anonim, moderasi, kampanye penerima, dan foto Supabase." },
+    { key: "admin_app", name: "Jetro Admin", desc: "Akun, role, analitik, audit, dan semua tautan aplikasi. Selalu tersedia untuk owner/admin.", locked: true }
   ];
   function defaultFlag(key) {
     if (key === "knowledge_hub") return { enabled: true, wip: false, roles: ALL_ROLES };
@@ -260,7 +260,7 @@
     const flags = await rpc("get_app_flags", {}).catch(() => ({}));
     const adminFlag = flags.admin_app || { enabled: true, roles: ["owner", "admin"] };
     if (!Array.isArray(adminFlag.roles) || !adminFlag.roles.includes(profile.role)) {
-      showDenied("Admin app dibatasi untuk: " + (adminFlag.roles || []).map(roleLabel).join(", ") + ".");
+      showDenied("Akses Jetro Admin dibatasi untuk: " + (adminFlag.roles || []).map(roleLabel).join(", ") + ".");
       return;
     }
     state.flags = flags;
@@ -327,8 +327,8 @@
     persistTab(tab);
     $$("#adminNav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
     $$(".tab-panel").forEach((p) => { p.hidden = p.id !== "tab-" + tab; });
-    const titles = { overview: "Ringkasan", users: "Pengguna", points: "Poin Game", changes: "Modul berubah", analytics: "Analitik", whistle: "Whistle", data: "Data", links: "Tautan", apps: "Apps" };
-    $("#pageTitle").textContent = titles[tab] || "Admin";
+    const titles = { overview: "Ringkasan", users: "Pengguna", points: "Poin Game", changes: "Modul berubah", analytics: "Analitik", whistle: "Jetro Whistle", data: "Data", links: "Tautan", apps: "Apps" };
+    $("#pageTitle").textContent = titles[tab] || "Jetro Admin";
     if (render) renderAll();
     if (tab === "overview") startOverviewLive(); else stopOverviewLive();
     if (tab === "users") startUsersLive(); else stopUsersLive();
@@ -938,7 +938,7 @@
     if (!panel) return;
     const w = state.whistle;
     if (!w) {
-      panel.innerHTML = `<div class="card"><h2>Whistle</h2>
+      panel.innerHTML = `<div class="card"><h2>Jetro Whistle</h2>
         <p class="small muted">Data Whistle belum termuat. Pastikan migration <code>27_whistle.sql</code> sudah diterapkan, lalu muat ulang halaman.</p>
         <button class="btn primary" data-act="whistle-reload">Muat ulang</button></div>`;
       return;
@@ -1007,7 +1007,7 @@
 
       <div class="card">
         <div class="wh-card-head">
-          <div><h2>Pesan terbaru</h2><p class="small muted">Tinjau pesan yang menunggu, tayangkan, sembunyikan, atau hapus. Detail lengkap ada di Whistle Inbox.</p></div>
+          <div><h2>Pesan terbaru</h2><p class="small muted">Tinjau pesan yang menunggu, tayangkan, sembunyikan, atau hapus. Detail lengkap ada di Jetro Whistle.</p></div>
           <a class="btn ghost sm" href="whistle-app.html" target="_blank" rel="noopener">Semua pesan ↗</a>
         </div>
         ${recent.length ? `<div class="wh-msg-list">${recent.map((m) => `
@@ -1291,17 +1291,17 @@
       { icon: "JK", name: "Jetro Knowledge Hub", desc: "Materi, quiz, sertifikat, dan profil.", file: "index.html", tag: "Login", tone: "" },
       { icon: "JH", name: "Jetro Hub", desc: "Arsip angkatan, struktur organisasi, agenda, dan games.", file: "jh.html", tag: "Login", tone: "" },
       { icon: "RN", name: "Jetro Runner", desc: "GPS run tracker, rute, event, tantangan, dan feed komunitas.", file: "runner.html", tag: "Login", tone: "" },
-      { icon: "W", name: "Whistle Inbox", desc: "Inbox pesan, moderasi, dan pengaturan kampanye.", file: "whistle-app.html", tag: "Login", tone: "" },
-      { icon: "AD", name: "Admin", desc: "Halaman ini — akun, role, analitik, audit, dan tautan.", file: "admin.html", tag: "Owner/Admin", tone: "" },
-      { icon: "◎", name: "Admin — Whistle", desc: "Pengaturan penerima aktif, foto, kampanye, dan moderasi pesan.", file: "admin.html#whistle", tag: "Owner/Admin", tone: "" },
-      { icon: "AD", name: "Admin — Tautan", desc: "Daftar seluruh tautan aplikasi dan QR code publik.", file: "admin.html#links", tag: "Owner/Admin", tone: "" },
-      { icon: "◎", name: "Whistle — Dinding publik", desc: "Halaman publik tanpa login. Hanya bagikan lewat tautan; tidak muncul di UI aplikasi lain.", file: "whistle.html", tag: "Publik · tautan saja", tone: "warn" },
+      { icon: "W", name: "Jetro Whistle", desc: "Inbox pesan, moderasi, dan pengaturan kampanye.", file: "whistle-app.html", tag: "Login", tone: "" },
+      { icon: "AD", name: "Jetro Admin", desc: "Halaman ini — akun, role, analitik, audit, dan tautan.", file: "admin.html", tag: "Owner/Admin", tone: "" },
+      { icon: "◎", name: "Jetro Admin — Whistle", desc: "Pengaturan penerima aktif, foto, kampanye, dan moderasi pesan.", file: "admin.html#whistle", tag: "Owner/Admin", tone: "" },
+      { icon: "AD", name: "Jetro Admin — Tautan", desc: "Daftar seluruh tautan aplikasi dan QR code publik.", file: "admin.html#links", tag: "Owner/Admin", tone: "" },
+      { icon: "◎", name: "Jetro Whistle — Dinding publik", desc: "Halaman publik tanpa login. Hanya bagikan lewat tautan; tidak muncul di UI aplikasi lain.", file: "whistle.html", tag: "Publik · tautan saja", tone: "warn" },
       { icon: "✓", name: "Verifikasi sertifikat", desc: "Halaman publik untuk memeriksa keaslian sertifikat.", file: "index.html#/verify", tag: "Publik", tone: "ok" }
     ];
     $("#tab-links").innerHTML = `
       <div class="card">
         <h2>Tautan aplikasi</h2>
-        <p class="small muted" style="margin:0">Semua pintu masuk yang mungkin dipakai — termasuk aplikasi yang sudah ada. Tautan publik Whistle <b>tidak ditampilkan</b> di app picker atau aplikasi lain; bagikan hanya dari halaman admin ini.</p>
+        <p class="small muted" style="margin:0">Semua pintu masuk yang mungkin dipakai — termasuk aplikasi yang sudah ada. Tautan publik Jetro Whistle <b>tidak ditampilkan</b> di app picker atau aplikasi lain; bagikan hanya dari halaman admin ini.</p>
       </div>
       <div class="link-grid">
         ${links.map((l) => {
@@ -1324,7 +1324,7 @@
       </div>
       <div class="card" style="margin-top:12px">
         <h2 style="font-size:14px">Catatan keamanan</h2>
-        <p class="small muted" style="margin:0">Halaman publik Whistle bersifat terbuka bagi siapa pun yang memiliki tautan. Jangan pernah membagikan tautan admin, inbox, atau akun ke peserta. Dinding publik hanya menampilkan pesan berstatus tayang dan tidak pernah menampilkan kontak pengirim.</p>
+        <p class="small muted" style="margin:0">Halaman publik Jetro Whistle bersifat terbuka bagi siapa pun yang memiliki tautan. Jangan pernah membagikan tautan admin, inbox, atau akun ke peserta. Dinding publik hanya menampilkan pesan berstatus tayang dan tidak pernah menampilkan kontak pengirim.</p>
       </div>`;
   }
 
@@ -1391,7 +1391,7 @@
           ${roleList.map((r) => `<label style="display:flex;align-items:center;gap:7px"><input type="checkbox" data-app-role data-role="${r}" ${selected.includes(r) || (ownerLocked && r === "owner") ? "checked" : ""} ${ownerLocked && r === "owner" ? "disabled" : ""}> ${roleLabel(r)}</label>`).join("")}
         </div>
         <div class="actions"><button class="btn primary" data-act="save-app" data-key="${app.key}">Simpan ${esc(app.name)}</button></div>
-        <p class="small muted" style="margin-top:10px">Role yang dicentang adalah daftar yang boleh masuk. WIP hanya label status. Minimal satu role harus dipilih. Admin tidak bisa dimatikan. Owner selalu punya akses ke Whistle Inbox.</p>
+        <p class="small muted" style="margin-top:10px">Role yang dicentang adalah daftar yang boleh masuk. WIP hanya label status. Minimal satu role harus dipilih. Admin tidak bisa dimatikan. Owner selalu punya akses ke Jetro Whistle.</p>
       </div>`;
     }).join("");
   }

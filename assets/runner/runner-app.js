@@ -781,6 +781,99 @@
       </div>`;
   }
 
+  function eventDetail(state) {
+    const data = state.eventDetail;
+    if (!data) return state.loading ? loadingState("Memuat event…") : emptyState("▦", "Event tidak ditemukan", "Event mungkin sudah dihapus atau tidak dapat diakses.", `<a class="rn-btn rn-btn-primary rn-btn-sm" href="#/events">Kembali</a>`);
+    const event = data.event;
+    const participants = Array.isArray(data.participants) ? data.participants : [];
+    const mine = participants.find((p) => p.is_me);
+    const isHost = !!event.is_host;
+    const canViewLive = isHost || (mine && ["going", "interested"].includes(mine.status));
+    const canShare = isHost || (mine && mine.status === "going");
+    const liveRows = (state.eventLive && state.eventLive.rows) || [];
+    const liveByUser = new Map(liveRows.map((row) => [row.user_id, row]));
+    const liveMode = state.eventLiveStatus || "auto";
+    const sharing = !!state.eventSharing;
+    const modeLabel = liveMode === "live" ? "LIVE" : liveMode === "connecting" ? "Menyambung…" : "AUTO · 5 dtk";
+    return `<div class="rn-detail-top">
+      <a class="rn-back" href="#/events">← Event</a>
+      <div class="rn-detail-actions">
+        ${!isHost ? (event.joined
+          ? `<button type="button" class="rn-btn rn-btn-ghost rn-btn-sm" data-action="event-leave" data-id="${esc(event.id)}">Batalkan kehadiran</button>`
+          : `<button type="button" class="rn-btn rn-btn-primary rn-btn-sm" data-action="event-join" data-id="${esc(event.id)}">Ikut event</button>`) : `<span class="rn-badge rn-badge-metric">Host</span>`}
+        ${canShare ? `<button type="button" class="rn-btn ${sharing ? "rn-btn-danger-soft" : "rn-btn-soft"} rn-btn-sm" data-action="event-share-toggle" data-id="${esc(event.id)}">${sharing ? "⏹ Stop lokasi" : "◉ Bagikan lokasi"}</button>` : ""}
+      </div>
+    </div>
+    <section class="rn-event-hero">
+      <div class="rn-event-date"><b>${esc(String(new Date(event.starts_at).getDate()).padStart(2, "0"))}</b><span>${esc(new Date(event.starts_at).toLocaleDateString("id-ID", { month: "short" }))}</span></div>
+      <div class="rn-event-hero-copy">
+        <div class="rn-event-top"><span class="rn-badge">${esc(event.event_type === "race" ? "Race" : event.event_type === "training" ? "Training" : event.event_type === "meetup" ? "Meetup" : "Group run")}</span><span class="rn-muted">${esc(Core.formatDateTime(event.starts_at))}</span></div>
+        <h1>${esc(event.title)}</h1>
+        <p>${esc(event.description || "Kumpul dan bergerak bersama.")}</p>
+        <div class="rn-event-meta">
+          <span>⌖ ${esc(event.meet_label || "Titik temu belum diisi")}</span>
+          <span>◉ ${event.participants || participants.length} peserta</span>
+          <span>▲ ${esc(Core.formatDistanceLabel(event.distance_m || 0, "km"))}</span>
+          <span>Host ${esc(event.host_name || "—")}</span>
+        </div>
+      </div>
+      <div class="rn-event-hero-actions">
+        ${data.route ? `<div class="rn-event-route-chip"><span>Rute</span><b>${esc(data.route.name)}</b><small>${esc(Core.formatDistanceLabel(data.route.distance_m || 0, "km"))} · ${data.route.waypoints_count || 0} titik</small></div>` : ""}
+      </div>
+    </section>
+    <section class="rn-event-live-card">
+      <div class="rn-event-live-head">
+        <div>
+          <div class="rn-eyebrow">LOKASI PESERTA</div>
+          <h2>Peta live event</h2>
+        </div>
+        <span class="rn-live-mode ${liveMode}"><i></i>${esc(modeLabel)}</span>
+      </div>
+      ${!canViewLive ? `<div class="rn-alert rn-alert-warn"><b>Ikut event untuk melihat lokasi peserta.</b><p>Lokasi hanya terlihat oleh host dan peserta event.</p><button type="button" class="rn-btn rn-btn-primary rn-btn-sm" data-action="event-join" data-id="${esc(event.id)}">Ikut event</button></div>` : `<div class="rn-event-map" id="rnEventMap"></div>
+        <div class="rn-event-live-bar">
+          <span id="rnEventLiveCount">${liveRows.length} peserta membagikan lokasi</span>
+          <span id="rnEventLiveUpdated">${esc(state.eventLiveUpdated ? relativeTime(state.eventLiveUpdated) : "Menunggu update…")}</span>
+          <span id="rnEventShareStatus" class="rn-sharing-dot" ${sharing ? "" : "hidden"}><i></i>Lokasi kamu dibagikan</span>
+        </div>
+        <div class="rn-event-live-list" id="rnEventLiveList">
+          ${liveRows.length ? liveRows.map((row) => {
+            const user = participants.find((p) => p.user_id === row.user_id);
+            return `<div class="rn-event-live-row ${row.is_me ? "is-me" : ""}">
+              ${avatar(row.name, "rn-avatar-sm")}
+              <div><b>${esc(row.name)}${row.is_me ? " (kamu)" : ""}</b><small>Diperbarui ${esc(relativeTime(row.updated_at))}${row.accuracy_m != null ? ` · ±${Math.round(row.accuracy_m)} m` : ""}</small></div>
+              <span class="rn-live-pill">LIVE</span>
+            </div>`;
+          }).join("") : `<div class="rn-event-live-empty">Belum ada peserta yang membagikan lokasi. ${canShare ? "Aktifkan tombol Bagikan lokasi untuk mulai." : ""}</div>`}
+        </div>`}
+      <p class="rn-small rn-muted">Lokasi hanya dikirim saat kamu menekan “Bagikan lokasi”, dan berhenti saat kamu keluar dari halaman ini atau menekan Stop. Browser GPS tidak menjamin update saat layar mati.</p>
+      ${state.eventShareError ? `<div class="rn-alert rn-alert-warn"><b>${esc(state.eventShareError)}</b></div>` : ""}
+    </section>
+    <div class="rn-detail-grid">
+      <section class="rn-card">
+        ${sectionHead("Peserta", "Yang ikut")}
+        <div class="rn-participant-list">
+          ${participants.length ? participants.map((p) => {
+            const live = liveByUser.get(p.user_id);
+            return `<div class="rn-participant-row">
+              ${avatar(p.name, "rn-avatar-sm")}
+              <div><b>${esc(p.name)}${p.is_me ? " (kamu)" : ""}</b><small>${p.is_host ? "Host" : p.status === "going" ? "Hadir" : p.status === "interested" ? "Tertarik" : "Dibatalkan"}</small></div>
+              <span class="${live ? "rn-live-pill" : "rn-badge"}">${live ? "LIVE" : "—"}</span>
+            </div>`;
+          }).join("") : `<p class="rn-small rn-muted">Belum ada peserta.</p>`}
+        </div>
+      </section>
+      <section class="rn-card">
+        ${sectionHead("Detail", "Event")}
+        <div class="rn-readiness-row"><span>Mulai</span><b>${esc(Core.formatDateTime(event.starts_at))}</b></div>
+        <div class="rn-readiness-row"><span>Selesai</span><b>${esc(Core.formatDateTime(event.ends_at))}</b></div>
+        <div class="rn-readiness-row"><span>Titik temu</span><b>${esc(event.meet_label || "—")}</b></div>
+        <div class="rn-readiness-row"><span>Jarak</span><b>${esc(Core.formatDistanceLabel(event.distance_m || 0, "km"))}</b></div>
+        <div class="rn-readiness-row"><span>Kapasitas</span><b>${event.capacity ? `${event.going || 0} / ${event.capacity}` : "Tanpa batas"}</b></div>
+        <div class="rn-readiness-row"><span>Visibilitas</span><b>${event.visibility === "private" ? "Privat" : "Anggota Jetro"}</b></div>
+      </section>
+    </div>`;
+  }
+
   function challenges(state) {
     const rows = state.challenges || [];
     const scope = state.challengeScope || "active";
@@ -896,6 +989,7 @@
     routeBuilder,
     feed,
     events,
+    eventDetail,
     challenges,
     profile,
     notFound,

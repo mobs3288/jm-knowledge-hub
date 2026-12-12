@@ -19,13 +19,16 @@ implemented here by design.
 | Unit toggle | Profile stores `km`/`mi`, but the main UI currently formats kilometres | Documented in profile; future UI unit pass |
 | Auto-pause | Not implemented | Pause is manual; native may add auto-pause later |
 
-### Map tiles
+### Map/search
 
 - Default: **Esri World Street Map** keyless raster tiles with attribution.
 - Fallback: OpenStreetMap standard tiles.
-- OSM may rate-limit/403 an app; it is only the fallback.
-- For production scale, use an approved tile provider/API key and update
-  `assets/runner/runner-map.js` + CSP `img-src` if the host changes.
+- OSM may rate-limit/403 an app; it is only the tile fallback.
+- Place search uses **Photon** (`photon.komoot.io`, OpenStreetMap data). It
+  requires network; offline search fails gracefully with a message.
+- Web Share/Instagram cards use a stylized route, not map tiles.
+- For production scale, use an approved tile/geocoder provider/API key and
+  update `assets/runner/runner-map.js` + CSP `connect-src`/`img-src`.
 - Offline: routes still draw over a grid; tiles are absent.
 
 ---
@@ -62,9 +65,17 @@ native developer supplies a valid bridge:
 - Existing Jetro Auth/profile approval gates apply; there is no separate Runner
   account.
 - No Storage bucket is required for Runner in this phase (initials avatars).
-- No realtime subscription is used; lists refresh on navigation/actions. Feed
-  realtime could be a later enhancement.
+- No realtime subscription for the general feed; event live positions use
+  Realtime + polling only while the event page is open.
+- Event live positions are opt-in and participant-only. Sharing stops when the
+  page is left or the user presses Stop. Browser GPS may pause with the screen
+  locked; this is not native background location sharing.
+- Live positions expire after 10 minutes and are not stored as activity history.
+- Route-linked events store a reference; editing the route later changes the
+  event’s displayed route.
 - No push notifications.
+- No Realtime subscription for the general feed; lists refresh on
+  navigation/actions.
 
 ---
 
@@ -139,6 +150,7 @@ native developer supplies a valid bridge:
 | `assets/runner/*` | Providers, session, store, API, map, views |
 | `migration/35_runner.sql` | Database/RLS/RPC |
 | `migration/36_runner_public_share.sql` | Public token + anonymous replay RPC |
+| `migration/37_runner_event_live.sql` | Event detail + live participant positions |
 | `src/pages/runner-share.html` + `src/js/runner-share-page.js` | Public replay page |
 | `assets/runner/runner-share-card.js` | PNG share cards |
 | `scripts/runner_fixtures.mjs` / `local_runner.mjs` | Local simulation |

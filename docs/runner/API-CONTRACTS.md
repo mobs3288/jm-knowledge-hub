@@ -503,6 +503,70 @@ Returns `{ "event": event }`; only the host can edit.
 `{ "event_id": "uuid", "my_status": "going", "participants": 6, "going": 5 }`.
 `going` respects capacity.
 
+**Detail**
+
+```json
+{ "p_action": "detail", "p_payload": { "id": "uuid" } }
+```
+
+Actually uses the separate `runner_event_detail(p_id uuid)` RPC:
+
+```json
+{
+  "event": { "…": "event summary" },
+  "route": {
+    "id": "uuid",
+    "name": "Monas Loop 5K",
+    "path_geojson": { "type": "LineString", "coordinates": [] },
+    "waypoints": []
+  },
+  "participants": [
+    {
+      "user_id": "uuid",
+      "name": "Dewi Viewer",
+      "status": "going",
+      "is_me": true,
+      "is_host": false,
+      "joined_at": "…"
+    }
+  ]
+}
+```
+
+`route` is `null` when the event has no route, or when the route is private and
+the caller is not its owner.
+
+**Live locations**
+
+`runner_event_locations(p_action text, p_payload jsonb)`:
+
+- `update` — `{ "id": "event-uuid", "lat": -6.17, "lng": 106.82, "accuracy_m": 8, "heading": 90 }`
+  only host/going participant; returns `{ "sharing": true, "updated_at": "…" }`.
+- `stop` — `{ "id": "event-uuid" }`; deletes the caller’s row and returns
+  `{ "sharing": false }`.
+- `list` — `{ "id": "event-uuid" }`; host/going/interested only:
+
+```json
+{
+  "rows": [
+    {
+      "user_id": "uuid",
+      "name": "Dewi Viewer",
+      "lat": -6.17,
+      "lng": 106.82,
+      "accuracy_m": 8,
+      "heading": 90,
+      "updated_at": "…",
+      "is_me": true
+    }
+  ],
+  "server_time": "…"
+}
+```
+
+Only rows updated within 10 minutes are returned. Positions are live presence,
+not stored history.
+
 ---
 
 ### 2.10 `runner_challenges(p_action text, p_payload jsonb)`
@@ -677,6 +741,10 @@ RunnerAPI.routes.remove(id)
 RunnerAPI.events.list(scope)
 RunnerAPI.events.save(event)
 RunnerAPI.events.join(id, status)
+RunnerAPI.events.detail(id)
+RunnerAPI.events.liveList(id)
+RunnerAPI.events.shareLocation(id, point)
+RunnerAPI.events.stopSharing(id)
 RunnerAPI.challenges.list(scope)
 RunnerAPI.challenges.save(challenge)
 RunnerAPI.challenges.join(id)

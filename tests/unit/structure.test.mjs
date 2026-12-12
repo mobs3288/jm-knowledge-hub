@@ -89,6 +89,12 @@ test("built pages keep their critical ids and navigation", () => {
   assert.ok(index.includes('id="menuBtn"'));
   assert.ok(index.includes('id="envBadge"') && index.includes('id="appsBtn"'));
   assert.ok(index.includes('data-nav="quiz-editor"'));
+  assert.ok(index.includes('id="appSearch"'));
+  assert.ok(index.includes('id="appChoiceGrid"'));
+  const appRuntime = fs.readFileSync(path.join(ROOT, "src", "js", "app.js"), "utf8");
+  assert.ok(appRuntime.includes("APP_CATALOG"));
+  assert.ok(appRuntime.includes("runner.html"));
+  assert.ok(appRuntime.includes("whistle-app.html"));
 
   assert.ok(jh.includes('id="jhLoginForm"'));
   assert.ok(jh.includes('<header class="topbar">'));
@@ -112,6 +118,8 @@ test("built pages keep their critical ids and navigation", () => {
   assert.ok(runner.includes("assets/runner/native-provider.js"));
   assert.ok(runner.includes("assets/runner/tracking-session.js"));
   assert.ok(runner.includes("assets/runner/runner-app.js"));
+  assert.ok(runner.includes("assets/runner/runner-map.js"));
+  assert.ok(runner.includes("assets/runner/runner-realtime.js"));
   assert.ok(runner.includes("assets/runner/runner-share-card.js"));
   assert.ok(fs.readFileSync(path.join(ROOT, "assets", "runner", "runner-app.js"), "utf8").includes("rnStartForm"));
   assert.equal(/window\.JetroNativeTracking\s*=/.test(runner), false, "the shell must not assign a fake native bridge");
@@ -140,7 +148,7 @@ test("built pages keep their critical ids and navigation", () => {
 
 test("build output has deployable admin assets and env config", () => {
   ensureDist();
-  for (const file of ["css/admin.css", "js/admin.js", "env-config.js", "assets/whistle-core.js", "assets/angkatan.js", "assets/agenda-calendar.js", "assets/runner/runner-core.js", "assets/runner/tracking-contract.js", "assets/runner/native-provider.js", "assets/runner/runner-map.js", "assets/runner/runner-share-card.js"]) {
+  for (const file of ["css/admin.css", "js/admin.js", "env-config.js", "assets/whistle-core.js", "assets/angkatan.js", "assets/agenda-calendar.js", "assets/runner/runner-core.js", "assets/runner/tracking-contract.js", "assets/runner/native-provider.js", "assets/runner/runner-map.js", "assets/runner/runner-realtime.js", "assets/runner/runner-share-card.js"]) {
     assert.ok(fs.existsSync(path.join(DIST, file)), `dist/${file} must be built`);
   }
   const envConfig = fs.readFileSync(path.join(DIST, "env-config.js"), "utf8");

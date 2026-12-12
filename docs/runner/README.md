@@ -27,7 +27,8 @@ Start here. This folder is the complete handover for the Runner web scaffold.
 - Sharing: PNG card (4:5/1:1/9:16) + tokenized public replay link
 - Public page: `runner-share.html?t=<token>` (no login, revocable)
 - Map: keyless Esri raster tiles, OSM fallback; no API key
-- Database: migrations `35_runner.sql` + `36_runner_public_share.sql`
+- Database: migrations `35_runner.sql` + `36_runner_public_share.sql` + `37_runner_event_live.sql`
+- Events: optional route link + opt-in live participant positions (Realtime/polling)
 - No service-role key or secret is used by the web app
 
 ---
@@ -62,6 +63,7 @@ allowed by `img-src https:`.
 | Local simulation + fixtures | Done |
 | Community, routes, events, challenges, profile | Done |
 | PNG share cards + tokenized public replay | Done |
+| Route-linked events + live participant positions | Done |
 | Native background GPS / Capacitor | **Out of scope** — next developer |
 | Real-device native testing | **Pending** — next developer |
 | Production tile provider (scale) | Optional replacement documented |

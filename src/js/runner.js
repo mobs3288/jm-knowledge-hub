@@ -45,6 +45,16 @@
     routeQuery: "",
     events: [],
     eventScope: "upcoming",
+    eventDetail: null,
+    eventLive: { rows: [] },
+    eventLiveUpdated: null,
+    eventLiveStatus: "auto",
+    eventSharing: false,
+    eventShareWatch: null,
+    eventShareLastSent: 0,
+    eventPoll: null,
+    eventRealtime: null,
+    eventShareError: "",
     challenges: [],
     challengeScope: "active",
     leaderboard: null,
@@ -55,7 +65,7 @@
     profileView: null,
     profileUserId: null,
     builder: null,
-    maps: { record: null, activity: null, builder: null, dialog: null },
+    maps: { record: null, activity: null, builder: null, dialog: null, event: null },
     routeToken: 0,
     currentView: "",
     loading: false,
@@ -645,6 +655,262 @@
     }
   }
 
+  async function loadEventDetail(id) {
+    S.loading = true;
+    S.eventDetail = null;
+    S.eventLive = { rows: [] };
+    S.eventLiveUpdated = null;
+    S.eventLiveStatus = "auto";
+    S.eventSharing = false;
+    S.eventShareError = "";
+    try {
+      const detail = await API.events.detail(id);
+      S.eventDetail = detail;
+      if (eventCanViewLive(detail)) {
+        try {
+          const live = await API.events.liveList(id);
+          S.eventLive = { rows: live.rows || [] };
+          S.eventLiveUpdated = live.server_time || new Date().toISOString();
+        } catch (error) {
+          if (isAuthError(error)) return handleAuthError(error);
+          S.eventLive = { rows: [] };
+        }
+      }
+    } catch (error) {
+      if (isAuthError(error)) return handleAuthError(error);
+      S.eventDetail = null;
+      toast(error.message || "Gagal memuat event.", "warn");
+    } finally {
+      S.loading = false;
+      if (S.currentView === "event") renderRoute({ skipLoad: true });
+    }
+  }
+
+  function eventCanViewLive(detail = S.eventDetail) {
+    if (!detail || !detail.event) return false;
+    if (detail.event.is_host) return true;
+    const mine = (detail.participants || []).find((p) => p.is_me);
+    return !!mine && ["going", "interested"].includes(mine.status);
+  }
+
+  function eventCanShare(detail = S.eventDetail) {
+    if (!detail || !detail.event) return false;
+    if (detail.event.is_host) return true;
+    const mine = (detail.participants || []).find((p) => p.is_me);
+    return !!mine && mine.status === "going";
+  }
+
+  function initEventDetail() {
+    const detail = S.eventDetail;
+    if (!detail) return;
+    const event = detail.event;
+    const container = $("#rnEventMap");
+    if (!container) return;
+    const routePoints = detail.route
+      ? (detail.route.path_geojson
+        ? Core.geoJSONToPoints(detail.route.path_geojson)
+        : (detail.route.waypoints || []))
+      : [];
+    const center = routePoints.length
+      ? { lat: routePoints[0].lat, lng: routePoints[0].lng }
+      : event.meet_lat != null && event.meet_lng != null
+        ? { lat: event.meet_lat, lng: event.meet_lng }
+        : DEFAULT_CENTER;
+    S.maps.event = new MapLib.RunnerMap(container, { center, zoom: 14 });
+    if (routePoints.length >= 2) S.maps.event.setRoute(routePoints, { fit: true });
+    else if (event.meet_lat != null && event.meet_lng != null) {
+      S.maps.event.setMarkers([{ lat: event.meet_lat, lng: event.meet_lng, kind: "me", label: event.meet_label || "Titik temu" }]);
+    }
+    updateEventLiveUI();
+    if (eventCanViewLive()) startEventLive();
+  }
+
+  function startEventLive() {
+    stopEventLive(false);
+    const detail = S.eventDetail;
+    if (!detail || !eventCanViewLive(detail)) return;
+    const id = detail.event.id;
+    if (typeof window.RunnerRealtime === "undefined") {
+      S.eventLiveStatus = "auto";
+    } else {
+      S.eventRealtime = window.RunnerRealtime.createRealtime({
+        table: "runner_event_locations",
+        filter: `event_id=eq.${id}`,
+        onChange: () => refreshEventLive(true),
+        onStatus: (status) => {
+          S.eventLiveStatus = status;
+          updateEventLiveUI();
+        },
+      });
+      S.eventRealtime.connect();
+    }
+    S.eventPoll = setInterval(() => refreshEventLive(true), 5000);
+    refreshEventLive(false);
+  }
+
+  function stopEventLive(stopSharing = true) {
+    if (S.eventPoll) clearInterval(S.eventPoll);
+    S.eventPoll = null;
+    if (S.eventRealtime) {
+      try { S.eventRealtime.disconnect(); } catch (e) { /* noop */ }
+    }
+    S.eventRealtime = null;
+    if (stopSharing) stopEventSharing(true);
+    S.eventLiveStatus = "auto";
+  }
+
+  async function refreshEventLive(silent = true) {
+    const detail = S.eventDetail;
+    if (!detail || !eventCanViewLive(detail) || S.currentView !== "event") return;
+    try {
+      const result = await API.events.liveList(detail.event.id);
+      S.eventLive = { rows: result.rows || [] };
+      S.eventLiveUpdated = result.server_time || new Date().toISOString();
+      updateEventLiveUI();
+    } catch (error) {
+      if (isAuthError(error)) return handleAuthError(error);
+      if (!silent) toast(error.message || "Gagal memuat lokasi peserta.", "warn");
+    }
+  }
+
+  function updateEventLiveUI() {
+    if (S.currentView !== "event" || !S.eventDetail) return;
+    const detail = S.eventDetail;
+    const rows = (S.eventLive && S.eventLive.rows) || [];
+    const mode = S.eventLiveStatus || "auto";
+    const modeNode = $(".rn-live-mode");
+    if (modeNode) {
+      modeNode.className = `rn-live-mode ${mode}`;
+      modeNode.innerHTML = `<i></i>${mode === "live" ? "LIVE" : mode === "connecting" ? "Menyambung…" : "AUTO · 5 dtk"}`;
+    }
+    setText("#rnEventLiveCount", `${rows.length} peserta membagikan lokasi`);
+    setText("#rnEventLiveUpdated", S.eventLiveUpdated ? `Diperbarui ${Core.relativeTime(S.eventLiveUpdated)}` : "Menunggu update…");
+    const list = $("#rnEventLiveList");
+    if (list) {
+      list.innerHTML = rows.length
+        ? rows.map((row) => `<div class="rn-event-live-row ${row.is_me ? "is-me" : ""}">
+            ${avatarHtml(row.name, "rn-avatar-sm")}
+            <div><b>${esc(row.name)}${row.is_me ? " (kamu)" : ""}</b><small>Diperbarui ${esc(Core.relativeTime(row.updated_at))}${row.accuracy_m != null ? ` · ±${Math.round(row.accuracy_m)} m` : ""}</small></div>
+            <span class="rn-live-pill">LIVE</span>
+          </div>`).join("")
+        : `<div class="rn-event-live-empty">Belum ada peserta yang membagikan lokasi. ${eventCanShare() ? "Aktifkan tombol Bagikan lokasi untuk mulai." : ""}</div>`;
+    }
+    const shareStatus = $("#rnEventShareStatus");
+    if (shareStatus) shareStatus.hidden = !S.eventSharing;
+    if (S.maps.event) {
+      S.maps.event.setLiveMarkers(rows.map((row) => ({
+        lat: row.lat,
+        lng: row.lng,
+        name: row.name,
+        isMe: row.is_me,
+        initials: Core.initials(row.name),
+        updatedAt: row.updated_at,
+      })));
+    }
+    updateEventShareButton();
+  }
+
+  function updateEventShareButton() {
+    const button = $('[data-action="event-share-toggle"]');
+    if (!button) return;
+    button.textContent = S.eventSharing ? "⏹ Stop lokasi" : "◉ Bagikan lokasi";
+    button.className = `rn-btn ${S.eventSharing ? "rn-btn-danger-soft" : "rn-btn-soft"} rn-btn-sm`;
+  }
+
+  function toggleEventSharing() {
+    if (!S.eventDetail) return;
+    if (S.eventSharing) stopEventSharing(true);
+    else startEventSharing();
+  }
+
+  function startEventSharing() {
+    if (!eventCanShare()) {
+      toast("Ikut event sebagai peserta hadir untuk membagikan lokasi.", "warn");
+      return;
+    }
+    if (!navigator.geolocation) {
+      S.eventShareError = "Geolocation tidak tersedia di browser ini.";
+      toast(S.eventShareError, "danger");
+      return;
+    }
+    if (S.eventShareWatch != null) return;
+    S.eventShareError = "";
+    S.eventShareLastSent = 0;
+    S.eventSharing = true;
+    updateEventShareButton();
+    updateEventLiveUI();
+    const eventId = S.eventDetail.event.id;
+    const markLocal = (coords) => {
+      if (!S.eventDetail || S.eventDetail.event.id !== eventId) return;
+      const rows = (S.eventLive.rows || []).filter((row) => !row.is_me);
+      rows.unshift({
+        user_id: S.user.id,
+        name: S.user.name,
+        lat: coords.latitude,
+        lng: coords.longitude,
+        accuracy_m: coords.accuracy,
+        heading: coords.heading,
+        updated_at: new Date().toISOString(),
+        is_me: true,
+      });
+      S.eventLive = { rows };
+      updateEventLiveUI();
+    };
+    S.eventShareWatch = navigator.geolocation.watchPosition(
+      (position) => {
+        const coords = position.coords;
+        const now = Date.now();
+        markLocal(coords);
+        if (now - S.eventShareLastSent < 4500) return;
+        S.eventShareLastSent = now;
+        API.events.shareLocation(eventId, {
+          lat: coords.latitude,
+          lng: coords.longitude,
+          accuracyM: coords.accuracy,
+          heading: coords.heading,
+        }).then(() => {
+          S.eventShareError = "";
+        }).catch((error) => {
+          S.eventShareError = error.message || "Gagal membagikan lokasi.";
+          toast(S.eventShareError, "warn");
+          if (error.status === 401) handleAuthError(error);
+          if (error.status === 403) stopEventSharing(false);
+        });
+      },
+      (error) => {
+        const message = error && Number(error.code) === 1
+          ? "Izin lokasi ditolak. Aktifkan lewat pengaturan situs."
+          : error && Number(error.code) === 2
+            ? "Lokasi tidak tersedia di perangkat ini."
+            : "Gagal mengambil lokasi. Coba lagi.";
+        S.eventShareError = message;
+        toast(message, "danger");
+        stopEventSharing(false);
+      },
+      { enableHighAccuracy: true, maximumAge: 4000, timeout: 15000 }
+    );
+  }
+
+  function stopEventSharing(sendStop = true) {
+    if (S.eventShareWatch != null && navigator.geolocation) {
+      try { navigator.geolocation.clearWatch(S.eventShareWatch); } catch (e) { /* noop */ }
+    }
+    S.eventShareWatch = null;
+    S.eventShareLastSent = 0;
+    const wasSharing = S.eventSharing;
+    S.eventSharing = false;
+    updateEventShareButton();
+    if (S.eventDetail && (wasSharing || sendStop)) {
+      S.eventLive = {
+        rows: (S.eventLive.rows || []).filter((row) => !row.is_me),
+      };
+      updateEventLiveUI();
+      if (sendStop && wasSharing) {
+        API.events.stopSharing(S.eventDetail.event.id).catch(() => {});
+      }
+    }
+  }
+
   async function loadChallenges(scope = S.challengeScope) {
     S.loading = true;
     try {
@@ -702,6 +968,7 @@
     if (!raw) return { name: "dashboard", param: "" };
     const parts = raw.split("/").filter(Boolean);
     if (parts[0] === "activity") return { name: "activity", param: parts.slice(1).join("/") };
+    if (parts[0] === "event") return { name: "event", param: parts.slice(1).join("/") };
     if (parts[0] === "routes" && parts[1] === "new") return { name: "route-builder", param: "" };
     if (parts[0] === "profile") return { name: "profile", param: parts[1] || "" };
     const known = ["dashboard", "record", "activities", "routes", "feed", "events", "challenges", "profile"];
@@ -719,6 +986,7 @@
 
   async function renderRoute(options = {}) {
     if (!S.unlocked) return;
+    if (S.currentView === "event") stopEventLive(true);
     const route = parseRoute();
     const token = ++S.routeToken;
     S.currentView = route.name === "notfound" ? "notfound" : route.name;
@@ -769,6 +1037,10 @@
       await loadEvents(S.eventScope);
       return true;
     }
+    if (route.name === "event") {
+      await loadEventDetail(route.param);
+      return true;
+    }
     if (route.name === "challenges") {
       await loadChallenges(S.challengeScope);
       return true;
@@ -803,6 +1075,7 @@
     else if (route.name === "route-builder") html = Views.routeBuilder(stateForView());
     else if (route.name === "feed") html = Views.feed(stateForView());
     else if (route.name === "events") html = Views.events(stateForView());
+    else if (route.name === "event") html = Views.eventDetail(stateForView());
     else if (route.name === "challenges") html = Views.challenges(stateForView());
     else if (route.name === "profile") {
       const target = route.param && route.param !== S.user.id ? S.profileView : null;
@@ -819,6 +1092,7 @@
     if (route.name === "routes") return S.routes.length > 0;
     if (route.name === "feed") return S.feed.rows.length > 0 || S.feedLoaded;
     if (route.name === "events") return S.events.length > 0;
+    if (route.name === "event") return !!S.eventDetail;
     if (route.name === "challenges") return S.challenges.length > 0;
     if (route.name === "profile") return true;
     return true;
@@ -842,6 +1116,7 @@
       }
     }
     if (route.name === "activity") initActivityMap();
+    if (route.name === "event") initEventDetail();
     if (route.name === "route-builder") {
       initBuilderMap();
       bindRouteBuilder();
@@ -853,7 +1128,7 @@
   }
 
   function updateNav(route) {
-    const name = route.name === "activity" ? "activities" : route.name === "route-builder" ? "routes" : route.name;
+    const name = route.name === "activity" ? "activities" : route.name === "route-builder" ? "routes" : route.name === "event" ? "events" : route.name;
     $$("[data-route]").forEach((button) => {
       const active = button.dataset.route === name;
       button.classList.toggle("is-active", active);
@@ -872,6 +1147,7 @@
       "route-builder": "Route builder",
       feed: "Komunitas",
       events: "Event",
+      event: "Detail event",
       challenges: "Tantangan",
       profile: "Profil",
       notfound: "Tidak ditemukan",
@@ -889,6 +1165,7 @@
       "route-builder": "Route builder",
       feed: "Komunitas",
       events: "Event",
+      event: "Detail event",
       challenges: "Tantangan",
       profile: "Profil",
     };
@@ -1733,59 +2010,106 @@
     });
   }
 
-  async function openEventCreate() {
-    const start = nextWeekdayDate(6, 6, 0);
+  async function openEventCreate(prefill = {}) {
+    let routes = S.routes || [];
+    if (!routes.length) {
+      try {
+        const result = await API.routes.list({ limit: 60 });
+        routes = result.rows || [];
+        S.routes = routes;
+      } catch (error) { /* the form still works without a route */ }
+    }
+    const route = prefill.route || routes.find((r) => r.id === prefill.routeId) || null;
+    const startPoint = route && Array.isArray(route.waypoints) ? route.waypoints[0] : null;
+    const start = prefill.start || nextWeekdayDate(6, 6, 0);
     const end = new Date(start.getTime() + 90 * 60000);
+    const title = prefill.title || (route ? `Event ${route.name}` : "");
+    const description = prefill.description != null ? prefill.description : (route ? route.description || "" : "");
+    const distanceKm = route ? (Number(route.distance_m || 0) / 1000).toFixed(1) : "5";
+    const meetLabel = prefill.meetLabel || (route ? `${route.name} — Start` : "");
+    const meetLat = prefill.meetLat != null ? prefill.meetLat : (startPoint ? startPoint.lat : -6.1754);
+    const meetLng = prefill.meetLng != null ? prefill.meetLng : (startPoint ? startPoint.lng : 106.8272);
+    const routeOptions = routes.map((r) => `<option value="${esc(r.id)}" ${route && route.id === r.id ? "selected" : ""}>${esc(r.name)} · ${esc(Core.formatDistanceLabel(r.distance_m || 0, "km"))}</option>`).join("");
     openDialog({
       title: "Buat event lari",
       eyebrow: "EVENT",
       body: `<form id="rnEventForm" class="rn-dialog-form">
-        <div class="rn-field"><label for="rnEventTitle">Judul</label><input id="rnEventTitle" name="title" maxlength="140" required placeholder="Senin Morning Run"></div>
+        <div class="rn-field"><label for="rnEventTitle">Judul</label><input id="rnEventTitle" name="title" maxlength="140" required placeholder="Senin Morning Run" value="${esc(title)}"></div>
+        <div class="rn-field"><label for="rnEventRoute">Rute (opsional)</label><select id="rnEventRoute" name="route_id"><option value="">Tanpa rute</option>${routeOptions}</select></div>
         <div class="rn-field-row">
           <div class="rn-field"><label for="rnEventType">Jenis</label><select id="rnEventType" name="event_type"><option value="group_run">Group run</option><option value="training">Training</option><option value="race">Race</option><option value="meetup">Meetup</option></select></div>
-          <div class="rn-field"><label for="rnEventDistance">Jarak (km)</label><input id="rnEventDistance" name="distance_km" type="number" min="0" step="0.1" value="5"></div>
+          <div class="rn-field"><label for="rnEventDistance">Jarak (km)</label><input id="rnEventDistance" name="distance_km" type="number" min="0" step="0.1" value="${esc(distanceKm)}"></div>
         </div>
         <div class="rn-field-row">
           <div class="rn-field"><label for="rnEventStart">Mulai</label><input id="rnEventStart" name="starts_at" type="datetime-local" value="${localDateTimeValue(start)}" required></div>
           <div class="rn-field"><label for="rnEventEnd">Selesai</label><input id="rnEventEnd" name="ends_at" type="datetime-local" value="${localDateTimeValue(end)}"></div>
         </div>
-        <div class="rn-field"><label for="rnEventMeet">Titik temu</label><input id="rnEventMeet" name="meet_label" maxlength="200" placeholder="Monas, Jakarta Pusat"></div>
+        <div class="rn-field"><label for="rnEventMeet">Titik temu</label><input id="rnEventMeet" name="meet_label" maxlength="200" placeholder="Monas, Jakarta Pusat" value="${esc(meetLabel)}"></div>
         <div class="rn-field-row">
-          <div class="rn-field"><label for="rnEventLat">Latitude</label><input id="rnEventLat" name="meet_lat" type="number" step="0.000001" value="-6.1754"></div>
-          <div class="rn-field"><label for="rnEventLng">Longitude</label><input id="rnEventLng" name="meet_lng" type="number" step="0.000001" value="106.8272"></div>
+          <div class="rn-field"><label for="rnEventLat">Latitude</label><input id="rnEventLat" name="meet_lat" type="number" step="0.000001" value="${esc(String(meetLat))}"></div>
+          <div class="rn-field"><label for="rnEventLng">Longitude</label><input id="rnEventLng" name="meet_lng" type="number" step="0.000001" value="${esc(String(meetLng))}"></div>
         </div>
         <div class="rn-field-row">
           <div class="rn-field"><label for="rnEventCapacity">Kuota (0 = tanpa batas)</label><input id="rnEventCapacity" name="capacity" type="number" min="0" max="10000" value="30"></div>
           <div class="rn-field"><label for="rnEventVisibility">Visibilitas</label><select id="rnEventVisibility" name="visibility"><option value="public">Publik</option><option value="private">Privat</option></select></div>
         </div>
-        <div class="rn-field"><label for="rnEventDesc">Deskripsi</label><textarea id="rnEventDesc" name="description" maxlength="1200" rows="3" placeholder="Pace, titik kumpul, perlengkapan…"></textarea></div>
+        <div class="rn-field"><label for="rnEventDesc">Deskripsi</label><textarea id="rnEventDesc" name="description" maxlength="1200" rows="3" placeholder="Pace, titik kumpul, perlengkapan…">${esc(description)}</textarea></div>
         <div class="rn-finish-actions"><button type="button" class="rn-btn rn-btn-ghost" data-dialog-close>Batal</button><button type="submit" class="rn-btn rn-btn-primary">Simpan event</button></div>
       </form>`,
       onMount: (dialog) => {
-        $("#rnEventForm", dialog)?.addEventListener("submit", async (event) => {
+        const form = $("#rnEventForm", dialog);
+        const routeMap = new Map(routes.map((r) => [r.id, r]));
+        $("#rnEventRoute", dialog)?.addEventListener("change", (event) => {
+          const r = routeMap.get(event.target.value);
+          if (!r) return;
+          const titleInput = $("#rnEventTitle", dialog);
+          const distance = $("#rnEventDistance", dialog);
+          const meet = $("#rnEventMeet", dialog);
+          if (titleInput && !titleInput.value.trim()) titleInput.value = `Event ${r.name}`;
+          if (distance) distance.value = (Number(r.distance_m || 0) / 1000).toFixed(1);
+          if (meet && !meet.value.trim()) meet.value = `${r.name} — Start`;
+          const wp = r.waypoints && r.waypoints[0];
+          if (wp) {
+            const lat = $("#rnEventLat", dialog);
+            const lng = $("#rnEventLng", dialog);
+            if (lat) lat.value = wp.lat;
+            if (lng) lng.value = wp.lng;
+          }
+        });
+        form?.addEventListener("submit", async (event) => {
           event.preventDefault();
-          const form = event.currentTarget;
           const submit = form.querySelector('button[type="submit"]');
           if (submit) submit.disabled = true;
           try {
-            await API.events.save({
+            const startsAt = new Date(form.querySelector('[name="starts_at"]')?.value || "");
+            const endsAt = form.querySelector('[name="ends_at"]')?.value
+              ? new Date(form.querySelector('[name="ends_at"]')?.value)
+              : null;
+            if (Number.isNaN(startsAt.getTime())) throw new Error("Waktu mulai tidak valid.");
+            const result = await API.events.save({
               title: form.querySelector('[name="title"]')?.value || "",
               description: form.querySelector('[name="description"]')?.value || "",
               event_type: form.querySelector('[name="event_type"]')?.value || "group_run",
-              starts_at: new Date(form.querySelector('[name="starts_at"]')?.value || "").toISOString(),
-              ends_at: form.querySelector('[name="ends_at"]')?.value
-                ? new Date(form.querySelector('[name="ends_at"]')?.value).toISOString()
-                : "",
+              starts_at: startsAt.toISOString(),
+              ends_at: endsAt && !Number.isNaN(endsAt.getTime()) ? endsAt.toISOString() : "",
               meet_label: form.querySelector('[name="meet_label"]')?.value || "",
               meet_lat: Number(form.querySelector('[name="meet_lat"]')?.value || 0) || null,
               meet_lng: Number(form.querySelector('[name="meet_lng"]')?.value || 0) || null,
               distance_m: Math.round(Number(form.querySelector('[name="distance_km"]')?.value || 0) * 1000),
+              route_id: form.querySelector('[name="route_id"]')?.value || null,
               capacity: Number(form.querySelector('[name="capacity"]')?.value || 0),
               visibility: form.querySelector('[name="visibility"]')?.value || "public",
             });
             closeDialog();
             toast("Event dibuat.", "ok");
-            await loadEvents(S.eventScope);
+            S.events = [];
+            const eventId = result && result.event ? result.event.id : null;
+            if (eventId) {
+              navigate(`event/${eventId}`);
+              renderRoute();
+            } else {
+              await loadEvents(S.eventScope);
+            }
           } catch (error) {
             if (submit) submit.disabled = false;
             toast(error.message || "Gagal membuat event.", "danger");
@@ -1911,6 +2235,7 @@
           </div>
           <p class="rn-small rn-muted">Rute ini adalah referensi. Jetro Runner tidak melakukan navigasi turn-by-turn; ikuti waypoint di peta.</p>`,
         actions: `<button type="button" class="rn-btn rn-btn-ghost" data-dialog-close>Tutup</button>
+          <button type="button" class="rn-btn rn-btn-soft" id="rnRouteEvent">Buat event dari rute</button>
           <button type="button" class="rn-btn rn-btn-primary" id="rnUseRoute">Mulai lari dengan nama rute</button>`,
         onMount: (dialog) => {
           setTimeout(() => {
@@ -1928,6 +2253,11 @@
               navigate("record");
               renderRoute();
             });
+            const createEvent = $("#rnRouteEvent", dialog);
+            if (createEvent) createEvent.addEventListener("click", () => {
+              closeDialog();
+              openEventCreate({ route });
+            });
           }, 60);
         },
       });
@@ -1937,48 +2267,19 @@
   }
 
   function openEventDetail(id) {
-    const event = S.events.find((e) => e.id === id);
-    if (!event) return;
-    openDialog({
-      title: event.title,
-      eyebrow: "EVENT",
-      wide: true,
-      body: `<div class="rn-event-detail-head">
-        <div class="rn-event-date"><b>${esc(String(new Date(event.starts_at).getDate()).padStart(2, "0"))}</b><span>${esc(new Date(event.starts_at).toLocaleDateString("id-ID", { month: "short" }))}</span></div>
-        <div><p>${esc(Core.formatDateTime(event.starts_at))} – ${esc(Core.formatClock(event.ends_at))}</p><p>${esc(event.meet_label || "Titik temu belum diisi")}</p></div>
-      </div>
-      <p>${esc(event.description || "Tidak ada deskripsi.")}</p>
-      <div class="rn-dialog-stats">
-        <div><span>Jarak</span><b>${esc(Core.formatDistanceLabel(event.distance_m || 0, "km"))}</b></div>
-        <div><span>Peserta</span><b>${event.participants || 0}${event.capacity ? ` / ${event.capacity}` : ""}</b></div>
-        <div><span>Host</span><b>${esc(event.host_name || "—")}</b></div>
-      </div>
-      ${event.meet_lat != null && event.meet_lng != null ? `<div class="rn-dialog-map" id="rnDialogMap"></div>` : ""}`,
-      actions: `<button type="button" class="rn-btn rn-btn-ghost" data-dialog-close>Tutup</button>
-        <button type="button" class="rn-btn rn-btn-primary" id="rnEventJoinDetail">${event.joined ? "Batalkan kehadiran" : "Ikut event"}</button>`,
-      onMount: (dialog) => {
-        if (event.meet_lat != null && event.meet_lng != null) {
-          setTimeout(() => {
-            const container = $("#rnDialogMap", dialog);
-            if (!container) return;
-            const map = new MapLib.RunnerMap(container, { center: { lat: event.meet_lat, lng: event.meet_lng }, zoom: 15 });
-            S.maps.dialog = map;
-            map.setMarkers([{ lat: event.meet_lat, lng: event.meet_lng, kind: "me", label: event.meet_label || "Titik temu" }]);
-          }, 60);
-        }
-        $("#rnEventJoinDetail", dialog)?.addEventListener("click", async () => {
-          closeDialog();
-          await joinEvent(event.id, event.joined ? "cancelled" : "going");
-        });
-      },
-    });
+    navigate(`event/${id}`);
   }
 
   async function joinEvent(id, status) {
     try {
       await API.events.join(id, status);
       toast(status === "cancelled" ? "Kehadiran dibatalkan." : status === "interested" ? "Ditandai tertarik." : "Kamu terdaftar di event.", "ok");
-      await loadEvents(S.eventScope);
+      if (S.currentView === "event" && S.eventDetail && S.eventDetail.event.id === id) {
+        if (status === "cancelled") stopEventSharing(true);
+        await loadEventDetail(id);
+      } else {
+        await loadEvents(S.eventScope);
+      }
     } catch (error) {
       toast(error.message || "Gagal memperbarui event.", "danger");
     }
@@ -2300,6 +2601,7 @@
     } else if (actionName === "route-detail") openRouteDetail(id);
     else if (actionName === "event-create") openEventCreate();
     else if (actionName === "event-detail") openEventDetail(id);
+    else if (actionName === "event-share-toggle") toggleEventSharing();
     else if (actionName === "event-join") joinEvent(id, "going");
     else if (actionName === "event-interested") joinEvent(id, "interested");
     else if (actionName === "event-leave") joinEvent(id, "cancelled");
@@ -2495,6 +2797,10 @@
   function setText(selector, text) {
     const node = $(selector);
     if (node) node.textContent = text == null ? "" : String(text);
+  }
+
+  function avatarHtml(name, extra = "") {
+    return `<span class="rn-avatar ${extra}" aria-hidden="true">${esc(Core.initials(name))}</span>`;
   }
 
   function setHidden(selector, hidden) {

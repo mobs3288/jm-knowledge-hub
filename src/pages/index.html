@@ -107,33 +107,20 @@
     <h1 id="appPickerTitle">Pilih aplikasi</h1>
     <p>Pilih workspace yang ingin kamu buka.</p>
     <div id="pickerUser" class="app-picker-user"></div>
-    <div class="app-choice-grid">
-      <button class="app-choice" type="button" id="chooseKnowledge">
-        <span class="app-choice-icon">JK</span>
-        <span class="app-choice-copy"><b>Jetro Knowledge Hub</b><span id="khNote">Jetro learning &amp; knowledge base</span></span>
-        <span class="app-choice-badge locked" id="khBadge">Login</span>
-      </button>
-      <a class="app-choice" href="jh.html" id="chooseJetro">
-        <span class="app-choice-icon jh">JH</span>
-        <span class="app-choice-copy"><b>Jetro Hub</b><span id="jhNote">Pengenalan angkatan, struktur &amp; games</span></span>
-        <span class="app-choice-badge locked" id="jhBadge">Login</span>
-      </a>
-      <a class="app-choice" href="runner.html" id="chooseRunner">
-        <span class="app-choice-icon runner">RN</span>
-        <span class="app-choice-copy"><b>Jetro Runner</b><span id="runnerNote">GPS run tracker, rute &amp; komunitas</span></span>
-        <span class="app-choice-badge locked" id="runnerBadge">Login</span>
-      </a>
-      <a class="app-choice" href="whistle-app.html" id="chooseWhistle">
-        <span class="app-choice-icon whistle">W</span>
-        <span class="app-choice-copy"><b>Whistle Inbox</b><span id="whNote">Pesan anonim, moderasi &amp; kampanye</span></span>
-        <span class="app-choice-badge locked" id="whBadge">Login</span>
-      </a>
-      <a class="app-choice" href="admin.html" id="chooseAdmin" hidden>
-        <span class="app-choice-icon admin">AD</span>
-        <span class="app-choice-copy"><b>Admin</b><span id="adminNote">Akun, role, analitik &amp; audit</span></span>
-        <span class="app-choice-badge locked" id="adminBadge">Khusus admin</span>
-      </a>
+    <div class="app-picker-tools">
+      <label class="app-search" for="appSearch">
+        <span aria-hidden="true">⌕</span>
+        <input id="appSearch" type="search" placeholder="Cari aplikasi, fitur, atau kata kunci…" autocomplete="off">
+        <button type="button" id="appSearchClear" aria-label="Hapus pencarian" hidden>×</button>
+      </label>
+      <div class="app-cats" id="appCats" role="group" aria-label="Kategori aplikasi"></div>
     </div>
+    <div class="app-recent" id="appRecent" hidden>
+      <div class="app-recent-head"><span>Terakhir dibuka</span><small>cepat kembali</small></div>
+      <div class="app-recent-list" id="appRecentList"></div>
+    </div>
+    <div class="app-choice-grid" id="appChoiceGrid" aria-live="polite"></div>
+    <p class="app-picker-empty" id="appPickerEmpty" hidden>Tidak ada aplikasi yang cocok. Coba kata kunci atau kategori lain.</p>
     <div class="app-picker-note">Semua aplikasi memakai akun Supabase yang sama. Hanya akun yang disetujui admin yang bisa membuka data.</div>
   </section>
 

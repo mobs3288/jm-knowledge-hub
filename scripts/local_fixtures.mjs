@@ -89,7 +89,7 @@ export function createInitialDb() {
     meta: {
       title: "Jetro Knowledge Hub (Local)",
       subtitle: "Jetro Learning Knowledge Platform",
-      version: "2.2.0-local",
+      version: "2.3.0-local",
       env: "local",
       builtAt: now,
       description: "Data simulasi lokal untuk pengembangan terisolasi.",

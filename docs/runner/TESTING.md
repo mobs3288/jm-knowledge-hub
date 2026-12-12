@@ -104,6 +104,20 @@ Open <http://127.0.0.1:4173/runner.html>. Demo login:
 8. Verify direct anonymous table access is still denied (RLS).
 9. On a phone, verify the PNG share sheet opens (Instagram/WhatsApp/etc.).
 
+### Route-linked events + live positions
+
+1. Open a route → **Buat event dari rute**; verify title/distance/start point
+   and route are prefilled; save.
+2. Verify `#/event/<id>` shows the route and participant list.
+3. Join the event; tap **Bagikan lokasi**; grant permission.
+4. In a second account/browser, join the same event and verify the first
+   participant’s marker appears within ~5 seconds.
+5. Stop sharing; verify the marker disappears/expires.
+6. Verify a non-participant cannot list live positions.
+7. Verify Realtime status shows LIVE when available, AUTO otherwise.
+8. Verify leaving the event page stops location sharing.
+9. Verify screen lock pauses updates (expected web limitation).
+
 ### Native adapter (without native app)
 
 - Native radio must be disabled with “Bridge native belum tersedia”.
@@ -186,6 +200,16 @@ Checks:
 Pages to check: dashboard, record setup, live record, activities, activity
 detail, routes, route builder, feed, events, challenges, profile, login,
 recovery dialog, finish dialog, post composer, event/challenge dialogs.
+
+Map interaction checklist:
+
+- pinch-to-zoom on a touch device (route builder, live recording, detail);
+- wheel/button zoom and drag pan;
+- place search returns results, selecting one recenters the map, and the pin
+  is visible;
+- route-builder click still adds waypoints after searching;
+- search fails gracefully offline;
+- no page horizontal overflow at 360/390 px.
 
 ---
 

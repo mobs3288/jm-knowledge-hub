@@ -70,6 +70,7 @@ jobs:
           test -f dist/assets/runner/tracking-session.js
           test -f dist/assets/runner/runner-data.js
           test -f dist/assets/runner/runner-map.js
+          test -f dist/assets/runner/runner-realtime.js
           test -f dist/assets/runner/runner-share-card.js
           test -f dist/assets/runner/runner-app.js
           grep -q "Admin Module" dist/admin.html

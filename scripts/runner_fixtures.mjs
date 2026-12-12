@@ -638,6 +638,7 @@ export function createRunnerFixtures(users) {
     runner_post_comments: comments,
     runner_events: events,
     runner_event_participants: eventParticipants,
+    runner_event_locations: [],
     runner_challenges: challenges,
     runner_challenge_participants: challengeParticipants,
     runner_seed_meta: { people: people.map((p) => p.id), initialized_at: new Date().toISOString() },

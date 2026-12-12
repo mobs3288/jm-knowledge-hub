@@ -60,7 +60,9 @@ assert.ok(appCss.includes(".wa-gate"), "private app needs a login gate");
 // Link-only rule: the public page is surfaced only in the admin link directory.
 assert.ok(!template.includes('href="whistle.html"'), "app picker must not link the public wall");
 assert.ok(!appShell.includes('"whistle.html"'), "hub runtime must not link the public wall");
-assert.ok(template.includes("whistle-app.html"), "app picker must link the private inbox");
+assert.ok(template.includes('id="appChoiceGrid"'), "app picker must render a dynamic catalog grid");
+assert.ok(appShell.includes("whistle-app.html"), "app picker catalog must link the private inbox");
+assert.ok(appShell.includes("Jetro Whistle"), "app picker must use the Jetro Whistle brand");
 assert.ok(adminJs.includes("Whistle — Dinding publik"));
 assert.ok(adminJs.includes("whistle.html"));
 assert.ok(adminJs.includes("data-act=\"qr-link\""));

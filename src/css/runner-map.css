@@ -18,6 +18,9 @@
   cursor: grab;
   outline: none;
   border-radius: inherit;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
 }
 .rn-map.is-dragging { cursor: grabbing; }
 .rn-map.is-clickable { cursor: crosshair; }
@@ -52,6 +55,31 @@
 .rn-map-controls { position: absolute; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 4px; }
 .rn-map-controls button { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid rgba(11, 42, 91, .16); border-radius: 9px; background: rgba(255, 253, 248, .95); color: var(--rm-navy); font-size: 17px; font-weight: 800; box-shadow: 0 2px 6px rgba(16, 24, 40, .12); }
 .rn-map-controls button:hover { background: #fff; }
+.rn-map-search { position: absolute; top: 10px; left: 10px; z-index: 3; display: flex; align-items: flex-start; gap: 6px; max-width: calc(100% - 70px); }
+.rn-map-search-toggle { display: grid; place-items: center; flex: 0 0 auto; width: 36px; height: 36px; border: 1px solid rgba(11, 42, 91, .16); border-radius: 10px; background: rgba(255, 253, 248, .96); color: var(--rm-navy); font-size: 20px; font-weight: 900; box-shadow: 0 2px 6px rgba(16, 24, 40, .12); }
+.rn-map-search-toggle:hover { background: #fff; }
+.rn-map-search-form { display: flex; align-items: center; gap: 4px; width: min(280px, calc(100vw - 130px)); padding: 3px; border: 1px solid rgba(11, 42, 91, .16); border-radius: 11px; background: rgba(255, 253, 248, .98); box-shadow: 0 4px 14px rgba(16, 24, 40, .14); }
+.rn-map-search-form[hidden] { display: none; }
+.rn-map-search-form input { flex: 1; min-width: 0; height: 31px; padding: 4px 7px; border: 0; outline: 0; background: transparent; color: var(--rm-text); font: inherit; font-size: 11.5px; }
+.rn-map-search-form button { flex: 0 0 auto; height: 29px; padding: 3px 8px; border: 0; border-radius: 7px; background: var(--rm-yellow); color: #14213c; font-size: 10px; font-weight: 800; }
+.rn-map-search-results { position: absolute; top: 43px; left: 42px; width: min(330px, calc(100vw - 90px)); max-height: min(310px, 45vh); overflow: auto; padding: 5px; border: 1px solid rgba(11, 42, 91, .16); border-radius: 12px; background: rgba(255, 253, 248, .99); box-shadow: 0 12px 30px rgba(16, 24, 40, .2); }
+.rn-map-search-results[hidden] { display: none; }
+.rn-map-search-result { display: block; width: 100%; padding: 7px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--rm-text); text-align: left; }
+.rn-map-search-result:hover, .rn-map-search-result:focus-visible { background: #f3ede2; outline: none; }
+.rn-map-search-result b { display: block; font-size: 11px; line-height: 1.25; color: var(--rm-navy); }
+.rn-map-search-result small { display: block; margin-top: 2px; font-size: 9px; line-height: 1.35; color: var(--rm-muted); }
+.rn-map-search-note { padding: 8px; font-size: 10.5px; line-height: 1.45; color: var(--rm-muted); }
+.rn-map-search-credit { padding: 5px 8px 3px; border-top: 1px solid #e4ddd0; margin-top: 3px; font-size: 8px; color: #8a94a6; }
+.rn-map-search-pin { fill: #d9553c; stroke: #fff; stroke-width: 2.5; }
+.rn-map-marker.search .rn-map-marker-caption { fill: #14213c; }
+.rn-map-location-accuracy { fill: rgba(37, 99, 235, .14); stroke: rgba(37, 99, 235, .38); stroke-width: 1.5; }
+.rn-map-location-dot { fill: #2563eb; stroke: #fff; stroke-width: 2.5; }
+.rn-map-live-pin { fill: #0f766e; stroke: #fff; stroke-width: 2.5; }
+.rn-map-marker.live.is-me .rn-map-live-pin { fill: #f5c400; }
+.rn-map-live-initials { fill: #fff; font-size: 8.5px; font-weight: 900; pointer-events: none; }
+.rn-map-marker.live.is-me .rn-map-live-initials { fill: #14213c; }
+.rn-map-note { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 5px 10px; border-radius: 8px; background: rgba(11, 42, 91, .9); color: #fff; font-size: 9.5px; line-height: 1.4; text-align: center; z-index: 4; pointer-events: none; }
+.rn-map-note.is-error { background: rgba(165, 50, 37, .94); }
 .rn-map-scale { position: absolute; left: 10px; bottom: 22px; display: flex; align-items: center; gap: 5px; padding: 3px 6px; border-radius: 6px; background: rgba(255, 253, 248, .86); font-size: 8px; color: var(--rm-muted); }
 .rn-map-scale span { display: block; height: 4px; border: 1px solid var(--rm-text); border-top: 0; }
 .rn-map-scale b { font-weight: 700; }

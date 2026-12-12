@@ -614,9 +614,12 @@ raw API.
 - The map and route visualization are implemented by the web developer. Feed
   completed route/point data into `finishSession`; do not add a second map
   provider or API key.
+- The web map supports drag, wheel/button zoom, pinch-to-zoom, and place search
+  (Photon/OSM). Do not disable WebView touch gestures or intercept pinch in a
+  way that breaks the map. The search is a convenience geocoder, not
+  turn-by-turn navigation.
 - The web map uses keyless Esri tiles with an OSM fallback. Native does not need
-  to render the map; the WebView does.
-- Public share links (`runner-share.html?t=…`) and PNG share cards already exist.
+  to render the map; the WebView does.- Public share links (`runner-share.html?t=…`) and PNG share cards already exist.
   Do not break them.
 - Optional native share bridge (recommended on devices where Web Share is not
   available):
@@ -634,6 +637,13 @@ raw API.
   Instagram/WhatsApp via the OS share sheet on real devices.
 - Public share data is intentionally PII-free and token-gated. Do not expose
   raw GPS or another user's private activity.
+- Event detail pages support **opt-in live participant positions**:
+  `runner_event_locations` + Supabase Realtime (`wss://*.supabase.co`) with a
+  5-second polling fallback. This is a WebView/browser feature; native
+  background location is not required for it. If your WebView blocks
+  geolocation permission or WebSockets, participants cannot share/see live
+  positions. Enable the WebView geolocation permission flow and keep the
+  `wss://*.supabase.co` CSP intact.
 
 ---
 

@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#0b2a5b">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' {{CSP_CONNECT}}; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' {{CSP_CONNECT}} https://photon.komoot.io wss://*.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Jetro Runner — Lari, Rute, Komunitas</title>
 <meta name="description" content="Jetro Runner — rekam lari dengan GPS browser atau native, temukan rute, dan bergerak bersama komunitas Jetro.">
 <link rel="icon" href="assets/favicon.ico" sizes="any">
@@ -184,6 +184,7 @@
 <script src="assets/runner/tracking-session.js"></script>
 <script src="assets/runner/runner-data.js"></script>
 <script src="assets/runner/runner-map.js"></script>
+<script src="assets/runner/runner-realtime.js"></script>
 <script src="assets/runner/runner-share-card.js"></script>
 <script src="assets/runner/runner-app.js"></script>
 <!-- @inline src/js/runner.js -->

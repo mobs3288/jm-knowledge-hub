@@ -45,6 +45,7 @@ SOURCE_FILES = [
     os.path.join("src", "js", "runner-share-page.js"),
     os.path.join("assets", "runner", "runner-data.js"),
     os.path.join("assets", "runner", "runner-share-card.js"),
+    os.path.join("assets", "runner", "runner-realtime.js"),
     os.path.join("assets", "runner", "tracking-contract.js"),
     os.path.join("assets", "runner", "native-provider.js"),
     "build.py",
