@@ -73,11 +73,11 @@ jobs:
           test -f dist/assets/runner/runner-realtime.js
           test -f dist/assets/runner/runner-share-card.js
           test -f dist/assets/runner/runner-app.js
-          grep -q "Admin Module" dist/admin.html
+          grep -q "Jetro Admin" dist/admin.html
           test -f dist/whistle.html
           test -f dist/whistle-app.html
           grep -q "Whistle" dist/whistle.html
-          grep -q "Whistle Inbox" dist/whistle-app.html
+          grep -q "Jetro Whistle" dist/whistle-app.html
           test -f dist/assets/whistle-core.js
           test -f dist/assets/whistle-public.js
           test -f dist/assets/whistle-public.css
