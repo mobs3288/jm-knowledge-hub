@@ -17,6 +17,13 @@ import { fileURLToPath } from "node:url";
 import { createInitialDb, createAnnouncementFixtures } from "./local_fixtures.mjs";
 import { createRunnerFixtures } from "./runner_fixtures.mjs";
 import { handleRunnerRpc } from "./local_runner.mjs";
+import {
+  ensureCapsuleState,
+  handleCapsuleRpc,
+  capsuleCanReadStoragePath,
+  capsuleCanWriteStoragePath,
+  capsuleCanDeleteStoragePath,
+} from "./local_capsules.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.dirname(__dirname);
@@ -149,6 +156,35 @@ function safeStorageParts(encodedPath) {
   return raw.split("/").filter(Boolean);
 }
 
+const LOCAL_STORAGE_SIGN_SECRET = "jetro-local-storage-signing-key";
+function storageSignToken(bucket, name, expiresAt) {
+  const payload = Buffer.from(JSON.stringify({ bucket, name, exp: expiresAt })).toString("base64url");
+  const sig = crypto.createHmac("sha256", LOCAL_STORAGE_SIGN_SECRET).update(payload).digest("base64url");
+  return payload + "." + sig;
+}
+function verifyStorageToken(token, bucket, name) {
+  const parts = String(token || "").split(".");
+  if (parts.length !== 2) return false;
+  const expected = crypto.createHmac("sha256", LOCAL_STORAGE_SIGN_SECRET).update(parts[0]).digest("base64url");
+  const a = Buffer.from(parts[1]);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+    return payload.bucket === bucket && payload.name === name && Number(payload.exp) > Date.now();
+  } catch {
+    return false;
+  }
+}
+function detectImageMime(buffer) {
+  if (!buffer || buffer.length < 12) return "";
+  if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return "image/jpeg";
+  if (buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47 &&
+      buffer[4] === 0x0d && buffer[5] === 0x0a && buffer[6] === 0x1a && buffer[7] === 0x0a) return "image/png";
+  if (buffer.slice(0, 4).toString("ascii") === "RIFF" && buffer.slice(8, 12).toString("ascii") === "WEBP") return "image/webp";
+  return "";
+}
+
 function maskWhistleName(name) {
   const s = String(name || "").trim();
   if (!s) return null;
@@ -204,6 +240,11 @@ export function createLocalServer(options = {}) {
   if (!db0.flags.whistle_app) {
     db0.flags.whistle_app = { enabled: true, wip: false, roles: ["owner", "admin", "maintainer", "viewer"] };
   }
+  if (!db0.flags.time_capsule) {
+    db0.flags.time_capsule = { enabled: true, wip: false, roles: ["owner", "admin", "maintainer", "viewer"] };
+  }
+  ensureCapsuleState(db0);
+  store.save();
 
   function authUserFromReq(req) {
     const auth = req.headers["authorization"] || "";
@@ -598,6 +639,15 @@ export function createLocalServer(options = {}) {
     // All remaining RPCs require an approved, active member
     if (!isApprovedMember(user)) {
       return sendError(res, 403, "Akses ditolak: akun belum disetujui atau belum login.");
+    }
+
+    // Jetro Time Capsule RPCs (local simulation of migrations 38-39)
+    if (rpcName === "get_time_capsule_settings" || rpcName.startsWith("capsule_")) {
+      const result = handleCapsuleRpc(rpcName, body, db, user);
+      if (!result) return sendError(res, 404, "Unknown local Time Capsule RPC: " + rpcName);
+      if (!result.ok) return sendError(res, result.status || 400, result.error || "Time Capsule request gagal.");
+      store.save();
+      return sendJson(res, 200, result.data);
     }
 
     // Jetro Runner RPCs (local simulation of migration/35_runner.sql)
@@ -1829,8 +1879,75 @@ export function createLocalServer(options = {}) {
   }
 
   async function handleStorage(req, res, urlObj) {
+    const signPrefix = "/storage/v1/object/sign/";
     const pubPrefix = "/storage/v1/object/public/";
     const objPrefix = "/storage/v1/object/";
+
+    // Supabase-compatible batch signed URL creation.
+    if (req.method === "POST" && urlObj.pathname.startsWith(signPrefix)) {
+      const bucket = decodeURIComponent(urlObj.pathname.slice(signPrefix.length));
+      if (!bucket) return sendError(res, 400, "Bucket wajib diisi.");
+      const user = authUserFromReq(req);
+      if (!isApprovedMember(user)) return sendError(res, 403, "Akses storage ditolak.");
+      if (!["jetro-capsule", "jetro-angkatan"].includes(bucket)) {
+        return sendError(res, 404, "Bucket lokal tidak dikenal.");
+      }
+      const body = await readJsonBody(req);
+      const expiresIn = Math.max(60, Math.min(3600, Number(body.expiresIn) || 900));
+      const paths = Array.isArray(body.paths) ? body.paths : [];
+      const expiresAt = Date.now() + expiresIn * 1000;
+      const rows = [];
+      for (const rawPath of paths) {
+        const name = String(rawPath || "");
+        const parts = safeStorageParts(name);
+        if (!parts || !parts.length) {
+          rows.push({ error: "invalid_path", path: name });
+          continue;
+        }
+        const allowed = bucket === "jetro-capsule"
+          ? capsuleCanReadStoragePath(store.get(), user, name)
+          : true;
+        if (!allowed) {
+          rows.push({ error: "not_authorized", path: name });
+          continue;
+        }
+        const encodedPath = parts.map((part) => encodeURIComponent(part)).join("/");
+        rows.push({
+          path: name,
+          signedURL: `/object/sign/${encodeURIComponent(bucket)}/${encodedPath}?token=${encodeURIComponent(storageSignToken(bucket, name, expiresAt))}`,
+        });
+      }
+      return sendJson(res, 200, rows);
+    }
+
+    // Serve a signed storage URL. This endpoint intentionally requires no
+    // Authorization header: the unguessable short-lived token is the grant.
+    if ((req.method === "GET" || req.method === "HEAD") && urlObj.pathname.startsWith(signPrefix)) {
+      const rest = urlObj.pathname.slice(signPrefix.length);
+      const slash = rest.indexOf("/");
+      if (slash < 0) return sendError(res, 400, "Bucket dan path wajib diisi.");
+      const bucket = decodeURIComponent(rest.slice(0, slash));
+      const parts = safeStorageParts(rest.slice(slash + 1));
+      if (!bucket || !parts || !parts.length) return sendError(res, 400, "Path storage tidak valid.");
+      const name = parts.join("/");
+      if (!verifyStorageToken(urlObj.searchParams.get("token"), bucket, name)) {
+        return sendError(res, 403, "Tautan foto tidak valid atau sudah kedaluwarsa.");
+      }
+      const target = path.resolve(LOCAL_STORAGE, bucket, ...parts);
+      const root = path.resolve(LOCAL_STORAGE, bucket);
+      if (!target.startsWith(root + path.sep)) return sendError(res, 403, "Path storage tidak valid.");
+      if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
+        return sendError(res, 404, "Objek tidak ditemukan.");
+      }
+      const ext = path.extname(target).toLowerCase();
+      res.writeHead(200, {
+        "Content-Type": MIME_TYPES[ext] || "application/octet-stream",
+        "Cache-Control": "private, max-age=60",
+      });
+      if (req.method === "HEAD") return res.end();
+      return fs.createReadStream(target).pipe(res);
+    }
+
     const isPublic = urlObj.pathname.startsWith(pubPrefix);
     const prefix = isPublic ? pubPrefix : objPrefix;
     if (!urlObj.pathname.startsWith(prefix)) return sendError(res, 404, "Unknown storage endpoint");
@@ -1841,7 +1958,7 @@ export function createLocalServer(options = {}) {
     const bucket = decodeURIComponent(rest.slice(0, slash));
     const parts = safeStorageParts(rest.slice(slash + 1));
     if (!bucket || !parts || !parts.length) return sendError(res, 400, "Path storage tidak valid.");
-    if (!["jetro-whistle", "jetro-angkatan"].includes(bucket)) {
+    if (!["jetro-whistle", "jetro-angkatan", "jetro-capsule"].includes(bucket)) {
       return sendError(res, 404, "Bucket lokal tidak dikenal.");
     }
 
@@ -1850,6 +1967,7 @@ export function createLocalServer(options = {}) {
     if (!target.startsWith(root + path.sep)) return sendError(res, 403, "Path storage tidak valid.");
 
     if (isPublic) {
+      if (bucket === "jetro-capsule") return sendError(res, 404, "Bucket Time Capsule bersifat privat.");
       if (req.method !== "GET" && req.method !== "HEAD") return sendError(res, 405, "Method not allowed");
       if (!fs.existsSync(target) || fs.statSync(target).isDirectory()) {
         return sendError(res, 404, "Objek tidak ditemukan.");
@@ -1863,18 +1981,43 @@ export function createLocalServer(options = {}) {
       return fs.createReadStream(target).pipe(res);
     }
 
+    // Private objects are write/delete-only through this endpoint. Reads must
+    // go through a short-lived signed URL, including Time Capsule images.
+    if (req.method === "GET" || req.method === "HEAD") {
+      return sendError(res, 403, "Gunakan signed URL untuk membaca objek privat.");
+    }
+
     const user = authUserFromReq(req);
+    if (!isApprovedMember(user)) return sendError(res, 403, "Akses storage ditolak.");
     if (bucket === "jetro-whistle" && !isAdmin(user)) {
       return sendError(res, 403, "Upload foto Whistle hanya untuk owner/admin (RLS simulation).");
     }
     if (bucket === "jetro-angkatan" && !isEditor(user)) {
       return sendError(res, 403, "Upload foto angkatan hanya untuk owner/admin/maintainer (RLS simulation).");
     }
-
+    const storageName = parts.join("/");
+    if (bucket === "jetro-capsule") {
+      if (req.method === "DELETE") {
+        if (!capsuleCanDeleteStoragePath(store.get(), user, storageName)) {
+          return sendError(res, 403, "Kamu tidak berwenang menghapus foto ini.");
+        }
+      } else if (!capsuleCanWriteStoragePath(store.get(), user, storageName)) {
+        return sendError(res, 403, "Kamu tidak berwenang mengunggah foto ini.");
+      }
+    }
 
     if (req.method === "POST" || req.method === "PUT") {
       const buffer = await readBodyBuffer(req);
-      if (buffer.length > 5 * 1024 * 1024) return sendError(res, 413, "Ukuran foto maksimal 5 MB.");
+      if (bucket === "jetro-capsule") {
+        if (buffer.length > 10 * 1024 * 1024) return sendError(res, 413, "Ukuran foto maksimal 10 MB.");
+        const declared = String(req.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
+        const detected = detectImageMime(buffer);
+        if (!detected || declared !== detected) {
+          return sendError(res, 400, "Isi file bukan foto JPEG/PNG/WebP yang valid.");
+        }
+      } else if (buffer.length > 5 * 1024 * 1024) {
+        return sendError(res, 413, "Ukuran foto maksimal 5 MB.");
+      }
       fs.mkdirSync(path.dirname(target), { recursive: true });
       fs.writeFileSync(target, buffer);
       return sendJson(res, 200, {

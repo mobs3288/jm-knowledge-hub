@@ -20,7 +20,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import build  # noqa: E402
 import site_build  # noqa: E402
 
-PAGES = ("index.html", "jh.html", "runner.html", "runner-share.html", "admin.html", "whistle.html", "whistle-app.html")
+PAGES = ("index.html", "jh.html", "capsule.html", "runner.html", "runner-share.html", "admin.html", "whistle.html", "whistle-app.html")
 LOCAL_CFG = {
     "env": "local",
     "url": "http://127.0.0.1:4173",
@@ -144,6 +144,7 @@ class PageRenderTests(unittest.TestCase):
         context = {"LOGO": "data:image/png;base64,TEST", "DATA": "{}", "CSP_CONNECT": "'self'"}
         index = site_build.render_page("pages/index.html", context)
         jh = site_build.render_page("pages/jh.html", context)
+        capsule = site_build.render_page("pages/capsule.html", context)
         runner = site_build.render_page("pages/runner.html", context)
         runner_share = site_build.render_page("pages/runner-share.html", context)
         admin = site_build.render_page("pages/admin.html", context)
@@ -152,6 +153,10 @@ class PageRenderTests(unittest.TestCase):
         self.assertIn('data-nav="quiz-editor"', index)
         self.assertIn('data-jh-tab="agenda"', jh)
         self.assertIn('data-nav="leaders"', jh)
+        self.assertIn('href="capsule.html"', jh)
+        self.assertIn('id="tcLoginForm"', capsule)
+        self.assertIn('data-view="overview"', capsule)
+        self.assertIn('assets/time-capsule.js', capsule)
         self.assertIn('id="rnLoginForm"', runner)
         self.assertIn('data-route="record"', runner)
         self.assertIn('assets/runner/tracking-contract.js', runner)
@@ -198,6 +203,7 @@ class RepoLayoutTests(unittest.TestCase):
             "index.html",
             "template.html",
             "jh.html",
+            "capsule.html",
             "runner.html",
             "runner-share.html",
             "admin.html",
@@ -212,13 +218,13 @@ class RepoLayoutTests(unittest.TestCase):
                 self.assertFalse((ROOT / name).exists(), f"{name} must live under src/ or dist/")
 
     def test_all_main_apps_use_the_shared_sidebar_component(self):
-        for page in ("index.html", "jh.html", "runner.html", "admin.html", "whistle-app.html"):
+        for page in ("index.html", "jh.html", "capsule.html", "runner.html", "admin.html", "whistle-app.html"):
             with self.subTest(page=page):
                 html = (ROOT / "src" / "pages" / page).read_text(encoding="utf-8")
                 self.assertIn("@component components/sidebar.html", html)
 
     def test_all_main_apps_use_the_shared_topbar_component(self):
-        for page in ("index.html", "jh.html", "runner.html", "admin.html", "whistle-app.html"):
+        for page in ("index.html", "jh.html", "capsule.html", "runner.html", "admin.html", "whistle-app.html"):
             with self.subTest(page=page):
                 html = (ROOT / "src" / "pages" / page).read_text(encoding="utf-8")
                 self.assertIn("@component components/topbar.html", html)
@@ -249,8 +255,13 @@ class BuildOutputTests(unittest.TestCase):
             self.assertIn('"env": "local"', (out / "env-config.js").read_text(encoding="utf-8"))
             self.assertTrue((out / "css" / "admin.css").is_file())
             self.assertTrue((out / "js" / "admin.js").is_file())
+            self.assertTrue((out / "css" / "capsule.css").is_file())
+            self.assertTrue((out / "js" / "capsule.js").is_file())
             self.assertIn('href="css/admin.css"', (out / "admin.html").read_text(encoding="utf-8"))
             self.assertIn('src="js/admin.js"', (out / "admin.html").read_text(encoding="utf-8"))
+            self.assertIn('href="css/capsule.css"', (out / "capsule.html").read_text(encoding="utf-8"))
+            self.assertIn('src="js/capsule.js"', (out / "capsule.html").read_text(encoding="utf-8"))
+            self.assertIn("assets/time-capsule-admin.js", (out / "admin.html").read_text(encoding="utf-8"))
             self.assertTrue((out / "assets" / "whistle-core.js").is_file())
             self.assertTrue((out / "assets" / "angkatan.js").is_file())
             self.assertTrue((out / "assets" / "runner" / "tracking-contract.js").is_file())

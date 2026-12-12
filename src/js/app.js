@@ -2937,6 +2937,7 @@ function appFlag(key){
     jetro_hub:{enabled:true,wip:true,roles:["owner","admin"]},
     jetro_runner:{enabled:true,wip:false,roles:["owner","admin","maintainer","viewer"]},
     whistle_app:{enabled:true,wip:false,roles:["owner","admin","maintainer","viewer"]},
+    time_capsule:{enabled:true,wip:false,roles:["owner","admin","maintainer","viewer"]},
     admin_app:{enabled:true,wip:false,roles:["owner","admin"]}
   };
   return {...(defaults[key]||{enabled:true,wip:false,roles:["owner","admin","maintainer","viewer"]}),...(state.flags&&state.flags[key]||{})};
@@ -2950,6 +2951,7 @@ function appAllowed(key){
 const APP_CATALOG=[
   {key:"knowledge_hub",name:"Jetro Knowledge Hub",desc:"Materi, quiz, sertifikat",category:"Belajar",icon:"JK",tone:"",href:"index.html",keywords:"learning materi quiz sertifikat knowledge"},
   {key:"jetro_hub",name:"Jetro Hub",desc:"Angkatan, struktur, agenda, games",category:"Komunitas",icon:"JH",tone:"jh",href:"jh.html",keywords:"angkatan struktur divisi leaders agenda games bingo"},
+  {key:"time_capsule",name:"Jetro Time Capsule",desc:"Arsip kenangan, surat, dan foto angkatan",category:"Komunitas",icon:"TC",tone:"capsule",href:"capsule.html",keywords:"time capsule kenangan arsip surat foto memori batch kolaboratif event"},
   {key:"jetro_runner",name:"Jetro Runner",desc:"GPS lari, rute, event, komunitas",category:"Komunitas",icon:"RN",tone:"runner",href:"runner.html",keywords:"runner lari gps rute event tantangan feed"},
   {key:"whistle_app",name:"Jetro Whistle",desc:"Pesan, moderasi, kampanye",category:"Komunitas",icon:"W",tone:"whistle",href:"whistle-app.html",keywords:"whistle pesan inbox moderasi kampanye anonym"},
   {key:"admin_app",name:"Jetro Admin",desc:"Akun, role, analitik, audit",category:"Admin",icon:"AD",tone:"admin",href:"admin.html",keywords:"admin akun role analitik audit pengguna flags",adminOnly:true}

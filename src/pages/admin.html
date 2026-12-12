@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.supabase.co http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http://127.0.0.1:* http://localhost:*; font-src 'self' data:; connect-src 'self' https://*.supabase.co http://127.0.0.1:* http://localhost:*; object-src 'none'; base-uri 'self'; form-action 'self'">
 <title>Jetro Admin — Jetro Knowledge Hub</title>
 <link rel="icon" href="assets/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
@@ -38,6 +38,7 @@
       <button type="button" data-tab="changes">Modul berubah</button>
       <button type="button" data-tab="analytics">Analitik</button>
       <button type="button" data-tab="whistle">Jetro Whistle</button>
+      <button type="button" data-tab="capsule">Time Capsule</button>
       <button type="button" data-tab="data">Data</button>
       <button type="button" data-tab="links">Tautan</button>
       <button type="button" data-tab="apps">Apps</button>
@@ -48,6 +49,7 @@
       <a href="index.html?apps=1">⇄ Pilih aplikasi</a>
       <a href="index.html">← Knowledge Hub</a>
       <a href="jh.html">Jetro Hub</a>
+      <a href="capsule.html">✦ Time Capsule</a>
       <a href="whistle-app.html">◎ Jetro Whistle</a>
 
   </template>
@@ -82,6 +84,7 @@
     <section id="tab-changes" class="tab-panel" hidden></section>
     <section id="tab-analytics" class="tab-panel" hidden></section>
     <section id="tab-whistle" class="tab-panel" hidden></section>
+    <section id="tab-capsule" class="tab-panel" hidden></section>
     <section id="tab-data" class="tab-panel" hidden></section>
     <section id="tab-links" class="tab-panel" hidden></section>
     <section id="tab-apps" class="tab-panel" hidden></section>
@@ -197,6 +200,7 @@
 
 <script src="env-config.js"></script>
 <script src="assets/qrcode.js"></script>
+<script src="assets/time-capsule-admin.js"></script>
 <script src="js/admin.js"></script>
 </body>
 </html>

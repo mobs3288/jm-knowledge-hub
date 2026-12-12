@@ -7,7 +7,7 @@
   const SB_KEY = String(ENV_CFG.supabaseKey || "");
   const AUTH_KEY = "jmhub.auth";
   const TAB_KEY = "jmhub.admin.tab";
-  const TABS = ["overview", "users", "announcements", "points", "changes", "analytics", "whistle", "data", "links", "apps"];
+  const TABS = ["overview", "users", "announcements", "points", "changes", "analytics", "whistle", "capsule", "data", "links", "apps"];
   const USERS_LIVE_MS = 5000;
   const DASHBOARD_POLL_MS = 15000;
   const POINTS_LIVE_MS = 10000;
@@ -44,6 +44,7 @@
     { key: "jetro_hub", name: "Jetro Hub", desc: "Pengenalan angkatan, struktur, dan games." },
     { key: "jetro_runner", name: "Jetro Runner", desc: "GPS run tracker, rute, event, tantangan, dan komunitas." },
     { key: "whistle_app", name: "Jetro Whistle", desc: "Pesan anonim, moderasi, kampanye penerima, dan foto Supabase." },
+    { key: "time_capsule", name: "Jetro Time Capsule", desc: "Arsip kenangan, surat, foto, segel, dan pembukaan terjadwal." },
     { key: "admin_app", name: "Jetro Admin", desc: "Akun, role, analitik, audit, dan semua tautan aplikasi. Selalu tersedia untuk owner/admin.", locked: true }
   ];
   function defaultFlag(key) {
@@ -51,6 +52,7 @@
     if (key === "jetro_hub") return { enabled: true, wip: true, roles: ["owner", "admin"] };
     if (key === "jetro_runner") return { enabled: true, wip: false, roles: ALL_ROLES };
     if (key === "whistle_app") return { enabled: true, wip: false, roles: ALL_ROLES };
+    if (key === "time_capsule") return { enabled: true, wip: false, roles: ALL_ROLES };
     return { enabled: true, wip: false, roles: ["owner", "admin"] };
   }
   const statusChip = (s) => s === "approved" ? '<span class="chip ok">Disetujui</span>' : s === "rejected" ? '<span class="chip danger">Ditolak</span>' : '<span class="chip warn">Menunggu</span>';
@@ -63,7 +65,7 @@
     gameKey: "bingo_perkenalan", gameScores: [], gameUpdated: null, pointsFilter: "", pointsTarget: null,
     whistle: null, whistlePhoto: null,
     announcements: [], annStats: {}, annEditingId: "", annUpdated: null, annBusy: false,
-    tab: "overview", loading: true
+    tab: "overview", loading: true, capsuleOnly: false
   };
 
   let usersTimer = 0;
@@ -251,26 +253,64 @@
       showDenied("Akun ini belum disetujui atau sedang dinonaktifkan.");
       return;
     }
-    if (!["owner", "admin"].includes(profile.role)) {
-      showDenied("Halaman ini hanya untuk owner/admin. Role kamu: " + roleLabel(profile.role) + ".");
-      return;
-    }
     state.sess = sess;
     state.profile = profile;
-    state.tab = preferredTab();
+
+    const fullAdmin = ["owner", "admin"].includes(profile.role);
+    let capsuleOnly = false;
+    if (!fullAdmin) {
+      capsuleOnly = await rpc("capsule_has_admin_access", {}).catch(() => false);
+      if (!capsuleOnly) {
+        showDenied("Halaman ini hanya untuk owner/admin atau pengelola Time Capsule. Role kamu: " + roleLabel(profile.role) + ".");
+        return;
+      }
+    }
+    state.capsuleOnly = capsuleOnly;
+    state.tab = capsuleOnly ? "capsule" : preferredTab();
     const flags = await rpc("get_app_flags", {}).catch(() => ({}));
-    const adminFlag = flags.admin_app || { enabled: true, roles: ["owner", "admin"] };
-    if (!Array.isArray(adminFlag.roles) || !adminFlag.roles.includes(profile.role)) {
-      showDenied("Akses Jetro Admin dibatasi untuk: " + (adminFlag.roles || []).map(roleLabel).join(", ") + ".");
-      return;
+    if (!capsuleOnly) {
+      const adminFlag = flags.admin_app || { enabled: true, roles: ["owner", "admin"] };
+      if (!Array.isArray(adminFlag.roles) || !adminFlag.roles.includes(profile.role)) {
+        showDenied("Akses Jetro Admin dibatasi untuk: " + (adminFlag.roles || []).map(roleLabel).join(", ") + ".");
+        return;
+      }
     }
     state.flags = flags;
+    initCapsuleAdmin();
     showApp();
+    if (capsuleOnly) {
+      $$("#adminNav button").forEach((button) => {
+        if (button.dataset.tab !== "capsule") button.hidden = true;
+      });
+      $("#pageTitle").textContent = "Time Capsule";
+      switchTab("capsule", false);
+      renderAll();
+      return;
+    }
     await loadAll();
     renderAll();
   }
 
+  function initCapsuleAdmin() {
+    if (!window.JetroCapsuleAdmin || !state.profile) return;
+    window.JetroCapsuleAdmin.init({
+      rpc,
+      authFetch,
+      session: state.sess,
+      profile: state.profile,
+      isOwner: state.profile.role === "owner",
+      isAdmin: ["owner", "admin"].includes(state.profile.role),
+      esc,
+      fmt,
+      n,
+      roleLabel,
+      notice,
+      env: window.__JM_ENV__ || {},
+    });
+  }
+
   async function loadAll() {
+    if (state.capsuleOnly) { state.loading = false; return; }
     state.loading = true;
     try {
       const [stats, dashboard, live, recent, users, flags, hubRes, gameScores, whistle, annRes, annStats] = await Promise.all([
@@ -325,6 +365,11 @@
   }
 
   function renderAll() {
+    if (state.capsuleOnly) {
+      window.JetroCapsuleAdmin?.render?.();
+      switchTab("capsule", false);
+      return;
+    }
     renderOverview();
     renderUsers();
     renderAnnouncements();
@@ -335,16 +380,18 @@
     renderData();
     renderLinks();
     renderApps();
+    window.JetroCapsuleAdmin?.render?.();
     switchTab(state.tab, false);
   }
 
   function switchTab(tab, render = true) {
+    if (state.capsuleOnly) tab = "capsule";
     if (!validTab(tab)) tab = "overview";
     state.tab = tab;
     persistTab(tab);
     $$("#adminNav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
     $$(".tab-panel").forEach((p) => { p.hidden = p.id !== "tab-" + tab; });
-    const titles = { overview: "Ringkasan", users: "Pengguna", announcements: "Pengumuman", points: "Poin Game", changes: "Modul berubah", analytics: "Analitik", whistle: "Jetro Whistle", data: "Data", links: "Tautan", apps: "Apps" };
+    const titles = { overview: "Ringkasan", users: "Pengguna", announcements: "Pengumuman", points: "Poin Game", changes: "Modul berubah", analytics: "Analitik", whistle: "Jetro Whistle", capsule: "Time Capsule", data: "Data", links: "Tautan", apps: "Apps" };
     $("#pageTitle").textContent = titles[tab] || "Jetro Admin";
     if (render) renderAll();
     if (tab === "overview") startOverviewLive(); else stopOverviewLive();

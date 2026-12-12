@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http://127.0.0.1:* http://localhost:*; font-src 'self' data:; connect-src {{CSP_CONNECT}}; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>Jetro Time Capsule — Memory Archive</title>
+<meta name="description" content="Jetro Time Capsule — arsip kenangan digital angkatan JETRO ROADSTER. Tulis surat, simpan foto, dan buka kembali di waktu yang tepat.">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="css/capsule.css">
+</head>
+<body class="tc-locked">
+
+<div class="tc-gate" id="tcGate">
+  <section class="tc-gate-card" id="tcLoginCard">
+    <img src="assets/logo.png" alt="Jetro">
+    <div class="tc-eyebrow">JETRO TIME CAPSULE</div>
+    <h1>Masuk ke arsip kenangan</h1>
+    <p>Gunakan akun Jetro Hub yang sudah disetujui admin. Kenangan yang tersegel tidak dapat dibuka sebelum waktunya.</p>
+    <form id="tcLoginForm">
+      <label for="tcEmail">Email</label>
+      <input id="tcEmail" type="email" autocomplete="username" placeholder="nama@email.com">
+      <label for="tcPass">Password</label>
+      <input id="tcPass" type="password" autocomplete="current-password" placeholder="••••••••">
+      <button type="submit" id="tcSubmit">Masuk</button>
+      <div class="tc-gate-msg" id="tcError" role="alert"></div>
+    </form>
+    <a href="index.html?apps=1">← Pilih aplikasi</a>
+  </section>
+  <section class="tc-gate-card" id="tcPendingCard" hidden>
+    <img src="assets/logo.png" alt="Jetro">
+    <div class="tc-eyebrow">AKSES DIBATASI</div>
+    <h1 id="tcPendingTitle">Menunggu persetujuan</h1>
+    <p id="tcPendingText">Akunmu sudah terdaftar. Admin perlu menyetujui sebelum arsip bisa dibuka.</p>
+    <button type="button" id="tcLogout">Keluar</button>
+    <a href="index.html?apps=1">← Pilih aplikasi</a>
+  </section>
+</div>
+
+<div class="app tc-app">
+    <!-- @component components/sidebar.html
+{
+  "asideClass": "sidebar tc-sidebar",
+  "asideAttrs": " id=\"sidebar\"",
+  "brandClass": "brand",
+  "brandMedia": "<img src=\"assets/logo.png\" alt=\"Jetro\">",
+  "brandName": "Jetro Hub",
+  "brandSubtitle": "Time Capsule",
+  "brandCopyTag": "div",
+  "brandCopyClass": "brand-copy",
+  "brandExtra": "<span class=\"jh-mark\">TC</span>",
+  "navClass": "nav",
+  "navAttrs": " id=\"tcNav\" aria-label=\"Navigasi Time Capsule\"",
+  "footClass": "side-foot"
+}
+-->
+  <template data-slot="preNav">
+<div class="nav-label">Arsip kenangan</div>
+
+  </template>
+  <template data-slot="nav">
+
+      <button class="nav-item active" type="button" data-view="overview" aria-current="page"><span class="ico">◈</span><span>Overview</span></button>
+      <button class="nav-item" type="button" data-view="mine"><span class="ico">▤</span><span>Capsule Saya</span></button>
+      <button class="nav-item" type="button" data-view="batch"><span class="ico">◫</span><span>Batch Capsules</span><span class="soon">2026</span></button>
+      <button class="nav-item" type="button" data-view="contributed"><span class="ico">✎</span><span>Kontribusi Saya</span></button>
+      <button class="nav-item" type="button" data-view="opened"><span class="ico">◉</span><span>Kenangan Terbuka</span></button>
+      <button class="nav-item" type="button" data-view="timeline"><span class="ico">⌁</span><span>Timeline</span></button>
+
+  </template>
+  <template data-slot="extra">
+
+    <div class="side-card tc-side-card">
+      <div class="side-card-title">JETRO ROADSTER 2026</div>
+      <p>Batch 2 · arsip angkatan. Simpan surat dan foto untuk dibuka bersama di masa depan.</p>
+      <div class="phase"><span class="dot done"></span> Roster batch terhubung</div>
+      <div class="phase"><span class="dot current"></span> Mengumpulkan kenangan</div>
+    </div>
+
+  </template>
+  <template data-slot="foot">
+
+      <a class="switch-link" href="jh.html">← Jetro Hub</a>
+      <a class="switch-link" href="index.html?apps=1">⇄ Pilih aplikasi</a>
+      <div>Time Capsule · Supabase RLS</div>
+
+  </template>
+  <!-- @endcomponent -->
+
+  <div class="main">
+    <!-- @component components/topbar.html
+{
+  "class": "topbar tc-topbar",
+  "attrs": ""
+}
+-->
+  <template data-slot="menu">
+<button class="menu-btn" id="menuBtn" type="button" aria-label="Buka menu" aria-controls="sidebar" aria-expanded="false">☰</button>
+
+  </template>
+  <template data-slot="main">
+<div class="topbar-main tc-topbar-main">
+        <div class="tc-crumb"><span>Jetro Hub</span><i>/</i><b id="tcCrumb">Time Capsule</b></div>
+        <div class="tc-top-actions">
+          <!-- @include components/app-switcher.html {"class": "icon-btn app-switch", "attrs": "", "label": "▦"} -->
+          <!-- @include components/env-badge.html {"class": "env", "attrs": " id=\"tcEnvBadge\"", "title": "Mode pengembangan lokal terisolasi"} -->
+          <button class="icon-btn tc-bell" type="button" id="tcBellBtn" aria-label="Notifikasi Time Capsule" aria-controls="tcNotifications" aria-expanded="false"><span aria-hidden="true">◇</span><i id="tcBellCount" hidden>0</i></button>
+          <button class="icon-btn" type="button" id="tcLogoutTop" title="Keluar" aria-label="Keluar">⎋</button>
+          <div class="tc-user">
+            <span class="avatar" id="tcAvatar">TC</span>
+            <span class="tc-user-copy"><b id="tcUserName">Jetro User</b><small id="tcUserRole">Akses terbatas</small></span>
+          </div>
+        </div>
+      </div>
+
+  </template>
+  <template data-slot="after">
+<nav class="section-tabs tc-section-tabs" id="tcSectionTabs" aria-label="Navigasi Time Capsule">
+        <button class="section-tab active" type="button" data-view="overview" aria-current="page">Overview</button>
+        <button class="section-tab" type="button" data-view="mine">Capsule Saya</button>
+        <button class="section-tab" type="button" data-view="batch">Batch</button>
+        <button class="section-tab" type="button" data-view="contributed">Kontribusi</button>
+        <button class="section-tab" type="button" data-view="opened">Terbuka</button>
+        <button class="section-tab" type="button" data-view="timeline">Timeline</button>
+      </nav>
+
+  </template>
+    <!-- @endcomponent -->
+
+    <main class="tc-main" id="tcMain">
+      <div class="tc-view" id="tcView" tabindex="-1">
+        <section class="tc-loading" aria-live="polite"><span class="tc-loader"></span><p>Membuka arsip kenangan…</p></section>
+      </div>
+    </main>
+  </div>
+</div>
+
+<aside class="tc-notifications" id="tcNotifications" aria-label="Notifikasi Time Capsule" hidden>
+  <header>
+    <div><div class="tc-eyebrow">NOTIFIKASI</div><h2>Kabar dari arsip</h2></div>
+    <button type="button" class="tc-icon-btn" id="tcNotificationsClose" aria-label="Tutup notifikasi">×</button>
+  </header>
+  <div class="tc-notification-list" id="tcNotificationList"></div>
+  <button type="button" class="tc-btn ghost sm" id="tcMarkRead">Tandai semua dibaca</button>
+</aside>
+
+<section class="tc-detail" id="tcDetail" role="dialog" aria-modal="true" aria-labelledby="tcDetailTitle" hidden>
+  <div class="tc-detail-shell" id="tcDetailShell"></div>
+</section>
+
+<dialog class="tc-dialog tc-result-dialog" id="tcResultDialog" aria-labelledby="tcResultTitle">
+  <div class="tc-result" id="tcResultBody"></div>
+</dialog>
+
+<dialog class="tc-dialog tc-reveal-dialog" id="tcRevealDialog" aria-labelledby="tcRevealTitle">
+  <div class="tc-reveal" id="tcRevealBody"></div>
+</dialog>
+
+<dialog class="tc-dialog tc-lightbox" id="tcLightbox" aria-labelledby="tcLightboxTitle">
+  <div class="tc-lightbox-head">
+    <div><div class="tc-eyebrow">FOTO KENANGAN</div><h2 id="tcLightboxTitle">Foto</h2></div>
+    <button type="button" class="tc-icon-btn" id="tcLightboxClose" aria-label="Tutup foto">×</button>
+  </div>
+  <div class="tc-lightbox-image"><img id="tcLightboxImg" alt=""></div>
+  <p class="tc-lightbox-caption" id="tcLightboxCaption"></p>
+  <div class="tc-lightbox-actions" id="tcLightboxActions"></div>
+</dialog>
+
+<dialog class="tc-dialog tc-confirm-dialog" id="tcConfirmDialog" aria-labelledby="tcConfirmTitle">
+  <form method="dialog" id="tcConfirmForm">
+    <div class="tc-dialog-head">
+      <div><div class="tc-eyebrow">KONFIRMASI</div><h2 id="tcConfirmTitle">Lanjutkan?</h2></div>
+      <button type="button" class="tc-icon-btn" id="tcConfirmClose" aria-label="Tutup">×</button>
+    </div>
+    <p class="tc-confirm-copy" id="tcConfirmCopy"></p>
+    <div class="tc-confirm-actions">
+      <button type="button" class="tc-btn ghost" id="tcConfirmCancel">Batal</button>
+      <button type="button" class="tc-btn danger" id="tcConfirmOk">Ya, lanjutkan</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="tc-dialog tc-report-dialog" id="tcReportDialog" aria-labelledby="tcReportTitle">
+  <form method="dialog" id="tcReportForm">
+    <div class="tc-dialog-head">
+      <div><div class="tc-eyebrow">LAPORKAN</div><h2 id="tcReportTitle">Laporkan kenangan</h2></div>
+      <button type="button" class="tc-icon-btn" id="tcReportClose" aria-label="Tutup">×</button>
+    </div>
+    <p class="tc-muted" id="tcReportContext"></p>
+    <label class="tc-field"><span>Alasan laporan</span><textarea id="tcReportReason" rows="4" maxlength="1200" placeholder="Jelaskan mengapa kenangan ini perlu ditinjau…"></textarea></label>
+    <div class="tc-dialog-actions">
+      <button type="button" class="tc-btn ghost" id="tcReportCancel">Batal</button>
+      <button type="submit" class="tc-btn primary" id="tcReportSubmit">Kirim laporan</button>
+    </div>
+    <div class="tc-form-error" id="tcReportError" role="alert"></div>
+  </form>
+</dialog>
+
+<dialog class="tc-dialog tc-create-dialog" id="tcCreateDialog" aria-labelledby="tcCreateTitle">
+  <form method="dialog" id="tcCreateForm" novalidate>
+    <div class="tc-create-head">
+      <div>
+        <div class="tc-eyebrow">CAPSULE BARU</div>
+        <h2 id="tcCreateTitle">Mulai sebuah kenangan</h2>
+        <p class="tc-muted">Tujuh langkah kecil, satu arsip untuk masa depan.</p>
+      </div>
+      <button type="button" class="tc-icon-btn" id="tcCreateClose" aria-label="Tutup">×</button>
+    </div>
+    <ol class="tc-steps" id="tcCreateSteps" aria-label="Tahapan pembuatan capsule">
+      <li data-step-dot="1" class="active"><b>1</b><span>Dasar</span></li>
+      <li data-step-dot="2"><b>2</b><span>Audiens</span></li>
+      <li data-step-dot="3"><b>3</b><span>Kontribusi</span></li>
+      <li data-step-dot="4"><b>4</b><span>Pembukaan</span></li>
+      <li data-step-dot="5"><b>5</b><span>Kenangan</span></li>
+      <li data-step-dot="6"><b>6</b><span>Pratinjau</span></li>
+      <li data-step-dot="7"><b>7</b><span>Segel</span></li>
+    </ol>
+    <div class="tc-create-body" id="tcCreateBody">
+      <section class="tc-create-step" data-create-step="1">
+        <div class="tc-form-grid">
+          <label class="tc-field span-2"><span>Judul capsule</span><input id="tcTitle" maxlength="140" placeholder="Contoh: Surat untuk diriku di 2027" required></label>
+          <label class="tc-field span-2"><span>Deskripsi singkat</span><textarea id="tcDescription" rows="3" maxlength="8000" placeholder="Kenangan apa yang ingin kamu simpan?"></textarea></label>
+          <label class="tc-field"><span>Jenis capsule</span><select id="tcType"><option value="personal">Personal — hanya untukku</option><option value="batch">Batch — seluruh angkatan</option><option value="collaborative">Kolaboratif — orang pilihan</option><option value="event">Event — momen bersama</option></select></label>
+          <label class="tc-field"><span>Kategori</span><input id="tcCategory" maxlength="60" value="Kenangan" placeholder="Kenangan, surat, pelatihan…"></label>
+          <div class="tc-field span-2">
+            <span>Gambar sampul</span>
+            <div class="tc-cover-pick">
+              <div class="tc-cover-preview" id="tcCoverPreview"><span>Belum ada sampul</span></div>
+              <div><input id="tcCoverFile" type="file" accept="image/jpeg,image/png,image/webp" class="tc-file-input"><label for="tcCoverFile" class="tc-btn ghost sm">Pilih sampul</label><p class="tc-hint">JPEG, PNG, atau WebP. Akan dioptimalkan otomatis.</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="tc-create-step" data-create-step="2" hidden>
+        <div class="tc-form-grid">
+          <div class="tc-field span-2" id="tcAudiencePersonal"><span>Audiens</span><p class="tc-note">Personal capsule hanya dapat dibuka olehmu. Kamu dapat memilih untuk membagikannya setelah dibuka nanti.</p></div>
+          <div class="tc-field span-2" id="tcAudienceBatch" hidden><span>Batch</span><select id="tcBatch"><option value="2026-b2">JETRO ROADSTER 2026 — Batch 2</option></select><p class="tc-hint">Seluruh roster batch akan tercatat sebagai peserta, termasuk yang belum membuat akun.</p></div>
+          <div class="tc-field span-2" id="tcAudienceEvent" hidden><span>Event yang sudah ada</span><select id="tcEvent"><option value="">Memuat event…</option></select><p class="tc-hint">Event capsule memakai Agenda Jetro Hub. Peserta event yang hadir otomatis menjadi peserta.</p></div>
+          <div class="tc-field span-2" id="tcAudienceInvite" hidden>
+            <span>Undang anggota</span>
+            <label class="tc-search-field"><span aria-hidden="true">⌕</span><input id="tcMemberSearch" type="search" placeholder="Cari nama anggota…" autocomplete="off"></label>
+            <div class="tc-member-picks" id="tcMemberPicks"></div>
+          </div>
+          <label class="tc-field" id="tcVisibilityWrap"><span>Siapa yang dapat membaca setelah dibuka</span><select id="tcVisibility"><option value="private">Hanya aku</option><option value="invited">Peserta yang diundang</option><option value="batch">Anggota batch</option><option value="members">Semua anggota Jetro Hub</option></select></label>
+          <label class="tc-check span-2" id="tcShareWrap"><input id="tcShareAfter" type="checkbox"><span>Izinkan isi personal capsule dibagikan setelah dibuka</span></label>
+        </div>
+      </section>
+
+      <section class="tc-create-step" data-create-step="3" hidden>
+        <div class="tc-form-grid">
+          <label class="tc-check span-2"><input id="tcContributionsEnabled" type="checkbox" checked><span>Terima kontribusi dari peserta</span></label>
+          <label class="tc-field"><span>Batas kontribusi</span><input id="tcDeadline" type="datetime-local"></label>
+          <label class="tc-field"><span>Maksimal foto per kontribusi</span><input id="tcMaxImages" type="number" min="1" max="30" value="12"></label>
+          <label class="tc-check span-2"><input id="tcAllowAnonymous" type="checkbox" checked><span>Izinkan tampilan anonim (identitas asli tetap tercatat aman)</span></label>
+          <p class="tc-note span-2" id="tcContributionNote">Kontribusi akan tersegel dan tidak dapat dibaca siapa pun sampai capsule dibuka.</p>
+        </div>
+      </section>
+
+      <section class="tc-create-step" data-create-step="4" hidden>
+        <div class="tc-form-grid">
+          <label class="tc-field"><span>Kondisi pembukaan</span><select id="tcOpeningType"><option value="scheduled">Tanggal &amp; waktu</option><option value="milestone">Milestone</option><option value="manual">Manual oleh pemilik/admin</option></select></label>
+          <label class="tc-field" id="tcScheduledWrap"><span>Dibuka pada</span><input id="tcOpeningAt" type="datetime-local"></label>
+          <label class="tc-field span-2" id="tcMilestoneWrap" hidden><span>Nama milestone</span><input id="tcMilestone" maxlength="160" placeholder="Contoh: Malam penutupan pelatihan"></label>
+          <p class="tc-note span-2" id="tcOpeningNote">Pembukaan terjadwal memakai waktu server, bukan jam perangkat. Countdown hanya tampilan.</p>
+        </div>
+      </section>
+
+      <section class="tc-create-step" data-create-step="5" hidden>
+        <div class="tc-form-grid">
+          <label class="tc-field span-2"><span>Kenangan pertamamu</span><textarea id="tcMemoryContent" rows="7" maxlength="12000" placeholder="Tulis surat, kesan pertama, atau pesan untuk masa depan…"></textarea><small class="tc-counter" id="tcMemoryCounter">0 / 12.000</small></label>
+          <div class="tc-field span-2">
+            <span>Foto kenangan</span>
+            <input id="tcMemoryFiles" type="file" accept="image/jpeg,image/png,image/webp" multiple class="tc-file-input">
+            <label for="tcMemoryFiles" class="tc-btn ghost sm">Tambah foto</label>
+            <p class="tc-hint">Bisa beberapa foto. Setiap foto divalidasi dari isi file, dioptimalkan, lalu disimpan privat.</p>
+            <div class="tc-upload-list" id="tcUploadList"></div>
+          </div>
+          <label class="tc-check span-2"><input id="tcAnonContribution" type="checkbox"><span>Tampilkan kontribusiku sebagai Anonim setelah dibuka</span></label>
+        </div>
+      </section>
+
+      <section class="tc-create-step" data-create-step="6" hidden>
+        <div class="tc-preview" id="tcCreatePreview"></div>
+      </section>
+
+      <section class="tc-create-step" data-create-step="7" hidden>
+        <div class="tc-seal-panel">
+          <div class="tc-seal-art" aria-hidden="true"><span class="tc-seal-ring"></span><span class="tc-seal-lock">✦</span></div>
+          <h3>Siap disegel?</h3>
+          <p id="tcSealCopy">Setelah disegel, kenangan tidak dapat dibaca sampai kondisi pembukaan terpenuhi.</p>
+          <label class="tc-check"><input id="tcSealConfirm" type="checkbox"><span>Aku memahami bahwa isi capsule akan terkunci sampai waktu pembukaan.</span></label>
+        </div>
+      </section>
+    </div>
+    <div class="tc-create-foot">
+      <button type="button" class="tc-btn ghost" id="tcCreateBack">Kembali</button>
+      <div class="tc-create-status" id="tcCreateStatus" role="status"></div>
+      <button type="button" class="tc-btn primary" id="tcCreateNext">Lanjut</button>
+    </div>
+    <div class="tc-form-error" id="tcCreateError" role="alert"></div>
+  </form>
+</dialog>
+
+<div class="bingo-confetti" id="tcConfetti" aria-hidden="true"></div>
+
+<script src="env-config.js"></script>
+<script src="assets/angkatan-data.js" defer></script>
+<script src="assets/time-capsule.js" defer></script>
+<script src="js/capsule.js" defer></script>
+</body>
+</html>
