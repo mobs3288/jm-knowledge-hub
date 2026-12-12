@@ -132,13 +132,14 @@ git push origin main
 
 ## 📖 What is this project?
 
-Jetro Knowledge Hub is a collection of six static apps served from one
+Jetro Knowledge Hub is a collection of eight static apps served from one
 deployment:
 
 | Page | Purpose | Access |
 | --- | --- | --- |
 | `index.html` | Knowledge Hub: sessions, topics, mind map, quizzes, certificates | Login + approved profile |
 | `jh.html` | Jetro Hub: Angkatan archive, 3D org map, Leaders, Agenda, Games | Login + approved profile + app flag |
+| `capsule.html` | Jetro Time Capsule: personal, batch, collaborative, event memory capsules | Login + approved profile + app flag |
 | `runner.html` | Jetro Runner: GPS tracking, routes, community, events, challenges | Login + approved profile + app flag |
 | `runner-share.html` | Public tokenized activity + replay (no login) | Anyone with the link |
 | `whistle.html` | Public Whistle message wall | Public, link-only, no login |
@@ -183,6 +184,7 @@ This automatically:
 | --- | --- |
 | Knowledge Hub | `http://127.0.0.1:4173/index.html` |
 | Jetro Hub | `http://127.0.0.1:4173/jh.html` |
+| Jetro Time Capsule | `http://127.0.0.1:4173/capsule.html` |
 | Jetro Runner | `http://127.0.0.1:4173/runner.html` |
 | Public shared run | `http://127.0.0.1:4173/runner-share.html?t=<token>` |
 | Admin | `http://127.0.0.1:4173/admin.html` |
@@ -225,17 +227,19 @@ in `.local-storage/` (gitignored).
 ```text
 KnowledgeHub/
 ├─ src/
-│  ├─ pages/                 HTML apps: index, jh, runner, runner-share, admin, whistle, whistle-app
+│  ├─ pages/                 HTML apps: index, jh, capsule, runner, runner-share, admin, whistle, whistle-app
 │  ├─ components/            reusable sidebar, topbar, env badge, app switcher
-│  ├─ css/                   app.css, admin.css, jh.css, runner.css
-│  └─ js/                    app.js, admin.js, jh.js, runner.js
+│  ├─ css/                   app.css, admin.css, capsule.css, jh.css, runner.css
+│  └─ js/                    app.js, admin.js, capsule.js, jh.js, runner.js
 ├─ assets/                   feature modules, images, fonts, vendor files
 │  ├─ leaders/               leadership portraits
 │  ├─ leaders-story.js/.css  Meet Our Leaders section
 │  ├─ runner/                tracking providers, session, store, map, realtime, views
 │  ├─ whistle-core.js        shared Whistle auth/env/storage helpers
 │  ├─ whistle-public.js/.css public wall
-│  └─ whistle-app.js/.css    private inbox
+│  ├─ whistle-app.js/.css    private inbox
+│  ├─ time-capsule.js        member memory archive experience
+│  └─ time-capsule-admin.js  admin control panel
 ├─ docs/runner/              architecture, DB, native bridge, API, testing
 ├─ build.py                  CLI: local/production build
 ├─ scripts/
@@ -243,6 +247,7 @@ KnowledgeHub/
 │  ├─ local_server.mjs       local Supabase simulation; serves dist/
 │  ├─ local_fixtures.mjs     seeded local accounts/data
 │  ├─ local_runner.mjs       local Runner RPC simulation
+│  ├─ local_capsules.mjs     local Time Capsule RPC + storage simulation
 │  ├─ runner_fixtures.mjs    local-only Runner demo data
 │  ├─ apply_migrations.py    applies pending SQL migrations
 │  └─ create_admin.mjs       local owner-account helper
@@ -250,7 +255,7 @@ KnowledgeHub/
 │  ├─ unit/                  build-engine + layout + Runner tracking tests
 │  ├─ runner-check.mjs       Runner RPC/feature flow check
 │  └─ *-check.*              feature/security regression checks
-├─ migration/                SQL migrations 1..37
+├─ migration/                SQL migrations 1..40
 ├─ dist/                     generated deployment (gitignored)
 ├─ robots.txt
 └─ .github/workflows/        pages.yml, migrate.yml
@@ -385,6 +390,39 @@ from the picker or **Kelola angkatan**.
 `activityScope()`, and never reassigned automatically. Future games must persist
 the same `angkatanId` and enforce it in RLS/RPCs, not only in the browser.
 
+### Jetro Time Capsule (`capsule.html`)
+
+A private digital memory archive integrated into the same Jetro Hub shell,
+session, profiles, cohort roster, agenda events, admin console and Supabase
+project.
+
+- **Four capsule types:** personal, batch-wide, collaborative (invited
+  members), and event capsules linked to `agenda_events`.
+- **Written memories + images only.** No video or audio code or storage
+  policies exist. Images are validated from their actual bytes, optimized in
+  the browser, uploaded to the private `jetro-capsule` bucket, and served via
+  short-lived signed URLs.
+- **Server-enforced lifecycle:** draft → accepting → sealed → ready → opened →
+  archived. Scheduled openings compare trusted `now()` on the server; a
+  pg_cron job (when available) plus lazy lifecycle processing open due
+  capsules. Client countdowns are decorative only.
+- **Batch roster tracking:** every eligible roster member is counted, including
+  members without an account yet. Admins see submitted, draft, withdrawn, and
+  not-started status, reminders with cooldown, CSV export, and account-to-roster
+  linking.
+- **Admin control system** in the existing `admin.html`: overview KPIs, capsule
+  search/filter/detail, metadata editing, schedule changes, milestone
+  confirmation, manual opening with reason, contribution moderation, audit log,
+  global settings, capability grants, batch scopes, and separate, expiring
+  exceptional-access requests for personal content.
+- **Privacy:** private storage, no public image URLs, administrator content
+  access is never automatic, personal capsules need a separate approved
+  exceptional-access request, and audit rows are append-only.
+
+Production migrations: `migration/38_time_capsule.sql` and
+`migration/39_time_capsule_admin.sql`. Full integration notes:
+[`docs/time-capsule/README.md`](docs/time-capsule/README.md).
+
 ### Jetro Runner (`runner.html`)
 
 A provider-based running tracker for browsers and the future Capacitor app.
@@ -466,6 +504,7 @@ A separate owner/admin app using the same `jmhub.auth` session.
 | **Modul berubah** | Recent content edits with editor name |
 | **Analitik** | Account, role, page, device, masked IP history |
 | **Jetro Whistle** | Campaigns, moderation, recipient photo |
+| **Time Capsule** | Capsules, openings, moderation, contribution tracking, settings, audit, scoped access |
 | **Data** | JSON backup export |
 | **Tautan** | Every app entry point, copy buttons, QR for the public Whistle link |
 | **Apps** | App flags: Jetro Hub, Jetro Runner, Whistle roles and WIP labels |
@@ -522,7 +561,10 @@ change their own role/status through the UI.
 certificates (except public QR verification), analytics, user lists, role
 changes, Whistle contacts, hidden/unpublished messages, the private agenda
 (including birthdays and unavailable dates), private Runner activities and GPS
-points, and Runner profile statistics marked private.
+points, Runner profile statistics marked private, and all sealed or private
+Time Capsule contents/images (including personal capsules). Time Capsule
+administrators can see management metadata but not personal content unless a
+separate exceptional-access request is approved and still valid.
 
 **Not protected:** the existence of the site, application JavaScript, the logo,
 login/registration UI, and Whistle campaigns/messages explicitly published to
@@ -560,6 +602,8 @@ node tests/agenda-calendar-check.mjs
 node tests/bingo-check.mjs
 node tests/whistle-check.mjs
 node tests/local-server-check.mjs
+node tests/time-capsule-check.mjs
+node tests/time-capsule-security-check.mjs
 node tests/runner-check.mjs
 node tests/export-check.js
 node tests/xss-check.js
@@ -614,7 +658,7 @@ checklist.
 ## 🛠️ Production Setup
 
 1. **Create a Supabase project.**
-2. **Run the migrations in order** from `migration/` (1..37).
+2. **Run the migrations in order** from `migration/` (1..40).
    `.github/workflows/migrate.yml` can apply new/changed files on `main` when
    `SUPABASE_DB_URL` is configured.
 3. **Set GitHub repository variables:**

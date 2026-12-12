@@ -570,6 +570,7 @@ export function createInitialDb() {
     jetro_hub: { enabled: true, wip: true, roles: ["owner", "admin"] },
     jetro_runner: { enabled: true, wip: false, roles: ["owner", "admin", "maintainer", "viewer"] },
     admin_app: { enabled: true, wip: false, roles: ["owner", "admin"] },
+    time_capsule: { enabled: true, wip: false, roles: ["owner", "admin", "maintainer", "viewer"] },
   };
 
   const visits = [

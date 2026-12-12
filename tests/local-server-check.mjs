@@ -55,8 +55,8 @@ const { port } = server.address();
 const base = `http://127.0.0.1:${port}`;
 
 try {
-  await test("serves static index.html, jh.html, runner.html, admin.html, Whistle pages, env-config.js", async () => {
-    for (const p of ["/index.html", "/jh.html", "/runner.html", "/runner-share.html", "/admin.html", "/whistle.html", "/whistle-app.html", "/env-config.js"]) {
+  await test("serves static index.html, jh.html, capsule.html, runner.html, admin.html, Whistle pages, env-config.js", async () => {
+    for (const p of ["/index.html", "/jh.html", "/capsule.html", "/runner.html", "/runner-share.html", "/admin.html", "/whistle.html", "/whistle-app.html", "/env-config.js"]) {
       const r = await fetch(base + p);
       assert.equal(r.status, 200, `${p} should return 200`);
     }

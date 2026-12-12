@@ -56,11 +56,22 @@ jobs:
         run: node tests/local-server-check.mjs
       - name: Check announcements wiring
         run: node tests/announcements-check.mjs
+      - name: Check Time Capsule flows
+        run: node tests/time-capsule-check.mjs
+      - name: Check Time Capsule security contract
+        run: node tests/time-capsule-security-check.mjs
       - name: Verify build output
         run: |
           test -f dist/index.html
           test -f dist/env-config.js
           test -f dist/jh.html
+          test -f dist/capsule.html
+          test -f dist/css/capsule.css
+          test -f dist/js/capsule.js
+          test -f dist/assets/time-capsule.js
+          test -f dist/assets/time-capsule-admin.js
+          grep -q "Jetro Time Capsule" dist/capsule.html
+          grep -q "assets/time-capsule-admin.js" dist/admin.html
           test -f dist/runner.html
           test -f dist/runner-share.html
           test -f dist/admin.html
