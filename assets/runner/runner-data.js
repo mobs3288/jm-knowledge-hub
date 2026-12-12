@@ -403,6 +403,7 @@
     configured: !envError(),
     envError,
     auth: { read: readAuth, save: saveAuth, clear: clearAuth, refresh: refreshAuth, user: getUser, login },
+    requestFull: memberFetch,
     account: { profile: myProfile },
     flags: appFlags,
     rpc,

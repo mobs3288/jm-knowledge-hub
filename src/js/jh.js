@@ -330,5 +330,166 @@
   document.addEventListener("jh:unlocked",openHallFromHash);
   window.addEventListener("hashchange",openHallFromHash);
 
+  /* ---------- announcements ---------- */
+  const annCore=window.JetroAnnouncements||null;
+  const escAnn=v=>String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fmtAnn=iso=>{try{return new Date(iso).toLocaleString("id-ID",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}catch(e){return ""}};
+  let annClient=null,annUid="",annFilter="inbox",annTimer=0,annBusy=false,annError="";
+  function annSnapshot(){
+    if(!annCore)return {all:[],inbox:[],history:[],unread:0,counts:{inbox:0,history:0,unread:0,pinned:0}};
+    const sdk=annSdk();
+    return sdk?sdk.snapshot():annCore.snapshot([],[],Date.now());
+  }
+  function annSdk(){
+    if(!annCore)return null;
+    const sess=readAuth();
+    if(!sess||!sess.access_token||!sess.uid)return null;
+    if(!annClient||annUid!==sess.uid){
+      annUid=sess.uid;
+      annClient=annCore.createClient({userId:sess.uid,api:(path,opts={})=>memberApi(path,opts)});
+    }
+    return annClient;
+  }
+  function annIsAdmin(){const sess=readAuth();return !!(sess&&["owner","admin"].includes(sess.role))}
+  function annLevelChip(level){
+    const l=annCore?annCore.levelOf({level}):"info";
+    const labels={info:"Informasi",important:"Penting",urgent:"Mendesak"};
+    return `<span class="jh-ann-chip ${l==="urgent"?"danger":l==="important"?"warn":"info"}">${labels[l]}</span>`;
+  }
+  function annCard(a,history){
+    const unread=!a.read;
+    const level=a.level==="urgent"?"is-urgent":a.level==="important"?"is-important":"";
+    return `<article class="jh-ann-card ${level} ${unread?"is-unread":""}">
+      <div class="jh-ann-card-top">
+        <div class="jh-ann-badges">
+          ${annLevelChip(a.level)}
+          ${a.pinned?'<span class="jh-ann-chip ok">Disematkan</span>':""}
+          ${unread?'<span class="jh-ann-unread" title="Belum dibaca" aria-label="Belum dibaca"></span>':""}
+          ${history&&a.expired?'<span class="jh-ann-chip">Kedaluwarsa</span>':""}
+          ${history&&a.dismissed?'<span class="jh-ann-chip">Dihapus dari kotak masuk</span>':""}
+        </div>
+        <span class="jh-ann-meta">${a.author_name?escAnn(a.author_name)+" · ":""}${escAnn(fmtAnn(a.created_at))}</span>
+      </div>
+      <h3 class="jh-ann-title">${escAnn(a.title)}</h3>
+      <p class="jh-ann-body">${escAnn(a.body)}</p>
+      <div class="jh-ann-card-foot">
+        <span class="jh-ann-meta">${a.expires_at?`Berlaku hingga ${escAnn(fmtAnn(a.expires_at))}`:""}</span>
+        <div class="jh-ann-card-actions">
+          <button type="button" data-ann-act="${a.read?"unread":"read"}" data-id="${escAnn(a.id)}">${a.read?"Tandai belum dibaca":"Tandai dibaca"}</button>
+          ${a.dismissed?`<button type="button" data-ann-act="restore" data-id="${escAnn(a.id)}">Pulihkan</button>`:(history&&a.expired?"":`<button type="button" class="danger" data-ann-act="dismiss" data-id="${escAnn(a.id)}">Hapus</button>`)}
+        </div>
+      </div>
+    </article>`;
+  }
+  function annRender(){
+    const snap=annSnapshot();
+    const dot=$("#jhAnnDot");
+    if(dot){dot.textContent=snap.unread>99?"99+":String(snap.unread);dot.hidden=snap.unread===0}
+    const manage=$("#jhAnnManage");if(manage)manage.hidden=!annIsAdmin();
+    const board=$("#jhAnnBoard");
+    if(board){
+      if(!snap.inbox.length){board.hidden=true;board.innerHTML=""}
+      else{
+        const shown=snap.inbox.slice(0,2);
+        board.hidden=false;
+        board.innerHTML=`<div class="jh-ann-head">
+          <div><div class="eyebrow">Informasi resmi</div><h2>Pengumuman ${snap.unread?`<span class="jh-ann-chip warn">${snap.unread} baru</span>`:`<span class="jh-ann-chip ok">${snap.inbox.length}</span>`}</h2><p>Kabar terbaru dari owner dan admin.</p></div>
+          <div class="jh-ann-head-actions">
+            <button type="button" class="jh-ann-link primary" data-ann-open>Lihat semua (${snap.inbox.length})</button>
+            ${annIsAdmin()?'<a class="jh-ann-link" href="admin.html#announcements">Kelola pengumuman</a>':""}
+          </div>
+        </div>
+        <div class="jh-ann-list">${shown.map(a=>annCard(a,false)).join("")}</div>`;
+      }
+    }
+    const list=$("#jhAnnDialogList");
+    if(list){
+      const items=annFilter==="history"?snap.history:snap.inbox;
+      if(annError&&!snap.all.length){
+        list.innerHTML=`<div class="jh-ann-empty"><b>Pengumuman belum bisa dimuat</b>${escAnn(annError)}</div>`;
+      }else if(!items.length){
+        list.innerHTML=annFilter==="history"
+          ?'<div class="jh-ann-empty"><b>Belum ada riwayat</b>Pengumuman yang pernah diterbitkan akan muncul di sini.</div>'
+          :'<div class="jh-ann-empty"><b>Kotak masuk bersih</b>Semua pengumuman sudah dibaca atau dihapus. Riwayat tetap tersimpan di tab Riwayat.</div>';
+      }else{
+        list.innerHTML=items.map(a=>annCard(a,annFilter==="history")).join("");
+      }
+    }
+    const inboxCount=$("#jhAnnInboxCount"),historyCount=$("#jhAnnHistoryCount");
+    if(inboxCount)inboxCount.textContent=String(snap.counts.inbox);
+    if(historyCount)historyCount.textContent=String(snap.counts.history);
+    const inboxTab=$("#jhAnnTabInbox"),historyTab=$("#jhAnnTabHistory");
+    if(inboxTab){const on=annFilter!=="history";inboxTab.classList.toggle("active",on);inboxTab.setAttribute("aria-selected",String(on))}
+    if(historyTab){const on=annFilter==="history";historyTab.classList.toggle("active",on);historyTab.setAttribute("aria-selected",String(on))}
+    const readAll=$("#jhAnnReadAll"),dismissAll=$("#jhAnnDismissAll");
+    if(readAll)readAll.disabled=snap.unread===0;
+    if(dismissAll)dismissAll.disabled=snap.inbox.length===0;
+  }
+  async function annLoad(silent){
+    if(annBusy||!document.body.classList.contains("jh-ready"))return;
+    const sdk=annSdk();if(!sdk)return;
+    annBusy=true;
+    try{
+      await sdk.load();
+      annError="";
+      annRender();
+      if(!silent)toast("Pengumuman diperbarui");
+    }catch(e){
+      annError=e.message||"Gagal memuat pengumuman.";
+      if(!silent)toast(annError);
+    }finally{annBusy=false}
+  }
+  function annRun(work){
+    const sdk=annSdk();if(!sdk)return;
+    work(sdk).then(()=>{annRender()}).catch(e=>toast("Gagal: "+e.message));
+  }
+  function openAnnDialog(){
+    const d=$("#jhAnnDialog");if(!d)return;
+    annRender();
+    if(typeof d.showModal==="function"){if(!d.open)d.showModal()}
+    else d.setAttribute("open","");
+    $("#jhAnnBell")?.setAttribute("aria-expanded","true");
+    if(!annClient)annLoad(true);
+  }
+  function closeAnnDialog(){
+    const d=$("#jhAnnDialog");if(!d)return;
+    if(typeof d.close==="function")d.close();
+    else d.removeAttribute("open");
+    $("#jhAnnBell")?.setAttribute("aria-expanded","false");
+  }
+  $("#jhAnnBell")?.addEventListener("click",openAnnDialog);
+  $("#jhAnnClose")?.addEventListener("click",closeAnnDialog);
+  $("#jhAnnDialog")?.addEventListener("click",e=>{if(e.target.id==="jhAnnDialog")closeAnnDialog()});
+  $("#jhAnnDialog")?.addEventListener("close",()=>{$("#jhAnnBell")?.setAttribute("aria-expanded","false")});
+  $("#jhAnnDialog")?.addEventListener("cancel",()=>{$("#jhAnnBell")?.setAttribute("aria-expanded","false")});
+  document.addEventListener("click",e=>{
+    const filter=e.target.closest("[data-ann-filter]");
+    if(filter){annFilter=filter.dataset.annFilter==="history"?"history":"inbox";annRender();return}
+    const open=e.target.closest("[data-ann-open]");
+    if(open){openAnnDialog();return}
+    const action=e.target.closest("[data-ann-act]");
+    if(!action)return;
+    const act=action.dataset.annAct,id=action.dataset.id;
+    if(act==="read"){annRun(sdk=>sdk.markRead(id,true).then(()=>toast("Ditandai sudah dibaca")));return}
+    if(act==="unread"){annRun(sdk=>sdk.markRead(id,false).then(()=>toast("Ditandai belum dibaca")));return}
+    if(act==="dismiss"){annRun(sdk=>sdk.dismiss(id).then(()=>toast("Pengumuman dihapus dari kotak masuk")));return}
+    if(act==="restore"){annRun(sdk=>sdk.restore(id).then(()=>toast("Pengumuman dikembalikan ke kotak masuk")));return}
+  });
+  $("#jhAnnReadAll")?.addEventListener("click",()=>annRun(sdk=>sdk.markAllRead().then(n=>toast(n?`${n} pengumuman ditandai dibaca`:"Tidak ada pengumuman baru"))));
+  $("#jhAnnDismissAll")?.addEventListener("click",()=>{
+    if(!confirm("Hapus semua pengumuman dari kotak masuk? Riwayat tetap tersimpan."))return;
+    annRun(sdk=>sdk.dismissAll().then(n=>toast(n?`${n} pengumuman dihapus dari kotak masuk`:"Kotak masuk sudah kosong")));
+  });
+  document.addEventListener("jh:unlocked",()=>{
+    annClient=null;annUid="";annError="";annFilter="inbox";
+    annRender();
+    annLoad(true);
+    clearInterval(annTimer);
+    annTimer=setInterval(()=>{if(document.visibilityState==="visible")annLoad(true)},20000);
+  });
+  document.addEventListener("visibilitychange",()=>{
+    if(!document.hidden&&document.body.classList.contains("jh-ready"))annLoad(true);
+  });
+
   bootAuth();
 })();

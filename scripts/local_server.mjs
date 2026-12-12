@@ -14,7 +14,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { createInitialDb } from "./local_fixtures.mjs";
+import { createInitialDb, createAnnouncementFixtures } from "./local_fixtures.mjs";
 import { createRunnerFixtures } from "./runner_fixtures.mjs";
 import { handleRunnerRpc } from "./local_runner.mjs";
 
@@ -185,6 +185,18 @@ export function createLocalServer(options = {}) {
     store.save();
   }
   if (!Array.isArray(db0.whistle_messages)) db0.whistle_messages = [];
+  if (!db0.announcement_seed_meta) {
+    const announcementSeed = createAnnouncementFixtures(db0.users);
+    if (!Array.isArray(db0.announcements) || db0.announcements.length === 0) {
+      db0.announcements = announcementSeed.announcements;
+    }
+    if (!Array.isArray(db0.announcement_reads) || db0.announcement_reads.length === 0) {
+      db0.announcement_reads = announcementSeed.announcement_reads;
+    }
+    db0.announcement_seed_meta = announcementSeed.announcement_seed_meta;
+  }
+  if (!Array.isArray(db0.announcements)) db0.announcements = [];
+  if (!Array.isArray(db0.announcement_reads)) db0.announcement_reads = [];
   if (!Array.isArray(db0.agenda_events)) db0.agenda_events = [];
   if (!Array.isArray(db0.agenda_attendance)) db0.agenda_attendance = [];
   if (!Array.isArray(db0.member_availability)) db0.member_availability = [];
@@ -1323,6 +1335,23 @@ export function createLocalServer(options = {}) {
       return sendJson(res, 200, { ok: true });
     }
 
+    if (rpcName === "admin_announcement_stats") {
+      if (!isAdmin(user)) {
+        return sendError(res, 403, "Hanya owner atau admin yang dapat melihat statistik pengumuman.");
+      }
+      if (!Array.isArray(db.announcements)) db.announcements = [];
+      if (!Array.isArray(db.announcement_reads)) db.announcement_reads = [];
+      const stats = db.announcements.map((announcement) => {
+        const rows = db.announcement_reads.filter((read) => read.announcement_id === announcement.id);
+        return {
+          announcement_id: announcement.id,
+          read_count: rows.filter((read) => read.read_at).length,
+          dismissed_count: rows.filter((read) => read.dismissed_at).length,
+        };
+      });
+      return sendJson(res, 200, stats);
+    }
+
     return sendError(res, 404, "Unknown local RPC: " + rpcName);
   }
 
@@ -1353,6 +1382,232 @@ export function createLocalServer(options = {}) {
         store.save();
         return sendJson(res, 200, [sanitizeProfile(target)]);
       }
+    }
+
+    if (subPath === "/announcements") {
+      if (!isApprovedMember(user)) {
+        return sendError(res, 403, "Akses pengumuman ditolak (RLS simulation): akun belum disetujui.");
+      }
+      if (!Array.isArray(db.announcements)) db.announcements = [];
+      if (!Array.isArray(db.announcement_reads)) db.announcement_reads = [];
+      const idFilter = urlObj.searchParams.get("id") || "";
+      const id = idFilter.startsWith("eq.") ? idFilter.slice(3) : "";
+      const activeFilter = urlObj.searchParams.get("active") || "";
+
+      if (req.method === "GET") {
+        const rows = [...db.announcements]
+          .filter((row) => !id || row.id === id)
+          .filter((row) => {
+            if (!isAdmin(user)) return row.active !== false;
+            if (activeFilter === "eq.true") return row.active !== false;
+            if (activeFilter === "eq.false") return row.active === false;
+            return true;
+          })
+          .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned)
+            || String(b.created_at || "").localeCompare(String(a.created_at || "")));
+        return sendJson(res, 200, rows);
+      }
+
+      if (!isAdmin(user)) {
+        return sendError(res, 403, "Hanya owner atau admin yang dapat mengelola pengumuman (RLS simulation).");
+      }
+
+      const validLevels = new Set(["info", "important", "urgent"]);
+      function announcementExpiry(value) {
+        if (value === null || value === undefined || value === "") return { value: null };
+        const parsed = Date.parse(String(value));
+        if (!Number.isFinite(parsed)) return { error: "Format tanggal kedaluwarsa tidak valid." };
+        return { value: new Date(parsed).toISOString() };
+      }
+
+      if (req.method === "POST") {
+        const body = await readJsonBody(req);
+        const rows = Array.isArray(body) ? body : [body];
+        const created = [];
+        for (const row of rows) {
+          const title = String(row.title || "").trim();
+          const content = String(row.body || "").trim();
+          const level = String(row.level || "info").trim();
+          if (!title || title.length > 200) {
+            return sendError(res, 400, "Judul pengumuman wajib diisi (1–200 karakter).");
+          }
+          if (!content || content.length > 4000) {
+            return sendError(res, 400, "Isi pengumuman wajib diisi (1–4000 karakter).");
+          }
+          if (!validLevels.has(level)) return sendError(res, 400, "Level pengumuman tidak valid.");
+          const expiry = announcementExpiry(row.expires_at);
+          if (expiry.error) return sendError(res, 400, expiry.error);
+          const author = String(row.author_name || "").trim()
+            || user.display_name || user.nickname || user.email || "Admin";
+          const timestamp = new Date().toISOString();
+          const rec = {
+            id: crypto.randomUUID(),
+            title,
+            body: content,
+            level,
+            pinned: !!row.pinned,
+            active: row.active !== false,
+            expires_at: expiry.value,
+            author_name: author,
+            created_by: user.id,
+            updated_by: user.id,
+            created_at: timestamp,
+            updated_at: timestamp,
+          };
+          db.announcements.unshift(rec);
+          created.push(rec);
+        }
+        store.save();
+        return sendJson(res, 201, created);
+      }
+
+      if (req.method === "PATCH") {
+        if (!id) return sendError(res, 400, "Filter id wajib untuk PATCH pengumuman.");
+        const row = db.announcements.find((x) => x.id === id);
+        if (!row) return sendError(res, 404, "Pengumuman tidak ditemukan.");
+        const body = await readJsonBody(req);
+        if (body.title !== undefined) {
+          const title = String(body.title || "").trim();
+          if (!title || title.length > 200) {
+            return sendError(res, 400, "Judul pengumuman wajib diisi (1–200 karakter).");
+          }
+          row.title = title;
+        }
+        if (body.body !== undefined) {
+          const content = String(body.body || "").trim();
+          if (!content || content.length > 4000) {
+            return sendError(res, 400, "Isi pengumuman wajib diisi (1–4000 karakter).");
+          }
+          row.body = content;
+        }
+        if (body.level !== undefined) {
+          const level = String(body.level || "").trim();
+          if (!validLevels.has(level)) return sendError(res, 400, "Level pengumuman tidak valid.");
+          row.level = level;
+        }
+        if (body.pinned !== undefined) row.pinned = !!body.pinned;
+        if (body.active !== undefined) row.active = !!body.active;
+        if (body.expires_at !== undefined) {
+          const expiry = announcementExpiry(body.expires_at);
+          if (expiry.error) return sendError(res, 400, expiry.error);
+          row.expires_at = expiry.value;
+        }
+        if (body.author_name !== undefined) {
+          row.author_name = String(body.author_name || "").trim() || row.author_name;
+        }
+        row.updated_by = user.id;
+        row.updated_at = new Date().toISOString();
+        store.save();
+        return sendJson(res, 200, [row]);
+      }
+
+      if (req.method === "DELETE") {
+        if (!id) return sendError(res, 400, "Filter id wajib untuk DELETE pengumuman.");
+        const before = db.announcements.length;
+        db.announcements = db.announcements.filter((x) => x.id !== id);
+        if (db.announcements.length === before) return sendError(res, 404, "Pengumuman tidak ditemukan.");
+        db.announcement_reads = db.announcement_reads.filter((x) => x.announcement_id !== id);
+        store.save();
+        return sendJson(res, 200, []);
+      }
+
+      return sendError(res, 405, "Method not allowed");
+    }
+
+    if (subPath === "/announcement_reads") {
+      if (!isApprovedMember(user)) {
+        return sendError(res, 403, "Akses status pengumuman ditolak (RLS simulation): akun belum disetujui.");
+      }
+      if (!Array.isArray(db.announcements)) db.announcements = [];
+      if (!Array.isArray(db.announcement_reads)) db.announcement_reads = [];
+      const userFilter = urlObj.searchParams.get("user_id") || "";
+      const announcementFilter = urlObj.searchParams.get("announcement_id") || "";
+      const filteredId = announcementFilter.startsWith("eq.") ? announcementFilter.slice(3) : "";
+      const requestedUser = userFilter.startsWith("eq.") ? userFilter.slice(3) : "";
+      if (requestedUser && requestedUser !== user.id) {
+        return sendError(res, 403, "Tidak dapat membaca status pengumuman pengguna lain.");
+      }
+      const ownRows = () => db.announcement_reads.filter((row) =>
+        row.user_id === user.id && (!filteredId || row.announcement_id === filteredId));
+
+      function readTimestamp(value, label) {
+        if (value === null || value === undefined || value === "") return { value: null };
+        const parsed = Date.parse(String(value));
+        if (!Number.isFinite(parsed)) return { error: `Format ${label} tidak valid.` };
+        return { value: new Date(parsed).toISOString() };
+      }
+
+      if (req.method === "GET") {
+        return sendJson(res, 200, ownRows());
+      }
+
+      if (req.method === "POST") {
+        const body = await readJsonBody(req);
+        const rows = Array.isArray(body) ? body : [body];
+        const saved = [];
+        for (const row of rows) {
+          const announcementId = String(row.announcement_id || "");
+          if (!announcementId) return sendError(res, 400, "announcement_id wajib diisi.");
+          const target = db.announcements.find((x) => x.id === announcementId);
+          if (!target) return sendError(res, 404, "Pengumuman tidak ditemukan.");
+          if (!isAdmin(user) && target.active === false) {
+            return sendError(res, 403, "Pengumuman ini belum diterbitkan.");
+          }
+          if (row.user_id && String(row.user_id) !== user.id) {
+            return sendError(res, 403, "Tidak dapat menyimpan status pengumuman pengguna lain.");
+          }
+          const readAt = readTimestamp(row.read_at, "waktu baca");
+          if (readAt.error) return sendError(res, 400, readAt.error);
+          const dismissedAt = readTimestamp(row.dismissed_at, "waktu hapus");
+          if (dismissedAt.error) return sendError(res, 400, dismissedAt.error);
+          const timestamp = new Date().toISOString();
+          let rec = db.announcement_reads.find((x) =>
+            x.user_id === user.id && x.announcement_id === announcementId);
+          if (!rec) {
+            rec = {
+              user_id: user.id,
+              announcement_id: announcementId,
+              read_at: null,
+              dismissed_at: null,
+              updated_at: timestamp,
+            };
+            db.announcement_reads.push(rec);
+          }
+          if (row.read_at !== undefined) rec.read_at = readAt.value;
+          if (row.dismissed_at !== undefined) rec.dismissed_at = dismissedAt.value;
+          rec.updated_at = timestamp;
+          saved.push(rec);
+        }
+        store.save();
+        return sendJson(res, 201, saved);
+      }
+
+      if (req.method === "PATCH") {
+        if (!filteredId) return sendError(res, 400, "Filter announcement_id wajib untuk PATCH status pengumuman.");
+        const rows = ownRows();
+        if (!rows.length) return sendError(res, 404, "Status pengumuman tidak ditemukan.");
+        const body = await readJsonBody(req);
+        const readAt = readTimestamp(body.read_at, "waktu baca");
+        if (readAt.error) return sendError(res, 400, readAt.error);
+        const dismissedAt = readTimestamp(body.dismissed_at, "waktu hapus");
+        if (dismissedAt.error) return sendError(res, 400, dismissedAt.error);
+        for (const rec of rows) {
+          if (body.read_at !== undefined) rec.read_at = readAt.value;
+          if (body.dismissed_at !== undefined) rec.dismissed_at = dismissedAt.value;
+          rec.updated_at = new Date().toISOString();
+        }
+        store.save();
+        return sendJson(res, 200, rows);
+      }
+
+      if (req.method === "DELETE") {
+        const rows = ownRows();
+        db.announcement_reads = db.announcement_reads.filter((row) => !rows.includes(row));
+        store.save();
+        return sendJson(res, 200, []);
+      }
+
+      return sendError(res, 405, "Method not allowed");
     }
 
     if (subPath === "/agenda_events") {

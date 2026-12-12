@@ -91,6 +91,8 @@ test("built pages keep their critical ids and navigation", () => {
   assert.ok(index.includes('data-nav="quiz-editor"'));
   assert.ok(index.includes('id="appSearch"'));
   assert.ok(index.includes('id="appChoiceGrid"'));
+  assert.ok(index.includes('data-nav="announcements"'));
+  assert.ok(index.includes('assets/announcements-core.js'));
   const appRuntime = fs.readFileSync(path.join(ROOT, "src", "js", "app.js"), "utf8");
   assert.ok(appRuntime.includes("APP_CATALOG"));
   assert.ok(appRuntime.includes("runner.html"));
@@ -102,6 +104,9 @@ test("built pages keep their critical ids and navigation", () => {
   assert.ok(jh.includes('class="section-tabs"'));
   assert.ok(jh.includes('id="jhTabAgenda"'));
   assert.ok(jh.includes('data-jh-tab="agenda"'));
+  assert.ok(jh.includes('id="jhAnnBell"'));
+  assert.ok(jh.includes('id="jhAnnDialog"'));
+  assert.ok(jh.includes('assets/announcements-core.js'));
   assert.ok(jh.includes("window.JH_SUPABASE.authFetch=memberApi"));
   assert.ok(jh.includes("https://rust.am"), "hog-days API must stay allowed by CSP");
   assert.ok(jh.includes("wss://*.supabase.co"), "Realtime must stay allowed by CSP");
@@ -121,6 +126,8 @@ test("built pages keep their critical ids and navigation", () => {
   assert.ok(runner.includes("assets/runner/runner-map.js"));
   assert.ok(runner.includes("assets/runner/runner-realtime.js"));
   assert.ok(runner.includes("assets/runner/runner-share-card.js"));
+  assert.ok(runner.includes('id="rnAnnBell"'));
+  assert.ok(runner.includes("assets/announcements-core.js"));
   assert.ok(fs.readFileSync(path.join(ROOT, "assets", "runner", "runner-app.js"), "utf8").includes("rnStartForm"));
   assert.equal(/window\.JetroNativeTracking\s*=/.test(runner), false, "the shell must not assign a fake native bridge");
   assert.ok(runner.includes("color-scheme: only light") || runner.includes('content="only light"'));
@@ -136,19 +143,25 @@ test("built pages keep their critical ids and navigation", () => {
   assert.ok(admin.includes('id="adminNav"'));
   assert.ok(admin.includes('<header class="admin-top">'));
   assert.ok(admin.includes('data-tab="whistle"'));
+  assert.ok(admin.includes('data-tab="announcements"'));
+  assert.ok(admin.includes('id="tab-announcements"'));
+  assert.ok(admin.includes('id="annDialog"'));
   assert.ok(admin.includes('href="css/admin.css"'));
   assert.ok(admin.includes('src="js/admin.js"'));
 
   assert.ok(whistleApp.includes('class="wa-nav"'));
   assert.ok(whistleApp.includes('<header class="wa-top">'));
   assert.ok(whistleApp.includes('data-view="campaigns"'));
+  assert.ok(whistleApp.includes('id="waAnnBell"'));
+  assert.ok(whistleApp.includes('id="waAnnDialog"'));
+  assert.ok(whistleApp.includes("assets/announcements-core.js"));
   assert.ok(whistle.includes("assets/whistle-public.js"));
   assert.equal(whistle.includes("jmhub.auth"), false, "public wall must stay anonymous");
 });
 
 test("build output has deployable admin assets and env config", () => {
   ensureDist();
-  for (const file of ["css/admin.css", "js/admin.js", "env-config.js", "assets/whistle-core.js", "assets/angkatan.js", "assets/agenda-calendar.js", "assets/runner/runner-core.js", "assets/runner/tracking-contract.js", "assets/runner/native-provider.js", "assets/runner/runner-map.js", "assets/runner/runner-realtime.js", "assets/runner/runner-share-card.js"]) {
+  for (const file of ["css/admin.css", "js/admin.js", "env-config.js", "assets/whistle-core.js", "assets/angkatan.js", "assets/agenda-calendar.js", "assets/runner/runner-core.js", "assets/runner/tracking-contract.js", "assets/runner/native-provider.js", "assets/runner/runner-map.js", "assets/runner/runner-realtime.js", "assets/runner/runner-share-card.js", "assets/announcements-core.js"]) {
     assert.ok(fs.existsSync(path.join(DIST, file)), `dist/${file} must be built`);
   }
   const envConfig = fs.readFileSync(path.join(DIST, "env-config.js"), "utf8");

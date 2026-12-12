@@ -7,7 +7,7 @@
   const SB_KEY = String(ENV_CFG.supabaseKey || "");
   const AUTH_KEY = "jmhub.auth";
   const TAB_KEY = "jmhub.admin.tab";
-  const TABS = ["overview", "users", "points", "changes", "analytics", "whistle", "data", "links", "apps"];
+  const TABS = ["overview", "users", "announcements", "points", "changes", "analytics", "whistle", "data", "links", "apps"];
   const USERS_LIVE_MS = 5000;
   const DASHBOARD_POLL_MS = 15000;
   const POINTS_LIVE_MS = 10000;
@@ -62,6 +62,7 @@
     stats: null, dashboard: null, live: [], recent: [], users: [], hub: null, hubUpdated: null, flags: null,
     gameKey: "bingo_perkenalan", gameScores: [], gameUpdated: null, pointsFilter: "", pointsTarget: null,
     whistle: null, whistlePhoto: null,
+    announcements: [], annStats: {}, annEditingId: "", annUpdated: null, annBusy: false,
     tab: "overview", loading: true
   };
 
@@ -272,7 +273,7 @@
   async function loadAll() {
     state.loading = true;
     try {
-      const [stats, dashboard, live, recent, users, flags, hubRes, gameScores, whistle] = await Promise.all([
+      const [stats, dashboard, live, recent, users, flags, hubRes, gameScores, whistle, annRes, annStats] = await Promise.all([
         rpc("get_hub_stats", {}).catch(() => null),
         rpc("admin_get_dashboard", {}).catch(() => null),
         rpc("get_hub_live_users", {}).catch(() => []),
@@ -281,7 +282,9 @@
         rpc("get_app_flags", {}).catch(() => null),
         authFetch("/rest/v1/hub_state?id=eq.main&select=data,updated_at").catch(() => null),
         rpc("admin_list_game_scores", { p_game_key: state.gameKey }).catch(() => []),
-        rpc("get_whistle_inbox", {}).catch(() => null)
+        rpc("get_whistle_inbox", {}).catch(() => null),
+        authFetch("/rest/v1/announcements?select=*&order=pinned.desc,created_at.desc").catch(() => null),
+        rpc("admin_announcement_stats", {}).catch(() => [])
       ]);
       state.stats = stats;
       state.dashboard = dashboard || null;
@@ -303,6 +306,19 @@
         state.hub = rows[0]?.data || null;
         state.hubUpdated = rows[0]?.updated_at || null;
       }
+      if (annRes && annRes.ok) {
+        const rows = await annRes.json();
+        state.announcements = Array.isArray(rows) ? rows : [];
+      } else {
+        state.announcements = [];
+      }
+      state.annStats = {};
+      if (Array.isArray(annStats)) {
+        annStats.forEach((row) => {
+          if (row && row.announcement_id) state.annStats[row.announcement_id] = row;
+        });
+      }
+      state.annUpdated = new Date();
     } finally {
       state.loading = false;
     }
@@ -311,6 +327,7 @@
   function renderAll() {
     renderOverview();
     renderUsers();
+    renderAnnouncements();
     renderPoints();
     renderChanges();
     renderAnalytics();
@@ -327,7 +344,7 @@
     persistTab(tab);
     $$("#adminNav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
     $$(".tab-panel").forEach((p) => { p.hidden = p.id !== "tab-" + tab; });
-    const titles = { overview: "Ringkasan", users: "Pengguna", points: "Poin Game", changes: "Modul berubah", analytics: "Analitik", whistle: "Jetro Whistle", data: "Data", links: "Tautan", apps: "Apps" };
+    const titles = { overview: "Ringkasan", users: "Pengguna", announcements: "Pengumuman", points: "Poin Game", changes: "Modul berubah", analytics: "Analitik", whistle: "Jetro Whistle", data: "Data", links: "Tautan", apps: "Apps" };
     $("#pageTitle").textContent = titles[tab] || "Jetro Admin";
     if (render) renderAll();
     if (tab === "overview") startOverviewLive(); else stopOverviewLive();
@@ -735,6 +752,212 @@
     const el = $("#pointsUpdatedAt");
     if (el && state.gameUpdated) {
       el.textContent = "Diperbarui " + state.gameUpdated.toLocaleTimeString("id-ID") + " · otomatis tiap " + (POINTS_LIVE_MS / 1000) + " detik";
+    }
+  }
+
+  function announcementLevelChip(level) {
+    if (level === "urgent") return '<span class="chip danger">Mendesak</span>';
+    if (level === "important") return '<span class="chip warn">Penting</span>';
+    return '<span class="chip">Informasi</span>';
+  }
+
+  function announcementStatus(row) {
+    if (row.active === false) return '<span class="chip warn">Draf</span>';
+    if (row.expires_at && new Date(row.expires_at).getTime() <= Date.now()) return '<span class="chip">Kedaluwarsa</span>';
+    return '<span class="chip ok">Tayang</span>';
+  }
+
+  function localInputValue(iso) {
+    if (!iso) return "";
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "";
+    const pad = (value) => String(value).padStart(2, "0");
+    return date.getFullYear() + "-" + pad(date.getMonth() + 1) + "-" + pad(date.getDate())
+      + "T" + pad(date.getHours()) + ":" + pad(date.getMinutes());
+  }
+
+  function updateAnnBodyCount() {
+    const body = $("#annBody");
+    const count = $("#annBodyCount");
+    if (body && count) count.textContent = body.value.length + " / 4000";
+  }
+
+  function renderAnnouncements() {
+    const panel = $("#tab-announcements");
+    if (!panel) return;
+    const rows = Array.isArray(state.announcements) ? state.announcements : [];
+    const now = Date.now();
+    const live = rows.filter((row) => row.active !== false
+      && !(row.expires_at && new Date(row.expires_at).getTime() <= now)).length;
+    const drafts = rows.filter((row) => row.active === false).length;
+    const urgent = rows.filter((row) => row.level === "urgent" && row.active !== false).length;
+    const readTotal = rows.reduce((total, row) => total + Number((state.annStats[row.id] || {}).read_count || 0), 0);
+    panel.innerHTML = `
+      <div class="card">
+        <div class="ann-admin-head">
+          <div>
+            <h2>Pengumuman</h2>
+            <p class="small muted">Tayangkan kabar resmi ke Knowledge Hub dan Jetro Hub. Anggota bisa menandai dibaca, menghapus dari kotak masuk, dan membuka riwayat.</p>
+          </div>
+          <div class="actions">
+            <button class="btn ghost sm" type="button" data-act="ann-refresh">Refresh</button>
+            <button class="btn primary" type="button" data-act="ann-new">+ Pengumuman baru</button>
+          </div>
+        </div>
+        <div class="kpi-grid ann-kpis">
+          <div class="card kpi"><div class="top"><span class="label">Tayang</span><span class="chip ok">live</span></div><div class="n">${n(live)}</div><div class="sub">Terlihat oleh anggota</div></div>
+          <div class="card kpi"><div class="top"><span class="label">Draf</span><span class="chip warn">privat</span></div><div class="n">${n(drafts)}</div><div class="sub">Hanya owner/admin</div></div>
+          <div class="card kpi"><div class="top"><span class="label">Mendesak</span><span class="chip danger">urgent</span></div><div class="n">${n(urgent)}</div><div class="sub">Prioritas tampil atas</div></div>
+          <div class="card kpi"><div class="top"><span class="label">Total dibaca</span><span class="chip">anggota</span></div><div class="n">${n(readTotal)}</div><div class="sub">Klik baca dari semua pengumuman</div></div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Judul</th><th>Level</th><th>Status</th><th>Dibaca</th><th>Dibuat</th><th>Aksi</th></tr></thead>
+          <tbody>
+            ${rows.length ? rows.map((row) => {
+              const stat = state.annStats[row.id] || {};
+              const preview = String(row.body || "");
+              return `<tr>
+                <td><b>${esc(row.title)}</b>${row.pinned ? ' <span class="chip ok">Disematkan</span>' : ""}<div class="small muted">${esc(preview.length > 120 ? preview.slice(0, 120) + "…" : preview)}</div></td>
+                <td>${announcementLevelChip(row.level)}</td>
+                <td>${announcementStatus(row)}${row.expires_at ? `<div class="small muted">${fmt(row.expires_at)}</div>` : ""}</td>
+                <td><b>${n(stat.read_count || 0)}</b><div class="small muted">${n(stat.dismissed_count || 0)} dihapus</div></td>
+                <td>${fmt(row.created_at)}<div class="small muted">${esc(row.author_name || "-")}</div></td>
+                <td>
+                  <div class="actions">
+                    <button class="btn sm primary" type="button" data-act="ann-edit" data-id="${esc(row.id)}">Edit</button>
+                    <button class="btn sm ghost" type="button" data-act="ann-toggle-pin" data-id="${esc(row.id)}">${row.pinned ? "Lepas sematan" : "Sematkan"}</button>
+                    <button class="btn sm ghost" type="button" data-act="ann-toggle-active" data-id="${esc(row.id)}">${row.active === false ? "Terbitkan" : "Tarik"}</button>
+                    <button class="btn sm danger" type="button" data-act="ann-delete" data-id="${esc(row.id)}">Hapus</button>
+                  </div>
+                </td>
+              </tr>`;
+            }).join("") : '<tr><td colspan="6" class="muted">Belum ada pengumuman. Buat yang pertama untuk menyapa anggota.</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+      <p class="small muted">${state.annUpdated ? "Diperbarui " + state.annUpdated.toLocaleTimeString("id-ID") : "Memuat…"} · Statistik dibaca dihitung dari anggota yang menandai pengumuman.</p>`;
+  }
+
+  function openAnnEditor(id) {
+    const row = id ? (state.announcements || []).find((item) => item.id === id) : null;
+    if (id && !row) { notice("Pengumuman tidak ditemukan.", "danger"); return; }
+    state.annEditingId = row ? row.id : "";
+    $("#annDialogTitle").textContent = row ? "Edit pengumuman" : "Tulis pengumuman";
+    $("#annSubmit").textContent = row ? "Simpan perubahan" : "Terbitkan";
+    $("#annTitle").value = row ? row.title : "";
+    $("#annBody").value = row ? row.body : "";
+    $("#annLevel").value = row ? row.level : "info";
+    $("#annExpiry").value = row ? localInputValue(row.expires_at) : "";
+    $("#annPinned").checked = !!(row && row.pinned);
+    $("#annActive").checked = row ? row.active !== false : true;
+    $("#annFormHint").textContent = row
+      ? "Perubahan langsung terlihat oleh anggota. Menarik pengumuman menyembunyikannya dari anggota tanpa menghapus riwayat."
+      : "Pengumuman yang diterbitkan langsung muncul di Knowledge Hub dan Jetro Hub. Draf hanya terlihat oleh owner/admin.";
+    updateAnnBodyCount();
+    $("#annDialog").showModal();
+    setTimeout(() => $("#annTitle")?.focus(), 40);
+  }
+
+  function closeAnnEditor() {
+    state.annEditingId = "";
+    $("#annDialog")?.close();
+  }
+
+  async function saveAnnouncement(event) {
+    event.preventDefault();
+    const title = $("#annTitle")?.value.trim() || "";
+    const body = $("#annBody")?.value.trim() || "";
+    const level = $("#annLevel")?.value || "info";
+    const expiry = $("#annExpiry")?.value || "";
+    if (!title) { notice("Judul pengumuman wajib diisi.", "danger"); return; }
+    if (!body) { notice("Isi pengumuman wajib diisi.", "danger"); return; }
+    let expiresAt = null;
+    if (expiry) {
+      const parsed = new Date(expiry);
+      if (Number.isNaN(parsed.getTime())) { notice("Tanggal berlaku tidak valid.", "danger"); return; }
+      expiresAt = parsed.toISOString();
+    }
+    const payload = {
+      title,
+      body,
+      level,
+      pinned: !!$("#annPinned")?.checked,
+      active: !!$("#annActive")?.checked,
+      expires_at: expiresAt
+    };
+    const id = state.annEditingId;
+    const button = $("#annSubmit");
+    if (button) { button.disabled = true; button.textContent = "Menyimpan…"; }
+    try {
+      const response = await authFetch(id ? "/rest/v1/announcements?id=eq." + encodeURIComponent(id) : "/rest/v1/announcements", {
+        method: id ? "PATCH" : "POST",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify(payload)
+      });
+      if (!response.ok) throw new Error((await response.text()) || ("HTTP " + response.status));
+      closeAnnEditor();
+      await refreshAnnouncements();
+      notice(id ? "Pengumuman diperbarui." : "Pengumuman diterbitkan.", "ok");
+    } catch (error) {
+      notice("Gagal menyimpan pengumuman: " + error.message, "danger");
+    } finally {
+      if (button) { button.disabled = false; button.textContent = id ? "Simpan perubahan" : "Terbitkan"; }
+    }
+  }
+
+  async function refreshAnnouncements() {
+    if (state.annBusy) return;
+    state.annBusy = true;
+    try {
+      const [response, stats] = await Promise.all([
+        authFetch("/rest/v1/announcements?select=*&order=pinned.desc,created_at.desc").catch(() => null),
+        rpc("admin_announcement_stats", {}).catch(() => [])
+      ]);
+      if (response && response.ok) {
+        const rows = await response.json();
+        state.announcements = Array.isArray(rows) ? rows : [];
+      }
+      state.annStats = {};
+      if (Array.isArray(stats)) {
+        stats.forEach((row) => {
+          if (row && row.announcement_id) state.annStats[row.announcement_id] = row;
+        });
+      }
+      state.annUpdated = new Date();
+      renderAnnouncements();
+    } finally {
+      state.annBusy = false;
+    }
+  }
+
+  async function updateAnnouncement(id, changes) {
+    try {
+      const response = await authFetch("/rest/v1/announcements?id=eq." + encodeURIComponent(id), {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify(changes)
+      });
+      if (!response.ok) throw new Error((await response.text()) || ("HTTP " + response.status));
+      await refreshAnnouncements();
+      notice("Pengumuman diperbarui.", "ok");
+    } catch (error) {
+      notice("Gagal memperbarui pengumuman: " + error.message, "danger");
+    }
+  }
+
+  async function deleteAnnouncement(id) {
+    const row = (state.announcements || []).find((item) => item.id === id);
+    if (!row) return;
+    if (!confirm('Hapus pengumuman "' + row.title + '"? Tindakan ini tidak bisa dibatalkan.')) return;
+    try {
+      const response = await authFetch("/rest/v1/announcements?id=eq." + encodeURIComponent(id), { method: "DELETE" });
+      if (!response.ok) throw new Error((await response.text()) || ("HTTP " + response.status));
+      await refreshAnnouncements();
+      notice("Pengumuman dihapus.", "ok");
+    } catch (error) {
+      notice("Gagal menghapus pengumuman: " + error.message, "danger");
     }
   }
 
@@ -1490,6 +1713,20 @@
     if (a === "user-toggle-active") { updateUser(b.dataset.uid, { p_active: b.dataset.active !== "1" }); return; }
     if (a === "user-reset") { sendReset(b.dataset.email); return; }
     if (a === "create-user") { createUser(); return; }
+    if (a === "ann-refresh") { refreshAnnouncements(); return; }
+    if (a === "ann-new") { openAnnEditor(null); return; }
+    if (a === "ann-edit") { openAnnEditor(b.dataset.id); return; }
+    if (a === "ann-delete") { deleteAnnouncement(b.dataset.id); return; }
+    if (a === "ann-toggle-pin") {
+      const row = (state.announcements || []).find((item) => item.id === b.dataset.id);
+      if (row) updateAnnouncement(row.id, { pinned: !row.pinned });
+      return;
+    }
+    if (a === "ann-toggle-active") {
+      const row = (state.announcements || []).find((item) => item.id === b.dataset.id);
+      if (row) updateAnnouncement(row.id, { active: row.active === false });
+      return;
+    }
     if (a === "export") { exportData(); return; }
     if (a === "copy-link") { copyLink(b.dataset.url); return; }
     if (a === "qr-link") { showLinkQr(b.dataset.url, b.dataset.label); return; }
@@ -1571,6 +1808,13 @@
 
   $("#pointsDialogClose")?.addEventListener("click", closePointsDialog);
   $("#pointsCancel")?.addEventListener("click", closePointsDialog);
+  $("#annDialogClose")?.addEventListener("click", closeAnnEditor);
+  $("#annCancel")?.addEventListener("click", closeAnnEditor);
+  $("#annDialog")?.addEventListener("click", (e) => {
+    if (e.target.id === "annDialog") closeAnnEditor();
+  });
+  $("#annForm")?.addEventListener("submit", saveAnnouncement);
+  $("#annBody")?.addEventListener("input", updateAnnBodyCount);
   $("#pointsForm")?.addEventListener("submit", async (e) => {
     e.preventDefault();
     const target = state.pointsTarget;
@@ -1617,6 +1861,7 @@
     if (state.tab === "users") refreshUsersLive();
     if (state.tab === "overview") refreshOverviewLive();
     if (state.tab === "points") loadGameScores();
+    if (state.tab === "announcements") refreshAnnouncements();
     if (state.tab === "whistle" && !$("#whistleDialog")?.open) loadWhistle();
   });
   window.addEventListener("focus", () => {
@@ -1624,6 +1869,7 @@
     if (state.tab === "users") refreshUsersLive();
     if (state.tab === "overview") refreshOverviewLive();
     if (state.tab === "points") loadGameScores();
+    if (state.tab === "announcements") refreshAnnouncements();
     if (state.tab === "whistle" && !$("#whistleDialog")?.open) loadWhistle();
   });
 

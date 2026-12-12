@@ -160,6 +160,11 @@
     document.title = "Jetro Whistle — Inbox";
     await loadInbox(false);
     switchView("inbox");
+    loadAnnouncements(true);
+    clearInterval(annTimer);
+    annTimer = setInterval(() => {
+      if (!document.hidden && state.profile) loadAnnouncements(true);
+    }, 30000);
     return true;
   }
 
@@ -187,6 +192,147 @@
   function logout() {
     C.clearAuth();
     location.href = "index.html?apps=1";
+  }
+
+  /* ---------- announcements ---------- */
+  const AnnCore = window.JetroAnnouncements || null;
+  let annClient = null;
+  let annUid = "";
+  let annFilter = "inbox";
+  let annLoading = false;
+  let annTimer = 0;
+
+  function annSdk() {
+    if (!AnnCore || !state.profile) return null;
+    const sess = C.readAuth();
+    if (!sess || !sess.uid) return null;
+    if (!annClient || annUid !== sess.uid) {
+      annUid = sess.uid;
+      annClient = AnnCore.createClient({
+        userId: sess.uid,
+        api: (path, opts = {}) => C.memberFetch(path, opts),
+      });
+    }
+    return annClient;
+  }
+
+  function annSnapshot() {
+    if (!AnnCore) return { all: [], inbox: [], history: [], unread: 0, counts: { inbox: 0, history: 0, unread: 0, pinned: 0 } };
+    const sdk = annSdk();
+    return sdk ? sdk.snapshot() : AnnCore.snapshot([], [], Date.now());
+  }
+
+  function updateAnnDot() {
+    const dot = $("#waAnnDot");
+    if (!dot) return;
+    const count = state.profile ? annSnapshot().unread : 0;
+    dot.textContent = count > 99 ? "99+" : String(count);
+    dot.hidden = count === 0;
+  }
+
+  function annLevelChip(level) {
+    const l = AnnCore ? AnnCore.levelOf({ level }) : "info";
+    const labels = { info: "Informasi", important: "Penting", urgent: "Mendesak" };
+    const cls = l === "urgent" ? "danger" : l === "important" ? "warn" : "info";
+    return `<span class="wa-ann-chip ${cls}">${labels[l]}</span>`;
+  }
+
+  function annCard(row, history) {
+    const unread = !row.read;
+    const level = row.level === "urgent" ? "is-urgent" : row.level === "important" ? "is-important" : "";
+    const stamp = row.created_at ? new Date(row.created_at).toLocaleString("id-ID", {
+      day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+    }) : "";
+    return `<article class="wa-ann-card ${level} ${unread ? "is-unread" : ""}">
+      <div class="wa-ann-card-top">
+        <div class="wa-ann-badges">
+          ${annLevelChip(row.level)}
+          ${row.pinned ? '<span class="wa-ann-chip ok">Disematkan</span>' : ""}
+          ${unread ? '<span class="wa-ann-unread" title="Belum dibaca"></span>' : ""}
+          ${history && row.expired ? '<span class="wa-ann-chip">Kedaluwarsa</span>' : ""}
+          ${history && row.dismissed ? '<span class="wa-ann-chip">Dihapus dari kotak masuk</span>' : ""}
+        </div>
+        <span class="wa-ann-meta">${esc(row.author_name || "")}${row.author_name && stamp ? " · " : ""}${esc(stamp)}</span>
+      </div>
+      <h3 class="wa-ann-title">${esc(row.title)}</h3>
+      <p class="wa-ann-body">${esc(row.body)}</p>
+      <div class="wa-ann-card-foot">
+        <span class="wa-ann-meta">${row.expires_at ? "Berlaku hingga " + esc(new Date(row.expires_at).toLocaleString("id-ID")) : ""}</span>
+        <div class="wa-ann-card-actions">
+          <button type="button" class="wa-btn ghost sm" data-wa-ann-act="${row.read ? "unread" : "read"}" data-id="${esc(row.id)}">${row.read ? "Tandai belum dibaca" : "Tandai dibaca"}</button>
+          ${row.dismissed
+            ? `<button type="button" class="wa-btn ghost sm" data-wa-ann-act="restore" data-id="${esc(row.id)}">Pulihkan</button>`
+            : (history && row.expired ? "" : `<button type="button" class="wa-btn danger sm" data-wa-ann-act="dismiss" data-id="${esc(row.id)}">Hapus</button>`)}
+        </div>
+      </div>
+    </article>`;
+  }
+
+  function annRenderPanel() {
+    const list = $("#waAnnList");
+    if (!list) return;
+    const snap = annSnapshot();
+    const items = annFilter === "history" ? snap.history : snap.inbox;
+    const empty = annFilter === "history"
+      ? '<div class="wa-ann-empty"><b>Belum ada riwayat</b>Pengumuman yang pernah diterbitkan akan muncul di sini.</div>'
+      : '<div class="wa-ann-empty"><b>Kotak masuk bersih</b>Semua pengumuman sudah dibaca atau dihapus. Riwayat tetap tersimpan.</div>';
+    list.innerHTML = annLoading && !items.length
+      ? '<div class="wa-ann-empty">Memuat pengumuman…</div>'
+      : (items.length ? items.map((row) => annCard(row, annFilter === "history")).join("") : empty)
+        + (annFilter === "history" && items.length ? '<p class="wa-ann-note">Riwayat menyimpan semua pengumuman yang pernah diterbitkan, termasuk yang kedaluwarsa atau dihapus dari kotak masuk.</p>' : "");
+    const inboxCount = $("#waAnnInboxCount"), historyCount = $("#waAnnHistoryCount");
+    if (inboxCount) inboxCount.textContent = String(snap.counts.inbox);
+    if (historyCount) historyCount.textContent = String(snap.counts.history);
+    $$("[data-wa-ann-filter]").forEach((btn) => {
+      const active = btn.dataset.waAnnFilter === annFilter;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+    const readAll = $("#waAnnReadAll"), dismissAll = $("#waAnnDismissAll");
+    if (readAll) readAll.disabled = snap.unread === 0;
+    if (dismissAll) dismissAll.disabled = snap.inbox.length === 0;
+    updateAnnDot();
+  }
+
+  async function loadAnnouncements(silent = true) {
+    if (annLoading || !state.profile) return;
+    const sdk = annSdk();
+    if (!sdk) return;
+    annLoading = true;
+    try {
+      await sdk.load();
+      annRenderPanel();
+      if (!silent) toast("Pengumuman diperbarui.");
+    } catch (error) {
+      if (!silent) toast(error.message || "Gagal memuat pengumuman.");
+    } finally {
+      annLoading = false;
+    }
+  }
+
+  function annRun(work) {
+    const sdk = annSdk();
+    if (!sdk) return;
+    work(sdk).then(() => annRenderPanel())
+      .catch((error) => toast(error.message || "Gagal memperbarui pengumuman."));
+  }
+
+  function openAnnDialog() {
+    const dialog = $("#waAnnDialog");
+    if (!dialog) return;
+    annRenderPanel();
+    if (typeof dialog.showModal === "function") { if (!dialog.open) dialog.showModal(); }
+    else dialog.setAttribute("open", "");
+    document.body.classList.add("wa-dialog-open");
+    if (!annClient) loadAnnouncements(true);
+  }
+
+  function closeAnnDialog() {
+    const dialog = $("#waAnnDialog");
+    if (!dialog) return;
+    if (typeof dialog.close === "function") dialog.close();
+    else dialog.removeAttribute("open");
+    document.body.classList.remove("wa-dialog-open");
   }
 
   /* ---------- data ---------- */
@@ -891,6 +1037,33 @@
     $("#waModal")?.addEventListener("click", onModalClick);
     $("#waModal")?.addEventListener("close", () => document.body.classList.remove("wa-dialog-open"));
     $("#waRefresh")?.addEventListener("click", () => loadInbox(false));
+    $("#waAnnBell")?.addEventListener("click", openAnnDialog);
+    $("#waAnnClose")?.addEventListener("click", closeAnnDialog);
+    $("#waAnnDialog")?.addEventListener("click", (e) => {
+      if (e.target.id === "waAnnDialog") closeAnnDialog();
+    });
+    $("#waAnnDialog")?.addEventListener("close", () => document.body.classList.remove("wa-dialog-open"));
+    $("#waAnnDialog")?.addEventListener("click", (e) => {
+      const filter = e.target.closest("[data-wa-ann-filter]");
+      if (filter) {
+        annFilter = filter.dataset.waAnnFilter === "history" ? "history" : "inbox";
+        annRenderPanel();
+        return;
+      }
+      const action = e.target.closest("[data-wa-ann-act]");
+      if (!action) return;
+      const act = action.dataset.waAnnAct;
+      const id = action.dataset.id || "";
+      if (act === "read") { annRun((sdk) => sdk.markRead(id, true).then(() => toast("Ditandai sudah dibaca."))); return; }
+      if (act === "unread") { annRun((sdk) => sdk.markRead(id, false).then(() => toast("Ditandai belum dibaca."))); return; }
+      if (act === "dismiss") { annRun((sdk) => sdk.dismiss(id).then(() => toast("Pengumuman dihapus dari kotak masuk."))); return; }
+      if (act === "restore") { annRun((sdk) => sdk.restore(id).then(() => toast("Pengumuman dikembalikan."))); return; }
+    });
+    $("#waAnnReadAll")?.addEventListener("click", () => annRun((sdk) => sdk.markAllRead().then((total) => toast(total ? total + " pengumuman ditandai dibaca." : "Tidak ada pengumuman baru."))));
+    $("#waAnnDismissAll")?.addEventListener("click", () => {
+      if (!window.confirm("Hapus semua pengumuman dari kotak masuk? Riwayat tetap tersimpan.")) return;
+      annRun((sdk) => sdk.dismissAll().then((total) => toast(total ? total + " pengumuman dihapus dari kotak masuk." : "Kotak masuk sudah kosong.")));
+    });
     $("#waLogout")?.addEventListener("click", logout);
     $("#waMenu")?.addEventListener("click", () => {
       const open = !$("#waApp")?.classList.contains("wa-menu-open");
@@ -923,6 +1096,7 @@
     $("#waPendingLogout")?.addEventListener("click", logout);
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden && state.sess && state.view === "inbox") loadInbox(true);
+      if (!document.hidden && state.profile) loadAnnouncements(true);
     });
   }
 

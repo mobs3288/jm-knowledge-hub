@@ -37,6 +37,7 @@
   <template data-slot="nav">
 
       <button data-nav="dashboard" data-href="#/dashboard"><span class="ico">⌂</span> Dashboard</button>
+      <button data-nav="announcements" data-href="#/announcements"><span class="ico">📢</span> Pengumuman <span class="count" id="annCount" hidden>0</span></button>
       <button data-nav="sessions" data-href="#/sessions"><span class="ico">▤</span> Semua sesi <span class="count">0</span></button>
       <button data-nav="map" data-href="#/map"><span class="ico">⌘</span> Mind map</button>
       <button data-nav="visuals" data-href="#/visuals"><span class="ico">▥</span> Grafik &amp; diagram</button>
@@ -172,6 +173,7 @@
 <div id="toast" class="toast"></div>
 <script>window.KNOWLEDGE_DATA={{DATA}};</script>
 <script src="assets/qrcode.js"></script>
+<script src="assets/announcements-core.js"></script>
 <!-- @inline src/js/app.js -->
 </body>
 </html>
