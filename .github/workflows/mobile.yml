@@ -1,0 +1,92 @@
+name: Runner signed mobile updates
+on:
+  push:
+    branches: [main]
+    paths: ['mobile/**', '.github/workflows/mobile.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '17,47 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: jetro-mobile-release
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.repository == 'Salmananb/jm-knowledge-hub'
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.check.outputs.publish }}
+      source: ${{ steps.check.outputs.source }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: check
+        run: |
+          set -eu
+          source=$(git ls-remote https://github.com/mobs3288/jm-knowledge-hub.git refs/heads/main | cut -f1)
+          [[ "$source" =~ ^[a-f0-9]{40}$ ]]
+          echo "source=$source" >> "$GITHUB_OUTPUT"
+          old=$(curl -fsSL https://raw.githubusercontent.com/Salmananb/jm-knowledge-hub/mobile-live/source.txt || true)
+          if [[ "$old" != "$source $GITHUB_SHA" || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            echo 'publish=yes' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.publish == 'yes'
+        with:
+          repository: mobs3288/jm-knowledge-hub
+          ref: ${{ steps.check.outputs.source }}
+          path: upstream
+          persist-credentials: false
+      - name: Build from upstream without signing credentials
+        if: steps.check.outputs.publish == 'yes'
+        working-directory: upstream
+        env:
+          SUPABASE_URL: ${{ vars.JETRO_MOBILE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.JETRO_MOBILE_SUPABASE_ANON_KEY }}
+        run: |
+          node --test tests/unit/runner.test.mjs
+          python3 build.py --env production
+          node ../mobile/prepare.mjs dist
+          node --check dist/assets/runner/tracking-session.js
+          python3 ../mobile/archive.py dist ../unsigned "${{ steps.check.outputs.source }}" "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.publish == 'yes'
+        with:
+          name: runner-unsigned
+          path: unsigned/
+          retention-days: 1
+  publish:
+    needs: build
+    if: needs.build.outputs.publish == 'yes'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: runner-unsigned
+          path: release
+      - name: Sign verified package
+        env:
+          SIGNING_KEY: ${{ secrets.JETRO_MOBILE_SIGNING_KEY }}
+        run: node mobile/sign.mjs release
+      - name: Publish data only to mobile-live
+        env:
+          SOURCE: ${{ needs.build.outputs.source }}
+        run: |
+          set -eu
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          echo "$SOURCE $GITHUB_SHA" > release/source.txt
+          parent=()
+          if git ls-remote --exit-code origin refs/heads/mobile-live; then
+            git fetch origin refs/heads/mobile-live
+            parent=(-p "$(git rev-parse FETCH_HEAD)")
+          fi
+          export GIT_INDEX_FILE="$RUNNER_TEMP/mobile-index"
+          git --work-tree="$PWD/release" add -f -- '*.zip' version.json source.txt
+          commit=$(git commit-tree "$(git write-tree)" "${parent[@]}" -m "Runner web $SOURCE")
+          git push origin "$commit:refs/heads/mobile-live"

@@ -1,0 +1,20 @@
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+const out=process.argv[2];
+const payload=fs.readFileSync(path.join(out,'unsigned.json'));
+const info=JSON.parse(payload);
+const zip=fs.readFileSync(path.join(out,'bundle.zip'));
+assert.equal(info.channel,'jetro-runner-v1');
+assert.equal(info.bridge,1);
+assert.equal(info.sha256,crypto.createHash('sha256').update(zip).digest('hex'));
+assert.equal(info.size,zip.length);
+assert.ok(zip.length<=33554432 && payload.length<90000);
+const key=process.env.SIGNING_KEY || fs.readFileSync('.env.mobile-signing');
+const signature=crypto.sign('sha256',payload,key);
+assert.ok(crypto.verify('sha256',payload,fs.readFileSync(new URL('public.pem',import.meta.url)),signature));
+fs.writeFileSync(path.join(out,'version.json'),JSON.stringify({payload:payload.toString('base64'),signature:signature.toString('base64')}));
+fs.unlinkSync(path.join(out,'unsigned.json'));
+
+fs.copyFileSync(path.join(out,'bundle.zip'),path.join(out,info.sha256+'.zip'));
