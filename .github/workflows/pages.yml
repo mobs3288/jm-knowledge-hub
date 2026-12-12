@@ -24,12 +24,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Build deployable site
+      - name: Build deployable site (production)
+        if: github.event_name != 'pull_request'
         env:
           APP_ENV: production
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
         run: python build.py --env production
+      - name: Build deployable site (pull request)
+        if: github.event_name == 'pull_request'
+        run: python build.py --env local
       - name: Run build engine unit tests
         run: python -m unittest discover -s tests/unit -p "test_*.py" -v
       - name: Run site structure unit tests
@@ -105,17 +109,20 @@ jobs:
           test -f dist/assets/agenda-calendar.js
           test -f dist/assets/bingo.js
           test -f dist/assets/bingo.css
-          ! grep -q '"env":"local"' dist/env-config.js
-          ! grep -q 'local-dev-anon-key' dist/index.html
-          ! grep -q 'local-dev-anon-key' dist/runner.html
-          ! grep -q '127.0.0.1' dist/index.html
-          ! grep -q '127.0.0.1' dist/runner.html
-          ! grep -q '127.0.0.1' dist/runner-share.html
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            ! grep -q '"env":"local"' dist/env-config.js
+            ! grep -q 'local-dev-anon-key' dist/index.html
+            ! grep -q 'local-dev-anon-key' dist/runner.html
+            ! grep -q '127.0.0.1' dist/index.html
+            ! grep -q '127.0.0.1' dist/runner.html
+            ! grep -q '127.0.0.1' dist/runner-share.html
+          fi
           test ! -e dist/assets/angkatan
           test ! -e dist/assets/games/participants
           test ! -e dist/assets/games/participants.json
           test ! -e dist/assets/games/participants.local.json
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
         with:
           path: dist
 
