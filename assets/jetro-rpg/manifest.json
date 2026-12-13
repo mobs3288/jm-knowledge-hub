@@ -4766,6 +4766,21 @@
       "usage": "Isometric world decoration"
     },
     {
+      "key": "guild_banner_frame",
+      "file": "environments/furniture/guild_banner_frame.png",
+      "category": "environment-object",
+      "width": 320,
+      "height": 240,
+      "transparent": true,
+      "anchor": {
+        "x": 160,
+        "y": 226
+      },
+      "renderScale": 0.92,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
       "key": "bulletin_board",
       "file": "environments/furniture/bulletin_board.png",
       "category": "environment-object",

@@ -23,6 +23,19 @@
 
   function sessionRole() { return NS.api.readSession()?.role || ""; }
   function isAdmin() { return ["owner", "admin"].includes(sessionRole()); }
+  let realtimeOk = true;
+  function setRealtimeStatus(ok) {
+    realtimeOk = !!ok;
+    const el = document.getElementById("hudOnline");
+    if (!el) return;
+    el.classList.toggle("down", !realtimeOk);
+    el.title = realtimeOk ? "Realtime tersambung" : "Realtime terputus - mencoba menyambung ulang";
+    const label = el.querySelector("b");
+    if (label) el.innerHTML = `<i></i><b>${label.textContent}</b> ${realtimeOk ? "online" : "reconnecting"}`;
+    const dbg = document.getElementById("debugRealtime");
+    if (dbg) { dbg.textContent = ok ? "connected" : "reconnecting"; dbg.style.color = ok ? "#6ee7a8" : "#f08a8a"; }
+  }
+
   function divisionName(key) {
     return state?.divisions?.find((d) => d.key === key)?.name
       || state?.content?.divisions?.find((d) => d.key === key)?.name || key || "Central";
@@ -179,7 +192,7 @@
 
   function setOnline(count) {
     const el = $("#hudOnline");
-    if (el) el.innerHTML = `<i></i><b>${Math.max(1, count)}</b> online`;
+    if (el) el.innerHTML = `<i></i><b>${Math.max(1, count)}</b> ${realtimeOk ? "online" : "reconnecting"}`;
   }
 
   function showRoomIntro(room, spawn) {
@@ -242,7 +255,7 @@
     return ({
       character: "Karakter", inventory: "Inventory", shop: "Roadster Boutique", quests: "Quest & Misi",
       daily: "Misi Harian & Spin",
-      career: "Karier & Org Chart", guild: "Guild Divisi", market: "Jetro Exchange",
+      career: "Karier & Org Chart", guild: "Guild", market: "Jetro Exchange",
       leaderboard: "Leaderboard", achievements: "Achievement & Title", map: "Peta Jetro City",
       chat: "Chat & Private Message", settings: "Pengaturan", admin: "Admin Control Center",
       announcements: "Pengumuman", profile: "Profil Roadster",
@@ -288,6 +301,7 @@
     if (panel === "creator" || panel === "shop") { /* no-op */ }
     bindPanelForms(body);
     if (!dailyAutoScroll) body.scrollTop = keepScroll;
+    document.dispatchEvent(new CustomEvent("rpg:panel-rendered", { detail: panel }));
   }
 
   /* ---------------------------------------------------------------------
@@ -571,48 +585,173 @@
   /* ---------------------------------------------------------------------
      Guild
      --------------------------------------------------------------------- */
+  function guildRoleLabel(role) {
+    return role === "leader" ? "Leader" : role === "officer" ? "Officer" : "Member";
+  }
+
+  function guildInitials(name) {
+    return (name || "G").split(/\s+/).map((x) => x[0]).join("").slice(0, 2).toUpperCase();
+  }
+
+  function guildLogoMarkup(guild, cls = "rpg-guild-emblem") {
+    if (guild?.logo_data) {
+      return `<span class="${cls} has-image"><img src="${esc(guild.logo_data)}" alt="Logo ${esc(guild.name)}"></span>`;
+    }
+    return `<span class="${cls}">${esc(guildInitials(guild?.name))}</span>`;
+  }
+
   function viewGuild() {
-    const guild = state.guild;
-    if (!guild) return '<div class="rpg-empty">Kamu belum tergabung di guild divisi.</div>';
-    const board = state.guildBoard || [];
-    const members = (state.org?.assignments || []).filter((a) => a.division_key === state.character.division_key);
-    const feed = state.activity || [];
-    return `
-      <div class="rpg-guild-hero" style="--guild:${esc(guild.color || "#2d6ba8")}">
-        <div class="rpg-guild-emblem">${esc((guild.name || "G").slice(0, 2).toUpperCase())}</div>
-        <div>
-          <div class="rpg-eyebrow">DIVISION GUILD</div>
-          <h3>${esc(guild.name)}</h3>
-          <p>${esc(guild.description || "Guild divisi Roadster.")} · ${members.length} anggota</p>
-          <span class="rpg-chip">${esc(guild.member_role || "member")}</span>
+    const detail = state.guildDetail;
+    const guild = detail || state.guild;
+    const board = state.guildBoard?.length ? state.guildBoard : (state.guilds || []);
+    const war = state.guildWar;
+    const members = detail?.members || [];
+    const role = detail?.member_role || state.guild?.member_role || "member";
+    const canManage = ["leader", "officer"].includes(role);
+    const canLead = role === "leader";
+    const leader = members.find((m) => m.role === "leader");
+
+    if (!guild) {
+      return `
+        <div class="rpg-guild-hero empty">
+          <div class="rpg-guild-emblem">?</div>
+          <div><div class="rpg-eyebrow">BELUM ADA GUILD</div><h3>Pilih guild kamu</h3>
+          <p>Guild bukan lagi otomatis dari divisi. Bergabunglah ke guild yang kamu mau, atau buat guild pertama dengan menjadi leader.</p></div>
         </div>
+        <div class="rpg-grid-2">
+          ${board.map((g) => `<article class="rpg-card rpg-guild-join-card">
+            ${guildLogoMarkup({ ...g, logo_data: g.logo_data || "" }, "rpg-guild-emblem small")}
+            <div><strong>${esc(g.name)}</strong><small>${esc(g.motto || g.description || "Guild Roadster")}</small>
+            <span class="rpg-muted">${g.members || 0} anggota${g.leader_name ? " ? Leader " + esc(g.leader_name) : " ? belum ada leader"}</span></div>
+            <button type="button" class="rpg-btn sm" data-act="guild-join" data-id="${esc(g.id)}" ${g.members >= 40 ? "disabled" : ""}>Gabung</button>
+          </article>`).join("") || '<div class="rpg-empty">Belum ada guild. Hubungi admin.</div>'}
+        </div>`;
+    }
+
+    const memberRows = members.map((m) => {
+      const isMe = m.character_id === state.character?.id;
+      const manage = canLead && !isMe && m.role !== "leader";
+      const kickable = !isMe && m.role !== "leader" && (canLead || (role === "officer" && m.role === "member"));
+      return `<div class="rpg-guild-member ${isMe ? "me" : ""}">
+        <div class="rpg-guild-member-main">
+          <span class="rpg-guild-member-rank">${m.role === "leader" ? "L" : m.role === "officer" ? "O" : "M"}</span>
+          <div><strong>${esc(m.name)}${isMe ? " ? kamu" : ""}</strong>
+          <small>${esc(divisionName(m.division_key))} ? Lv ${m.level} ? ${esc(positionTitle(m.career_rank))}</small></div>
+        </div>
+        <span class="rpg-chip ${m.role === "leader" ? "ok" : ""}">${guildRoleLabel(m.role)}</span>
+        <div class="rpg-guild-member-actions">
+          ${manage ? `<button type="button" class="rpg-btn ghost sm" data-act="guild-role" data-id="${esc(m.character_id)}" data-role="${m.role === "officer" ? "member" : "officer"}">${m.role === "officer" ? "Turunkan" : "Jadikan Officer"}</button>` : ""}
+          ${canLead && !isMe && m.role !== "leader" ? `<button type="button" class="rpg-btn ghost sm" data-act="guild-transfer" data-id="${esc(m.character_id)}">Jadikan Leader</button>` : ""}
+          ${kickable ? `<button type="button" class="rpg-btn ghost sm danger" data-act="guild-kick" data-id="${esc(m.character_id)}">Keluarkan</button>` : ""}
+        </div>
+      </div>`;
+    }).join("");
+
+    const warRows = (war?.standings || []).map((row, i) => `<div class="rpg-guild-war-row ${row.guild_id === guild.id ? "mine" : ""}">
+      <span class="rpg-leader-rank">${i + 1}</span>
+      <div><strong>${esc(row.name)}</strong><small>${row.runs} run - basis ${row.base} - divisi +${row.diversity} - flawless +${row.flawless}</small></div>
+      <b>${row.total}</b>
+    </div>`).join("");
+
+    const myRun = war?.myRun;
+    const warBody = `
+      <div class="rpg-guild-war-hero">
+        <div><div class="rpg-eyebrow">WEEKLY GUILD WAR</div><h3>Toll Corridor</h3>
+        <p>Tiga tahap: hafalkan sinyal, rutekan kendaraan, lalu bagi anggaran krisis. Bukan sekadar kumpulkan poin.</p></div>
+        <span class="rpg-chip ${myRun?.submitted ? "ok" : ""}">${myRun?.submitted ? `Skor ${myRun.score}/100` : "1 run / minggu"}</span>
       </div>
       <div class="rpg-grid-2">
         <section class="rpg-card">
-          <h4>Anggota Divisi</h4>
-          <div class="rpg-member-list">
-            ${members.length ? members.map((m) => `<button type="button" class="rpg-member-row" data-act="view-profile" data-id="${esc(m.character_id)}">
-              <span>${esc(m.name)}</span><small>${esc(positionTitle(m.career_rank))} · Lv ${m.level}</small>
-            </button>`).join("") : '<span class="rpg-muted">Belum ada anggota lain.</span>'}
-          </div>
+          <h4>Aturan Penilaian</h4>
+          <ul class="rpg-list">
+            <li>5 run terbaik per guild menjadi basis skor.</li>
+            <li>+3 per divisi berbeda di 5 run teratas (maks +9).</li>
+            <li>+5 jika minimal 3 run sempurna (30/40/30).</li>
+            <li>Waktu di atas 45 detik memotong skor dispatch.</li>
+          </ul>
+          <button type="button" class="rpg-btn" data-act="guild-war-start" ${myRun?.submitted ? "disabled" : ""}>${myRun?.submitted ? "Run minggu ini selesai" : "Mulai Toll Corridor"}</button>
         </section>
         <section class="rpg-card">
-          <h4>Papan Guild</h4>
-          ${board.map((g, i) => `<div class="rpg-guild-row ${g.key === guild.key ? "mine" : ""}">
-            <span>${i + 1}</span><b>${esc(g.name)}</b><em>${g.members} anggota · ${g.score} poin</em>
-          </div>`).join("") || '<span class="rpg-muted">Papan guild belum tersedia.</span>'}
+          <h4>Klasemen Minggu Ini</h4>
+          <div class="rpg-guild-war-list">${warRows || '<div class="rpg-empty">Belum ada run minggu ini. Jadilah yang pertama.</div>'}</div>
+          <p class="rpg-muted">Reset: ${esc(nsUntil(war?.endsAt))}.</p>
+        </section>
+      </div>`;
+
+    return `
+      <div class="rpg-guild-hero" style="--guild:${esc(guild.color || "#2d6ba8")}">
+        ${guildLogoMarkup(guild)}
+        <div class="rpg-guild-hero-copy">
+          <div class="rpg-eyebrow">ROADSTER GUILD</div>
+          <h3>${esc(guild.name)}</h3>
+          <p>${esc(guild.motto || guild.description || "Guild Roadster.")}</p>
+          <div class="rpg-guild-meta"><span class="rpg-chip">${guildRoleLabel(role)}</span><span class="rpg-chip">${members.length || guild.members || 0} anggota</span><span class="rpg-chip">${leader ? "Pimpinan: " + esc(leader.name) : "Belum ada leader"}</span></div>
+        </div>
+      </div>
+      <div class="rpg-tabs" data-tabs="guild">
+        <button type="button" class="active" data-guild-tab="overview">Ringkasan</button>
+        <button type="button" data-guild-tab="members">Anggota</button>
+        <button type="button" data-guild-tab="banner">Banner</button>
+        <button type="button" data-guild-tab="war">Guild War</button>
+        <button type="button" data-guild-tab="board">Papan</button>
+      </div>
+      <div data-guild-pane="overview">
+        <div class="rpg-grid-2">
+          <section class="rpg-card">
+            <h4>Identitas Guild</h4>
+            <div class="rpg-guild-banner-preview">${guild.banner_data ? `<img src="${esc(guild.banner_data)}" alt="Banner ${esc(guild.name)}">` : `<div class="rpg-guild-banner-empty">Banner guild belum diunggah</div>`}</div>
+            <p class="rpg-muted">${esc(guild.banner_name || "Banner permanen tampil di pilar Guild Hall.")}</p>
+            <div class="rpg-inline-actions">
+              ${canManage ? `<button type="button" class="rpg-btn ghost" data-act="guild-banner-place" ${guild.banner_data ? "" : "disabled"}>Pasang Banner 5 Detik</button>` : ""}
+              ${role === "leader" ? `<button type="button" class="rpg-btn ghost danger" data-act="guild-leave">Keluar & Pindahkan Leadership</button>` : `<button type="button" class="rpg-btn ghost danger" data-act="guild-leave">Keluar Guild</button>`}
+            </div>
+          </section>
+          <section class="rpg-card">
+            <h4>Guild Base</h4>
+            <p>Markas guild ada di <b>Guild Hall</b>. Banner besar yang kamu unggah dipasang permanen di pilar utara, dan bisa dipasang dadakan selama 5 detik dari panel ini.</p>
+            <p class="rpg-muted">Logo dan banner disimpan sebagai gambar terkompresi di database guild, bukan di bucket publik.</p>
+            <button type="button" class="rpg-btn ghost" data-act="guild-open-room">Buka Guild Hall</button>
+          </section>
+        </div>
+        <section class="rpg-card">
+          <h4>Activity Feed</h4>
+          <div class="rpg-feed">
+            ${(state.activity || []).length ? state.activity.slice(0, 10).map((a) => `<div><span>${esc(a.message || a.kind)}</span><small>${NS.api.timeAgo(a.created_at)}</small></div>`).join("") : '<span class="rpg-muted">Belum ada aktivitas guild.</span>'}
+          </div>
         </section>
       </div>
-      <section class="rpg-card">
-        <h4>Activity Feed</h4>
-        <div class="rpg-feed">
-          ${feed.length ? feed.slice(0, 12).map((a) => `<div><span>${esc(a.message || a.kind)}</span><small>${NS.api.timeAgo(a.created_at)}</small></div>`).join("") : '<span class="rpg-muted">Belum ada aktivitas.</span>'}
+      <div data-guild-pane="members" hidden>
+        <section class="rpg-card">
+          <h4>Anggota Guild <small>${members.length} / 40</small></h4>
+          <div class="rpg-guild-members">${memberRows || '<div class="rpg-empty">Belum ada anggota.</div>'}</div>
+        </section>
+      </div>
+      <div data-guild-pane="banner" hidden>
+        <div class="rpg-grid-2">
+          <section class="rpg-card">
+            <h4>Logo Guild</h4>
+            <div class="rpg-guild-logo-preview">${guildLogoMarkup(guild, "rpg-guild-emblem large")}</div>
+            ${canManage ? `<label class="rpg-field"><span>Upload logo (PNG/JPG/WebP, max 180 KB)</span><input id="guildLogoFile" type="file" accept="image/png,image/jpeg,image/webp"></label>` : '<p class="rpg-muted">Hanya leader/officer yang dapat mengganti logo.</p>'}
+          </section>
+          <section class="rpg-card">
+            <h4>Banner Guild</h4>
+            <div class="rpg-guild-banner-preview">${guild.banner_data ? `<img src="${esc(guild.banner_data)}" alt="Banner ${esc(guild.name)}">` : `<div class="rpg-guild-banner-empty">Belum ada banner</div>`}</div>
+            ${canManage ? `<label class="rpg-field"><span>Upload banner (PNG/JPG/WebP, max 300 KB)</span><input id="guildBannerFile" type="file" accept="image/png,image/jpeg,image/webp"></label>
+            <label class="rpg-field"><span>Nama banner</span><input id="guildBannerName" class="rpg-input" maxlength="60" value="${esc(guild.banner_name || "")}" placeholder="Contoh: Roadster Unity"></label>
+            <label class="rpg-field"><span>Motto guild</span><input id="guildMotto" class="rpg-input" maxlength="120" value="${esc(guild.motto || "")}" placeholder="Motto singkat guild"></label>
+            <div class="rpg-inline-actions"><button type="button" class="rpg-btn" data-act="guild-save-profile">Simpan Identitas</button><button type="button" class="rpg-btn ghost" data-act="guild-banner-place" ${guild.banner_data ? "" : "disabled"}>Pasang 5 Detik</button></div>` : '<p class="rpg-muted">Hanya leader/officer yang dapat mengganti banner.</p>'}
+          </section>
         </div>
-      </section>
-      <section class="rpg-card">
-        <h4>Divisi Quest</h4>
-        <div class="rpg-quest-list">${(state.content.quests || []).filter((q) => ["group", "event"].includes(q.category)).slice(0, 4).map((q) => `<div class="rpg-feed-row"><b>${esc(q.title)}</b><span>${esc(q.description)}</span></div>`).join("")}</div>
-      </section>`;
+      </div>
+      <div data-guild-pane="war" hidden>${warBody}</div>
+      <div data-guild-pane="board" hidden>
+        <section class="rpg-card">
+          <h4>Papan Guild</h4>
+          ${board.map((g, i) => `<div class="rpg-guild-row ${g.id === guild.id ? "mine" : ""}">
+            <span>${i + 1}</span><b>${esc(g.name)}</b><em>${g.members || 0} anggota - ${g.score || 0} poin${g.leader_name ? " - " + esc(g.leader_name) : ""}</em>
+          </div>`).join("") || '<span class="rpg-muted">Papan guild belum tersedia.</span>'}
+        </section>
+      </div>`;
   }
 
   /* ---------------------------------------------------------------------
@@ -1062,7 +1201,8 @@
           </label>
           <label class="rpg-check"><input type="checkbox" id="showJoystick" ${state.settings.showJoystick ? "checked" : ""}> Tampilkan joystick di desktop</label>
           <label class="rpg-check"><input type="checkbox" id="reduceMotion" ${state.settings.reduceMotion ? "checked" : ""}> Kurangi animasi</label>
-          <label class="rpg-check"><input type="checkbox" id="showFps" ${state.settings.showFps ? "checked" : ""}> Tampilkan FPS</label>
+          ${isAdmin() ? `<label class="rpg-check"><input type="checkbox" id="showFps" ${state.settings.showFps ? "checked" : ""}> Tampilkan FPS (admin)</label>
+          <label class="rpg-check"><input type="checkbox" id="adminDebug" ${state.settings.debug ? "checked" : ""}> Debug collision + telemetry (admin)</label>` : ""}
           <div class="rpg-inline-actions">
             <button type="button" class="rpg-btn ghost" data-act="reset-zoom">Reset Zoom</button>
             <button type="button" class="rpg-btn ghost" data-act="controls-help">Bantuan Kontrol</button>
@@ -1092,6 +1232,10 @@
     const overview = state.adminOverview;
     const members = state.adminMembers || [];
     return `
+      <div class="rpg-inline-actions" style="margin-bottom:10px">
+        <button type="button" class="rpg-btn ghost sm" data-act="admin-debug">Toggle Debug Overlay</button>
+        <button type="button" class="rpg-btn ghost sm" data-act="admin-reconnect">Reconnect Realtime</button>
+      </div>
       <div class="rpg-admin-stats">
         ${overview ? Object.entries({
           Roadster: overview.characters, "Aktif 7h": overview.active7d, "Pesan 24h": overview.messages24h,
@@ -1180,6 +1324,16 @@
       const q = dmSearch.value.toLowerCase();
       for (const btn of $$("#dmDirectory .rpg-member-row", root)) btn.hidden = q && !btn.textContent.toLowerCase().includes(q);
     });
+    const guildLogo = $("#guildLogoFile", root);
+    if (guildLogo) guildLogo.addEventListener("change", () => {
+      const file = guildLogo.files?.[0];
+      if (file) handlers.onGuildUpload?.("logo", file);
+    });
+    const guildBanner = $("#guildBannerFile", root);
+    if (guildBanner) guildBanner.addEventListener("change", () => {
+      const file = guildBanner.files?.[0];
+      if (file) handlers.onGuildUpload?.("banner", file);
+    });
     const adminSearch = $("#adminSearch", root);
     if (adminSearch) adminSearch.addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); handlers.onAdminSearch?.(adminSearch.value.trim()); }
@@ -1227,6 +1381,21 @@
         else if (act === "claim") handlers.onClaim?.(id);
         else if (act === "daily-bonus") handlers.onDailyBonus?.();
         else if (act === "daily-spin") handlers.onDailySpin?.();
+        else if (act === "guild-join") handlers.onGuildJoin?.(id);
+        else if (act === "guild-leave") handlers.onGuildLeave?.();
+        else if (act === "guild-role") handlers.onGuildRole?.(id, actBtn.dataset.role);
+        else if (act === "guild-transfer") handlers.onGuildTransfer?.(id);
+        else if (act === "guild-kick") handlers.onGuildKick?.(id);
+        else if (act === "guild-banner-place") handlers.onGuildBannerPlace?.();
+        else if (act === "guild-open-room") handlers.onTravel?.("guild");
+        else if (act === "guild-war-start") handlers.onGuildWarStart?.();
+        else if (act === "admin-debug") handlers.onAdminDebug?.();
+        else if (act === "admin-reconnect") handlers.onAdminReconnect?.();
+        else if (act === "guild-save-profile") {
+          const motto = $("#guildMotto")?.value || "";
+          const bannerName = $("#guildBannerName")?.value || "";
+          handlers.onGuildProfile?.({ motto, banner_name: bannerName });
+        }
         else if (act === "travel") handlers.onTravel?.(id);
         else if (act === "trade-open") openTradeDialog(id);
         else if (act === "set-title") handlers.onSetTitle?.(id);
@@ -1262,6 +1431,11 @@
       if (careerTab) {
         $$("[data-career-tab]").forEach((b) => b.classList.toggle("active", b === careerTab));
         $$("[data-career-pane]").forEach((p) => { p.hidden = p.dataset.careerPane !== careerTab.dataset.careerTab; });
+      }
+      const guildTab = e.target.closest("[data-guild-tab]");
+      if (guildTab) {
+        $$("[data-guild-tab]").forEach((b) => b.classList.toggle("active", b === guildTab));
+        $$("[data-guild-pane]").forEach((p) => { p.hidden = p.dataset.guildPane !== guildTab.dataset.guildTab; });
       }
       const chatTabBtn = e.target.closest("[data-chat-tab]");
       if (chatTabBtn) {
@@ -1833,6 +2007,7 @@
     showCreator, hideCreator, updateCreatorPreview,
     openDialog, closeDialog, openControlsHelp, animateDailyWheel,
     renderChatDock, setChatTab: (tab) => { chatTab = tab; }, setDmTarget: (id) => { dmTarget = id; },
+    setRealtimeStatus,
     setAdminData: (key, value) => { state[key] = value; if (panel === "admin") renderPanel(); },
     scrollChat,
   };

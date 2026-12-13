@@ -154,7 +154,8 @@ class AssetContractTests(unittest.TestCase):
             self.assertTrue((ASSETS / rel).exists(), rel)
         html = PAGE.read_text(encoding="utf-8")
         for marker in ("rpgLoginForm", "rpgCanvas", "rpgCreator", "rpgAudioPop",
-                       "rpgJoystick", "rpgTouchAction", "assets/jetro-rpg/js/rpg-scene.js",
+                       "rpgJoystick", "rpgTouchAction", "rpgDebugHud", "debugUnstick",
+                       "assets/jetro-rpg/js/rpg-scene.js",
                        "assets/jetro-rpg/vendor/phaser.min.js"):
             self.assertIn(marker, html)
         self.assertNotIn("youtube", html.lower())
@@ -176,6 +177,35 @@ class DailyMissionContractTests(unittest.TestCase):
     def test_extra_daily_missions_are_seeded(self) -> None:
         self.assertIn("daily_arcade", self.sql)
         self.assertIn("daily_photo", self.sql)
+
+
+class GuildContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.sql = (ROOT / "migration" / "43_guilds.sql").read_text(encoding="utf-8")
+
+    def test_join_leave_roles_and_banner_rpcs(self) -> None:
+        for name in ("rpg_my_guild", "rpg_guild_join", "rpg_guild_leave",
+                     "rpg_guild_set_role", "rpg_guild_transfer_leader",
+                     "rpg_guild_kick", "rpg_guild_update_profile",
+                     "rpg_guild_war_start", "rpg_guild_war_submit",
+                     "rpg_guild_war_status"):
+            self.assertIn(f"function public.{name}", self.sql, name)
+            self.assertRegex(self.sql, rf"grant execute on function public\.{name}\b")
+
+    def test_banner_data_is_size_checked_and_stored_server_side(self) -> None:
+        self.assertIn("logo_data", self.sql)
+        self.assertIn("banner_data", self.sql)
+        self.assertIn("180000", self.sql)
+        self.assertIn("300000", self.sql)
+        self.assertIn("data:image/(png|jpeg|webp);base64", self.sql)
+
+    def test_weekly_war_has_three_phases_and_guild_bonuses(self) -> None:
+        self.assertIn("phase1", self.sql)
+        self.assertIn("phase2", self.sql)
+        self.assertIn("phase3", self.sql)
+        self.assertIn("diversityPerDivision", self.sql)
+        self.assertIn("flawlessBonus", self.sql)
 
 
 class MigrationContractTests(unittest.TestCase):

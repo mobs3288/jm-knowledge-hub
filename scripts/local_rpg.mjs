@@ -61,8 +61,13 @@ export function ensureRpgState(db) {
       description: d.description,
       emblem: `ui/icons/division_${d.key}.png`,
       color: d.color,
+      motto: "",
+      logo_data: "",
+      banner_data: "",
+      banner_name: "",
       leader_id: null,
       created_at: nowIso(),
+      updated_at: nowIso(),
     }));
     db.rpg = {
       characters: [],
@@ -143,9 +148,27 @@ export function ensureRpgState(db) {
     db.rpg.guilds = db.rpg.divisions.map((d) => ({
       id: crypto.randomUUID(), key: d.key, name: d.name, division_key: d.key,
       description: d.description, emblem: `ui/icons/division_${d.key}.png`,
-      color: d.color, leader_id: null, created_at: nowIso(),
+      color: d.color, motto: "", logo_data: "", banner_data: "", banner_name: "",
+      leader_id: null, created_at: nowIso(), updated_at: nowIso(),
     }));
   }
+  for (const g of db.rpg.guilds) {
+    if (!Array.isArray(db.rpg.guildMembers)) db.rpg.guildMembers = [];
+    if (g.motto == null) g.motto = "";
+    if (g.logo_data == null) g.logo_data = "";
+    if (g.banner_data == null) g.banner_data = "";
+    if (g.banner_name == null) g.banner_name = "";
+    if (g.updated_at == null) g.updated_at = nowIso();
+    if (!g.leader_id) {
+      const first = db.rpg.guildMembers.filter((m) => m.guild_id === g.id)
+        .sort((a, b) => String(a.joined_at).localeCompare(String(b.joined_at)))[0];
+      if (first) {
+        first.role = "leader";
+        g.leader_id = first.character_id;
+      }
+    }
+  }
+  if (!Array.isArray(db.rpg.guildWarRuns)) db.rpg.guildWarRuns = [];
   if (!Array.isArray(db.rpg.dailySpins)) db.rpg.dailySpins = [];
   if (!Array.isArray(db.rpg.dailyBonus)) db.rpg.dailyBonus = [];
   if (!Array.isArray(db.rpg.dailyPrizes) || !db.rpg.dailyPrizes.length) db.rpg.dailyPrizes = clone(CONTENT.dailyPrizes || []);
@@ -180,6 +203,121 @@ function guildFor(state, character) {
   if (!membership) return null;
   const guild = state.guilds.find((g) => g.id === membership.guild_id);
   return guild ? { ...guild, member_role: membership.role } : null;
+}
+function guildMembersFor(state, guildId) {
+  return state.guildMembers
+    .filter((m) => m.guild_id === guildId)
+    .map((m) => {
+      const c = charById(state, m.character_id);
+      return c ? {
+        character_id: c.id, name: c.name, role: m.role, level: c.level,
+        career_rank: c.career_rank, division_key: c.division_key, joined_at: m.joined_at,
+      } : null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => {
+      const order = { leader: 0, officer: 1, member: 2 };
+      return (order[a.role] ?? 3) - (order[b.role] ?? 3)
+        || String(a.joined_at).localeCompare(String(b.joined_at));
+    });
+}
+
+function myGuild(state, character) {
+  if (!character) return null;
+  const membership = state.guildMembers.find((m) => m.character_id === character.id);
+  if (!membership) return null;
+  const guild = state.guilds.find((g) => g.id === membership.guild_id);
+  if (!guild) return null;
+  return {
+    ...clone(guild),
+    member_role: membership.role,
+    members: guildMembersFor(state, guild.id),
+  };
+}
+
+function guildRole(state, character) {
+  const membership = state.guildMembers.find((m) => m.character_id === character.id);
+  return membership ? { guild_id: membership.guild_id, role: membership.role } : null;
+}
+
+function guildWarWeek() { return periodKey("weekly"); }
+
+function guildWarTasks() {
+  const sequence = Array.from({ length: 5 }, () => Math.floor(Math.random() * 4));
+  const vehicles = Array.from({ length: 8 }, (_, i) => {
+    const kind = ["ambulance", "truck", "bus"][Math.floor(Math.random() * 3)];
+    const load = 2 + Math.floor(Math.random() * 9);
+    const escort = Math.random() < 0.25;
+    return {
+      id: i + 1, type: kind, load, escort,
+      gate: kind === "ambulance" ? 0 : kind === "truck" && load >= 7 ? 1 : kind === "bus" && escort ? 0 : 2,
+    };
+  });
+  return {
+    phase1: { sequence },
+    phase2: { vehicles },
+    phase3: { mins: [2, 3, 1], boost: Math.floor(Math.random() * 3) },
+  };
+}
+
+function publicWarTasks(tasks) {
+  return {
+    phase1: clone(tasks.phase1),
+    phase2: { vehicles: (tasks.phase2?.vehicles || []).map(({ gate, ...v }) => v) },
+    phase3: clone(tasks.phase3),
+  };
+}
+
+function guildWarStatus(state, character) {
+  const week = guildWarWeek();
+  const submitted = state.guildWarRuns.filter((r) => r.war_key === week && r.submitted_at);
+  const byGuild = new Map();
+  for (const run of submitted) {
+    if (!byGuild.has(run.guild_id)) byGuild.set(run.guild_id, []);
+    byGuild.get(run.guild_id).push(run);
+  }
+  const standings = [];
+  for (const [guildId, runs] of byGuild) {
+    const guild = state.guilds.find((g) => g.id === guildId);
+    if (!guild) continue;
+    const top = runs.slice().sort((a, b) => b.score - a.score).slice(0, 5);
+    const base = top.reduce((sum, r) => sum + num(r.score), 0);
+    const divisions = new Set(top.map((r) => charById(state, r.character_id)?.division_key).filter(Boolean));
+    const flawless = top.filter((r) => r.breakdown?.good_run === 1).length;
+    const diversity = Math.min(9, divisions.size * 3);
+    const flawlessBonus = flawless >= 3 ? 5 : 0;
+    standings.push({
+      guild_id: guildId, name: guild.name, color: guild.color, base,
+      diversity, flawless: flawlessBonus, total: base + diversity + flawlessBonus,
+      runs: runs.length,
+      contributors: top.map((r) => ({ name: charById(state, r.character_id)?.name || "Roadster", score: r.score })),
+    });
+  }
+  standings.sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
+  const my = state.guildWarRuns.find((r) => r.war_key === week && r.character_id === character.id);
+  const end = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  const next = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate() + (8 - (end.getUTCDay() || 7))) - 7 * 60 * 60 * 1000;
+  const membership = guildRole(state, character);
+  return {
+    weekKey: week,
+    endsAt: new Date(next).toISOString(),
+    guildId: membership?.guild_id || null,
+    myRole: membership?.role || null,
+    myRun: my ? {
+      runId: my.id, score: my.score, breakdown: my.breakdown,
+      submitted: !!my.submitted_at, expiresAt: my.expires_at, createdAt: my.created_at,
+    } : null,
+    standings,
+    rules: {
+      topRuns: 5, diversityPerDivision: 3, maxDiversity: 9,
+      flawlessBonus: 5, flawlessRunsRequired: 3,
+      phases: [
+        "Signal Relay: hafalkan 5 sinyal lalu ulangi.",
+        "Toll Dispatch: arahkan 8 kendaraan ke gerbang yang tepat dalam 45 detik.",
+        "Crisis Budget: bagi 9 token ke 3 pos, penuhi minimum dan satu pos minimal 4.",
+      ],
+    },
+  };
 }
 function currentRoom(user) { return str(user?.room_id || "plaza"); }
 
@@ -501,7 +639,13 @@ function bootstrap(state, user) {
     titles: clone(titles),
     titleCatalog: clone(CONTENT.titles),
     metrics: character ? { ...metricsFor(state, character.id) } : {},
-    guild: guild ? clone(guild) : null,
+    guild: guild ? clone({
+      id: guild.id, key: guild.key, name: guild.name, color: guild.color,
+      emblem: guild.emblem, description: guild.description, division_key: guild.division_key,
+      motto: guild.motto, banner_name: guild.banner_name, leader_id: guild.leader_id,
+      member_role: guild.member_role,
+      has_custom_logo: !!guild.logo_data, has_custom_banner: !!guild.banner_data,
+    }) : null,
     division: division ? clone(division) : null,
     position: position ? clone(position) : null,
     config: clone(state.config),
@@ -523,7 +667,15 @@ function bootstrap(state, user) {
     events: clone(state.events.filter((e) => e.active)),
     announcements: clone(state.announcements.filter((a) => a.active)),
     activity: clone(arr(state.activities).filter((a) => !guild || a.guild_id === guild.id).slice(0, 20)),
-    guilds: clone(state.guilds),
+    guilds: clone(state.guilds.map((g) => ({
+      id: g.id, key: g.key, name: g.name, color: g.color, emblem: g.emblem,
+      motto: g.motto, leader_id: g.leader_id,
+      leader_name: charById(state, g.leader_id)?.name || null,
+      has_custom_logo: !!g.logo_data,
+      members: state.guildMembers.filter((m) => m.guild_id === g.id).length,
+      score: state.guildMembers.filter((m) => m.guild_id === g.id)
+        .reduce((sum, m) => sum + num(charById(state, m.character_id)?.level), 0),
+    }))),
     serverTime: nowIso(),
   };
 }
@@ -590,7 +742,12 @@ export function handleRpgRpc(name, body = {}, db, user) {
       }
     }
     const guild = state.guilds.find((g) => g.division_key === divKey) || state.guilds.find((g) => g.key === "central");
-    if (guild) state.guildMembers.push({ guild_id: guild.id, character_id: character.id, role: "member", joined_at: nowIso() });
+    if (guild) {
+      const hasLeader = state.guildMembers.some((m) => m.guild_id === guild.id && m.role === "leader");
+      const role = hasLeader ? "member" : "leader";
+      if (!hasLeader) { guild.leader_id = character.id; guild.updated_at = nowIso(); }
+      state.guildMembers.push({ guild_id: guild.id, character_id: character.id, role, joined_at: nowIso() });
+    }
     state.titles.push({ character_id: character.id, title_key: "fresh_grad", granted_at: nowIso() });
     addTransaction(state, character, "starting_balance", "IDR", character.rupiah, {});
     state.metrics[character.id] = { level: 1, career_rank: 1 };
@@ -909,9 +1066,201 @@ export function handleRpgRpc(name, body = {}, db, user) {
       const rows = state.guilds.map((g) => {
         const members = state.guildMembers.filter((m) => m.guild_id === g.id);
         const score = members.reduce((sum, m) => sum + num(charById(state, m.character_id)?.level), 0);
-        return { ...g, members: members.length, score };
+        return {
+          id: g.id, key: g.key, name: g.name, color: g.color, emblem: g.emblem,
+          description: g.description, division_key: g.division_key, motto: g.motto,
+          leader_id: g.leader_id, leader_name: charById(state, g.leader_id)?.name || null,
+          has_custom_logo: !!g.logo_data, members: members.length, score,
+        };
       }).sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
       return ok(rows);
+    }
+
+    case "rpg_my_guild": {
+      return ok(myGuild(state, character));
+    }
+
+    case "rpg_guild_join": {
+      const guildId = str(body.p_guild_id);
+      const guild = state.guilds.find((g) => g.id === guildId);
+      if (!guild) return fail(404, "Guild tidak ditemukan.");
+      const existing = guildRole(state, character);
+      if (existing) {
+        if (existing.guild_id === guildId) return ok(myGuild(state, character));
+        return fail(400, "Keluar dari guild sekarang sebelum bergabung dengan guild lain.");
+      }
+      const count = state.guildMembers.filter((m) => m.guild_id === guildId).length;
+      if (count >= 40) return fail(400, "Guild ini sudah penuh (maksimal 40 anggota).");
+      const role = guild.leader_id ? "member" : "leader";
+      if (!guild.leader_id) {
+        guild.leader_id = character.id;
+        guild.updated_at = nowIso();
+      }
+      state.guildMembers.push({ guild_id: guildId, character_id: character.id, role, joined_at: nowIso() });
+      logActivity(state, character, "guild_join", `${character.name} bergabung ke guild ${guild.name}.`, { role });
+      return ok(myGuild(state, character));
+    }
+
+    case "rpg_guild_leave": {
+      const membership = guildRole(state, character);
+      if (!membership) return fail(400, "Kamu belum tergabung di guild.");
+      const guild = state.guilds.find((g) => g.id === membership.guild_id);
+      if (guild && membership.role === "leader") {
+        const next = state.guildMembers
+          .filter((m) => m.guild_id === guild.id && m.character_id !== character.id)
+          .sort((a, b) => (a.role === "officer" ? 0 : 1) - (b.role === "officer" ? 0 : 1)
+            || String(a.joined_at).localeCompare(String(b.joined_at)))[0];
+        if (next) {
+          next.role = "leader";
+          guild.leader_id = next.character_id;
+        } else {
+          guild.leader_id = null;
+        }
+        guild.updated_at = nowIso();
+      }
+      logActivity(state, character, "guild_leave", `${character.name} keluar dari guild.`, { role: membership.role });
+      state.guildMembers = state.guildMembers.filter((m) => m.character_id !== character.id);
+      return ok({ ok: true });
+    }
+
+    case "rpg_guild_set_role": {
+      const targetId = str(body.p_character_id);
+      const role = str(body.p_role);
+      if (!["officer", "member"].includes(role)) return fail(400, "Role tidak valid.");
+      const mine = guildRole(state, character);
+      if (!mine || mine.role !== "leader") return fail(403, "Hanya leader guild yang dapat mengubah role.");
+      const target = state.guildMembers.find((m) => m.guild_id === mine.guild_id && m.character_id === targetId);
+      if (!target) return fail(404, "Anggota tidak ditemukan.");
+      if (target.role === "leader") return fail(400, "Gunakan transfer leadership untuk memindahkan leader.");
+      target.role = role;
+      logActivity(state, character, "guild_role", `${charById(state, targetId)?.name || "Anggota"} menjadi ${role}.`, { character_id: targetId, role });
+      return ok(myGuild(state, character));
+    }
+
+    case "rpg_guild_transfer_leader": {
+      const targetId = str(body.p_character_id);
+      const mine = guildRole(state, character);
+      if (!mine || mine.role !== "leader") return fail(403, "Hanya leader guild yang dapat memindahkan leadership.");
+      const target = state.guildMembers.find((m) => m.guild_id === mine.guild_id && m.character_id === targetId);
+      if (!target) return fail(404, "Anggota tidak ditemukan.");
+      if (target.character_id === character.id) return ok(myGuild(state, character));
+      const old = state.guildMembers.find((m) => m.character_id === character.id);
+      if (old) old.role = "officer";
+      target.role = "leader";
+      const guild = state.guilds.find((g) => g.id === mine.guild_id);
+      if (guild) { guild.leader_id = targetId; guild.updated_at = nowIso(); }
+      logActivity(state, character, "guild_leader", `${charById(state, targetId)?.name || "Anggota"} menjadi leader guild.`, { character_id: targetId });
+      return ok(myGuild(state, character));
+    }
+
+    case "rpg_guild_kick": {
+      const targetId = str(body.p_character_id);
+      const mine = guildRole(state, character);
+      if (!mine || !["leader", "officer"].includes(mine.role)) return fail(403, "Hanya leader atau officer yang dapat mengeluarkan anggota.");
+      const target = state.guildMembers.find((m) => m.guild_id === mine.guild_id && m.character_id === targetId);
+      if (!target) return fail(404, "Anggota tidak ditemukan.");
+      if (target.role === "leader") return fail(400, "Leader tidak dapat dikeluarkan.");
+      if (mine.role === "officer" && target.role === "officer") return fail(400, "Officer tidak dapat mengeluarkan officer lain.");
+      logActivity(state, character, "guild_kick", `${charById(state, targetId)?.name || "Anggota"} dikeluarkan dari guild.`, { character_id: targetId });
+      state.guildMembers = state.guildMembers.filter((m) => !(m.guild_id === mine.guild_id && m.character_id === targetId));
+      return ok(myGuild(state, character));
+    }
+
+    case "rpg_guild_update_profile": {
+      const mine = guildRole(state, character);
+      if (!mine || !["leader", "officer"].includes(mine.role)) return fail(403, "Hanya leader atau officer yang dapat mengubah identitas guild.");
+      const motto = str(body.p_motto);
+      const logo = str(body.p_logo_data);
+      const banner = str(body.p_banner_data);
+      const bannerName = str(body.p_banner_name);
+      if (motto.length > 120) return fail(400, "Motto guild maksimal 120 karakter.");
+      if (bannerName.length > 60) return fail(400, "Nama banner maksimal 60 karakter.");
+      const dataUrl = /^data:image\/(png|jpeg|webp);base64,/;
+      if (logo && (!dataUrl.test(logo) || logo.length > 180000)) return fail(400, "Logo harus PNG/JPEG/WebP dan maksimal 180 KB.");
+      if (banner && (!dataUrl.test(banner) || banner.length > 300000)) return fail(400, "Banner harus PNG/JPEG/WebP dan maksimal 300 KB.");
+      const guild = state.guilds.find((g) => g.id === mine.guild_id);
+      if (!guild) return fail(404, "Guild tidak ditemukan.");
+      guild.motto = motto;
+      guild.logo_data = logo;
+      guild.banner_data = banner;
+      guild.banner_name = bannerName;
+      guild.updated_at = nowIso();
+      logActivity(state, character, "guild_profile", `${character.name} memperbarui identitas guild.`, { has_logo: !!logo, has_banner: !!banner });
+      return ok(myGuild(state, character));
+    }
+
+    case "rpg_guild_war_start": {
+      const mine = guildRole(state, character);
+      if (!mine) return fail(400, "Gabung guild dulu untuk mengikuti Guild War.");
+      const week = guildWarWeek();
+      let run = state.guildWarRuns.find((r) => r.war_key === week && r.character_id === character.id);
+      if (run) {
+        if (run.submitted_at) return fail(400, "Run Guild War minggu ini sudah diselesaikan.");
+        if (new Date(run.expires_at).getTime() < Date.now()) {
+          state.guildWarRuns = state.guildWarRuns.filter((r) => r !== run);
+          run = null;
+        } else {
+          return ok({ runId: run.id, tasks: publicWarTasks(run.tasks), expiresAt: run.expires_at, already: true });
+        }
+      }
+      const tasks = guildWarTasks();
+      run = {
+        id: crypto.randomUUID(), war_key: week, guild_id: mine.guild_id,
+        character_id: character.id, tasks, phase1: {}, phase2: {}, phase3: {},
+        breakdown: {}, score: 0, duration_ms: 0,
+        expires_at: new Date(Date.now() + 20 * 60 * 1000).toISOString(),
+        submitted_at: null, created_at: nowIso(),
+      };
+      state.guildWarRuns.push(run);
+      logActivity(state, character, "guild_war_start", `${character.name} memulai Toll Corridor.`, { war: week });
+      return ok({ runId: run.id, tasks: publicWarTasks(tasks), expiresAt: run.expires_at, already: false });
+    }
+
+    case "rpg_guild_war_submit": {
+      const run = state.guildWarRuns.find((r) => r.id === str(body.p_run_id) && r.character_id === character.id);
+      if (!run) return fail(404, "Run Guild War tidak ditemukan.");
+      if (run.submitted_at) return fail(400, "Run ini sudah disubmit.");
+      if (new Date(run.expires_at).getTime() < Date.now()) return fail(400, "Waktu run sudah habis.");
+      const mine = guildRole(state, character);
+      if (!mine || mine.guild_id !== run.guild_id) return fail(403, "Kamu bukan anggota guild run ini.");
+      const duration = num(body.p_duration_ms);
+      if (duration < 15000 || duration > 180000) return fail(400, "Durasi run tidak valid.");
+      const p1 = body.p_phase1?.sequence;
+      const p2 = body.p_phase2?.gates;
+      const budget = body.p_phase3?.budget;
+      if (!Array.isArray(p1) || p1.length !== 5 || p1.some((v) => !Number.isInteger(v) || v < 0 || v > 3)) return fail(400, "Jawaban sinyal harus 5 langkah.");
+      if (!Array.isArray(p2) || p2.length !== 8 || p2.some((v) => !Number.isInteger(v) || v < 0 || v > 2)) return fail(400, "Jawaban gerbang harus 8 kendaraan.");
+      if (!Array.isArray(budget) || budget.length !== 3 || budget.some((v) => !Number.isInteger(v) || v < 0 || v > 9)) return fail(400, "Anggaran tidak valid.");
+      if (budget.reduce((a, b) => a + b, 0) !== 9) return fail(400, "Anggaran harus tepat 9 token.");
+      const seq = run.tasks.phase1.sequence;
+      let correct1 = 0;
+      for (let i = 0; i < 5; i++) if (p1[i] === seq[i]) correct1 += 1;
+      let correct2 = 0;
+      for (let i = 0; i < 8; i++) if (p2[i] === run.tasks.phase2.vehicles[i].gate) correct2 += 1;
+      let s1 = correct1 * 6;
+      let s2 = correct2 * 5;
+      const penalty = duration > 45000 ? Math.min(s2, Math.floor((duration - 45000) / 5000)) : 0;
+      s2 = Math.max(0, s2 - penalty);
+      const mins = run.tasks.phase3.mins;
+      const boost = run.tasks.phase3.boost;
+      const minOk = budget[0] >= mins[0] && budget[1] >= mins[1] && budget[2] >= mins[2];
+      const boostOk = Math.max(...budget) >= 4;
+      const s3 = minOk && boostOk ? 30 : minOk ? 15 : 0;
+      const good = s1 === 30 && s2 === 40 && s3 === 30 ? 1 : 0;
+      const total = Math.min(100, s1 + s2 + s3);
+      run.phase1 = { sequence: p1 };
+      run.phase2 = { gates: p2 };
+      run.phase3 = { budget };
+      run.breakdown = { phase1: s1, phase2: s2, phase3: s3, penalty, good_run: good };
+      run.score = total;
+      run.duration_ms = duration;
+      run.submitted_at = nowIso();
+      logActivity(state, character, "guild_war_finish", `${character.name} menyelesaikan Toll Corridor dengan skor ${total}.`, { score: total, phase1: s1, phase2: s2, phase3: s3 });
+      return ok({ ok: true, runId: run.id, score: total, breakdown: run.breakdown });
+    }
+
+    case "rpg_guild_war_status": {
+      return ok(guildWarStatus(state, character));
     }
 
     case "rpg_directory": {

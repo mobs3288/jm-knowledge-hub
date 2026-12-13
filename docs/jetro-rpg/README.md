@@ -16,7 +16,7 @@ Use the local demo accounts from `scripts/local_fixtures.mjs` (`owner@local.test
 
 ## Production
 
-`python build.py --env production` requires `SUPABASE_URL` and `SUPABASE_ANON_KEY`. The page uses `env-config.js` and the existing `jmhub.auth` session. Apply `migration/41_jetro_rpg.sql` and `migration/42_daily_missions.sql` through the normal migration workflow, in order after `40_announcements.sql`.
+`python build.py --env production` requires `SUPABASE_URL` and `SUPABASE_ANON_KEY`. The page uses `env-config.js` and the existing `jmhub.auth` session. Apply `migration/41_jetro_rpg.sql`, `migration/42_daily_missions.sql` and `migration/43_guilds.sql` through the normal migration workflow, in order after `40_announcements.sql`.
 
 ## Architecture
 
@@ -33,6 +33,7 @@ assets/jetro-rpg/rpg-admin.js       JETRO RPG tab in the existing admin page
 scripts/local_rpg.mjs               local server simulation of the SQL rules
 migration/41_jetro_rpg.sql          tables, RLS, RPCs, seeds
 migration/42_daily_missions.sql     extra daily missions + 3-mission daily bonus
+migration/43_guilds.sql             joinable guilds, banners, roles + weekly guild war
 scripts/generate_rpg_assets.py      deterministic pixel-art and audio pipeline
 scripts/audit_rpg_world.py          static map/collision/placement audit
 ```
@@ -42,7 +43,7 @@ scripts/audit_rpg_world.py          static map/collision/placement audit
 - `rpg_characters` is one row per approved `profiles` member. The public avatar profile is exposed through `rpg_characters_public`, not by opening the private character row.
 - Every economy mutation is a `security definer` RPC: purchase, quest reward, exchange, stock trade, career reward, admin adjustment. Clients have no insert/update/delete grants on RPG tables.
 - RLS is enabled on every RPG table. Content is readable only by approved members. Inventory, quests, transactions, portfolio, DMs and reports are owner-scoped. Admin reads and writes require `is_hub_admin()`.
-- Movement is **never** written to PostgreSQL. It uses Supabase Realtime Presence/Broadcast in production and `BroadcastChannel` in local mode.
+- Movement is **never** written to PostgreSQL. It uses Supabase Realtime Presence/Broadcast in production and `BroadcastChannel` in local mode. The realtime client reconnects with exponential backoff; an admin can force a reconnect from the debug HUD.
 - Room presence/movement use public Supabase Realtime channels and carry only cosmetic state. Room chat and private messages are never broadcast on those channels: they are written through RPCs and read under table RLS. DMs are RPC/polling based, not public channels.
 - Chat is rate-limited server-side (default 30 messages/24h, 200 characters). DMs are recipient-checked. Moderation actions are written to `rpg_admin_audit`.
 
@@ -74,13 +75,15 @@ Tap-to-walk uses BFS pathfinding over the collision grid. The **Unstuck / Kembal
 - **Rooms:** Jetro Plaza (HQ), Training Academy, Guild Hall, Shopping District, Arcade, Hall of Legends, HQ Lobby, Executive Floor, Dirut Office. Executive access is rank-gated; Dirut office is rank 8.
 - **Quests:** main, side, daily, weekly, group/corporate, event, secret. Rewards are granted by the server.
 - **Career:** configurable `rpg_positions` ladder (Intern → Dirut), Career XP, perks, titles, org chart, expandable/searchable directory.
-- **Guilds:** mapped from JMKH divisions, guild board, members, activity feed, division quests.
+- **Guilds:** joinable guilds with leader/officer/member roles, transfer leadership, kick/promote, guild activity, a logo and banner uploader, a permanent big banner on the Guild Hall pillar, and an officer-only 5-second banner placement that is broadcast to the room. Guild images are compressed on the client and stored as size-checked data URLs in `rpg_guilds` (no public storage bucket).
+- **Guild War:** weekly **Toll Corridor** run, one attempt per character per week. Three phases: Signal Relay (memory sequence), Toll Dispatch (route 8 vehicles to the correct gates under time pressure), and Crisis Budget (allocate exactly 9 tokens across three posts with minimums and a 4+ requirement). Guild score uses the best 5 runs, plus a division-diversity bonus and a flawless-run bonus, so it is not a raw point total.
 - **Shop/inventory:** 44 cosmetic items, rarity, levels/ranks, colour variants, item previews on the shop and buy dialog.
 - **Daily login wheel:** one spin per day (Asia/Jakarta reset), server-authoritative weighted prizes, 1% jackpot (Rp 1.000.000 + 100 JET + 250 Career XP + title + gold cap). The panel auto-opens once per browser session when a spin is available; the HUD badge stays until used.
 - **Daily mission board:** eight rotating daily missions, always visible at the top of the Misi panel and in the quest board. Claiming three daily missions unlocks one server-authoritative daily bonus (Rp 500 + 2 JET + 40 XP + 30 Career XP) through `rpg_daily_bonus`. The bottom-bar Misi badge shows how many missions are still open. Missions include check-in, chat, emotes, room exploration, the Academy quiz, Reflex Rush, photo spot and the daily spin.
 - **World activities:** NPCs with hints/dialogue, the Academy five-question quiz, and the Arcade Reflex Rush mini-game. Both mini-games feed the daily mission tracker, with scores kept locally.
 - **Social:** room chat, private messages, emotes, online presence, leaderboards, announcements, moderation/reporting.
 - **Admin:** quick in-game admin panel plus the full JETRO RPG tab in `admin.html` (economy, rank, ban, announcements, config, divisions/positions, audit).
+- **Admin debug:** owner/admin settings expose an FPS console, a collision overlay, player tile/telemetry, realtime state, Unstuck, respawn and reconnect controls. The overlay and FPS controls are hidden/disabled for non-admin accounts.
 
 ## Asset pipeline and contracts
 
@@ -107,7 +110,7 @@ python scripts/audit_rpg_world.py
 node tests/local-server-check.mjs
 ```
 
-The local-server check covers RPG character creation, duplicate prevention, quests, daily spin (once per day), the three-mission daily bonus (once per day), chat limits, live FX sync, stock trades, executive-room denial, admin boundaries and leaderboards. Browser QA should cover 360/390, 768, 1024 and 1440 px widths.
+The local-server check covers RPG character creation, duplicate prevention, quests, daily spin (once per day), the three-mission daily bonus (once per day), guild join/leave and banner data, the weekly guild-war run, chat limits, live FX sync, stock trades, executive-room denial, admin boundaries and leaderboards. Browser QA should cover 360/390, 768, 1024 and 1440 px widths.
 
 ## Known limitations / production checklist
 
@@ -116,3 +119,5 @@ The local-server check covers RPG character creation, duplicate prevention, ques
 - `open.er-api.com` is a free reference-rate endpoint. For a production SLA, replace it with a licensed FX provider and a server-side scheduled update; the client RPC clamp/cooldown is a game safeguard, not a financial data feed.
 - The game uses an original 8-bit soundtrack; do not replace it with a copyrighted recording without a written licence.
 - Moderation is basic (delete message, mute/ban, reports). Add a full report queue UI if the community grows.
+- Guild logo/banner images are stored in the guild row as compressed data URLs (180 KB logo / 300 KB banner limits). If uploads grow, move them to a dedicated private storage bucket with signed URLs.
+- Guild War scoring is validated against server-generated tasks and one run per character per week; like all client-rendered minigames it cannot prove human input, but it rejects invalid shapes, impossible durations, duplicates and out-of-range values.

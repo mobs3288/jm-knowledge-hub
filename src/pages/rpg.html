@@ -199,6 +199,20 @@
 
     <div class="rpg-toast-stack" id="rpgToasts" aria-live="polite"></div>
     <div class="rpg-fps" id="rpgFps" hidden>60 fps</div>
+    <aside class="rpg-debug-hud" id="rpgDebugHud" hidden aria-label="Admin debug">
+      <div class="rpg-debug-head"><b>ADMIN DEBUG</b><span id="debugFps">--</span></div>
+      <div class="rpg-debug-row"><span>Room</span><b id="debugRoom">-</b></div>
+      <div class="rpg-debug-row"><span>Posisi</span><b id="debugCoords">-</b></div>
+      <div class="rpg-debug-row"><span>Collision</span><b id="debugCollision">-</b></div>
+      <div class="rpg-debug-row"><span>Realtime</span><b id="debugRealtime">-</b></div>
+      <div class="rpg-debug-actions">
+        <button type="button" class="rpg-btn sm" id="debugUnstick">Unstuck</button>
+        <button type="button" class="rpg-btn ghost sm" id="debugSpawn">Ke Spawn</button>
+        <button type="button" class="rpg-btn ghost sm" id="debugReconnect">Reconnect</button>
+        <button type="button" class="rpg-btn ghost sm" id="debugClose">Tutup</button>
+      </div>
+      <p class="rpg-muted">Merah = sel collision. Hijau = petak pemain. Hanya admin.</p>
+    </aside>
   </div>
 
   <!-- slide-out drawer: navigation + quick actions -->

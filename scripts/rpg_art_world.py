@@ -279,6 +279,28 @@ def mounted_panel_x(img, d, iso, y0, y1, x, z0, z1, panel, frame=(40, 44, 54, 25
     paste_on_face(img, panel, iso, "x", x + 0.002, y0 + inset, y1 - inset, z0 + 2, z1 - 2)
 
 
+def guild_banner_frame() -> Image.Image:
+    """Two stone pillars and a crossbeam used as the guild banner mount."""
+    w, h = 320, 240
+    img, d = new_obj(w, h)
+    iso = Iso(160, 200)
+    object_shadow(d, 160, 226, 92, 13, 42)
+    for x in (-2.0, 2.0):
+        iso_box(d, iso, x - 0.18, -0.18, x + 0.18, 0.18, 8, (92, 96, 108, 255), (68, 72, 84, 255), (50, 54, 64, 255))
+        iso_box(d, iso, x - 0.14, -0.14, x + 0.14, 0.14, 128, (204, 198, 184, 255), (174, 168, 154, 255), (142, 136, 124, 255))
+        iso_box(d, iso, x - 0.22, -0.22, x + 0.22, 0.22, 6, (245, 194, 32, 255), (204, 152, 20, 255), (166, 120, 14, 255))
+    # Crossbeam and gold finials.
+    iso_box(d, iso, -2.25, -0.16, 2.25, 0.16, 120, (214, 208, 194, 255), (182, 176, 162, 255), (148, 142, 130, 255))
+    iso_box(d, iso, -2.3, -0.2, 2.3, 0.2, 6, (245, 194, 32, 255), (204, 152, 20, 255), (166, 120, 14, 255))
+    for x in (-2.05, 2.05):
+        px, py = iso.pt(x, 0, 128)
+        d.ellipse([px - 9, py - 7, px + 9, py + 1], fill=(245, 194, 32, 255), outline=INK)
+    # Small mounting hooks so the cloth reads as hanging from the beam.
+    for x in (-1.5, -0.75, 0.75, 1.5):
+        px, py = iso.pt(x, 0, 118)
+        d.line([(px, py), (px, py + 7)], fill=(72, 64, 54, 255), width=2)
+    return img
+
 def tree(variant: int = 0) -> Image.Image:
     img, d = new_obj(112, 142)
     cx, cy = 56, 128
@@ -445,7 +467,7 @@ def photo_spot() -> Image.Image:
     # floor pad
     iso_box(d, iso, -2.0, -1.4, 2.0, 1.4, 3, (218, 214, 202, 255), (192, 188, 176, 255), (168, 164, 152, 255))
     # pillars
-    for x in (-1.55, 1.55):
+    for x in (-2.0, 2.0):
         iso_box(d, iso, x - 0.18, -0.18, x + 0.18, 0.18, 62, (44, 88, 148, 255), (30, 68, 122, 255), (24, 54, 100, 255))
         d.polygon(face_quad(iso, "y", 0.18, x - 0.16, x + 0.16, 58, 62), fill=(245, 196, 32, 255), outline=INK)
     # top beam
@@ -1800,11 +1822,16 @@ def build_plaza():
     paint(g, 9, 12, 11, 27, "pavement")
     paint(g, 32, 12, 34, 27, "pavement")
     objects = []
-    objects.append(obj("hq", "hq_building", 21, 8, 18, 7, interactive={
+    hq = obj("hq", "hq_building", 21, 8, 18, 7, interactive={
         "type": "hq_entrance", "title": "Jasa Marga Headquarters",
         "text": "Kantor Pusat Jasa Marga. Masuk ke lobby, atau baca informasi perusahaan.",
-        "action": "Masuk HQ", "to": "hq_lobby",
-    }, label="JASA MARGA HQ"))
+        "action": "Masuk HQ", "to": "hq_lobby", "radius": 2.4,
+    }, label="JASA MARGA HQ")
+    # The rendered building is the office slab; the white apron in front is
+    # walkable plaza. Blocking the full 18x7 base pushed an invisible wall
+    # several tiles into the plaza.
+    hq["blocked"] = [[x, y] for y in range(8, 12) for x in range(22, 38)]
+    objects.append(hq)
     objects.append(obj("monument", "monument", 17, 21, 3, 2, interactive={
         "type": "monument", "title": "Monumen Jasa Marga",
         "text": "JASA MARGA — membangun jalan tol untuk negeri. JETRO ROADSTER Batch 2 2026.",
@@ -1838,12 +1865,12 @@ def build_plaza():
         "type": "sit", "title": "Meja Kafe", "text": "Duduk dan nikmati suasana plaza.",
     }))
     # benches
-    for i, (x, y) in enumerate([(13, 15), (28, 15), (14, 26), (28, 26), (10, 23), (33, 18)]):
+    for i, (x, y) in enumerate([(13, 15), (36, 15), (14, 26), (28, 26), (10, 23), (33, 18)]):
         objects.append(obj(f"bench_{i}", "bench", x, y, 2, 1, interactive={
             "type": "sit", "title": "Bangku Plaza", "text": "Duduk sebentar dan sapa Roadster lain.",
         }))
     # street lights
-    for i, (x, y) in enumerate([(12, 13), (30, 16), (12, 27), (34, 27), (4, 27), (39, 27)]):
+    for i, (x, y) in enumerate([(12, 13), (33, 16), (12, 27), (34, 27), (4, 27), (39, 27)]):
         objects.append(obj(f"lamp_{i}", "streetlight", x, y, 1, 1))
     # trees
     for i, (x, y) in enumerate([(3, 4), (6, 4), (9, 4), (37, 4), (40, 4), (3, 12), (4, 20), (40, 12), (42, 22),
@@ -1870,6 +1897,7 @@ def build_plaza():
     # roadster marker is drawn on the ground: keep it non-blocking
     # portals
     portals = [
+        {"id": "p_hq", "x": 30, "y": 15, "to": "hq_lobby", "label": "Jasa Marga HQ", "spawn": [15, 16], "noClear": True},
         {"id": "p_academy", "x": 3, "y": 19, "to": "academy", "label": "Training Academy", "spawn": [15, 17]},
         {"id": "p_shopping", "x": 41, "y": 16, "to": "shopping", "label": "Shopping District", "spawn": [15, 17]},
         {"id": "p_guild", "x": 41, "y": 21, "to": "guild", "label": "Guild Hall", "spawn": [15, 17]},
@@ -1954,6 +1982,7 @@ def build_academy():
 def build_guild():
     w, h = 30, 24
     objects = [
+        obj("guild_banner_frame", "guild_banner_frame", 13, 7, 4, 1),
         obj("meeting_table", "meeting_table", 15, 11, 4, 2, interactive={
             "type": "guild", "title": "Meja Divisi", "text": "Ruang koordinasi guild divisi. Lihat papan guild dan tantangan bersama.",
             "action": "Buka guild",

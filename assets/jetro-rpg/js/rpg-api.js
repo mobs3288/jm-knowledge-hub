@@ -216,15 +216,36 @@
     timers: [],
     lastSent: 0,
     self: null,
+    desired: null,
+    retryCount: 0,
+    reconnectTimer: null,
 
     async connect(roomId, self) {
       this.disconnect();
+      this.desired = { roomId, self };
       this.room = roomId;
       this.uid = self.id;
       this.self = self;
-      if (this.mode === "local") this.connectLocal(roomId, self);
-      else await this.connectSupabase(roomId, self);
+      try {
+        if (this.mode === "local") this.connectLocal(roomId, self);
+        else await this.connectSupabase(roomId, self);
+      } catch (error) {
+        bus.dispatchEvent(new CustomEvent("realtime:status", { detail: "error" }));
+        this.scheduleReconnect();
+      }
       this.startHeartbeat();
+    },
+
+    scheduleReconnect() {
+      if (this.mode !== "supabase" || !this.desired || this.reconnectTimer) return;
+      if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+      const delay = Math.min(30000, 2000 * Math.pow(2, Math.min(4, this.retryCount++)));
+      this.reconnectTimer = setTimeout(() => {
+        this.reconnectTimer = null;
+        const want = this.desired;
+        if (!want) return;
+        this.connect(want.roomId, want.self).catch(() => this.scheduleReconnect());
+      }, delay);
     },
 
     connectLocal(roomId, self) {
@@ -268,14 +289,20 @@
       channel.on("broadcast", { event: "chat" }, (payload) => {
         bus.dispatchEvent(new CustomEvent("realtime:chat", { detail: payload }));
       });
+      channel.on("broadcast", { event: "guild_banner" }, (payload) => {
+        bus.dispatchEvent(new CustomEvent("realtime:guild-banner", { detail: payload }));
+      });
       channel.on("presence", { event: "sync" }, () => this.syncPresence());
       channel.subscribe(async (status) => {
         if (status === "SUBSCRIBED") {
+          this.retryCount = 0;
+          if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
           await channel.track(self);
           this.post({ type: "join", player: self });
           bus.dispatchEvent(new CustomEvent("realtime:status", { detail: "connected" }));
-        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
           bus.dispatchEvent(new CustomEvent("realtime:status", { detail: "error" }));
+          this.scheduleReconnect();
         }
       });
     },
@@ -326,6 +353,8 @@
         bus.dispatchEvent(new CustomEvent("realtime:emote", { detail: message }));
       } else if (message.type === "chat") {
         bus.dispatchEvent(new CustomEvent("realtime:chat", { detail: message }));
+      } else if (message.type === "guild_banner") {
+        bus.dispatchEvent(new CustomEvent("realtime:guild-banner", { detail: message }));
       }
     },
 
@@ -360,11 +389,30 @@
       this.post({ type: "chat", message });
     },
 
+    sendGuildBanner(banner) {
+      if (!banner?.bannerData) return;
+      this.post({
+        type: "guild_banner",
+        guildId: banner.guildId || "",
+        guildName: banner.guildName || "Guild",
+        bannerData: banner.bannerData,
+        bannerName: banner.bannerName || "",
+        duration: Math.max(1000, Math.min(5000, Number(banner.duration) || 5000)),
+        x: Number(banner.x) || 0,
+        y: Number(banner.y) || 0,
+      });
+    },
+
     startHeartbeat() {
       this.stopHeartbeat();
       this.timers.push(setInterval(() => {
         if (this.self) this.sendState({ ...this.self }, true);
       }, 2500));
+      this.timers.push(setInterval(() => {
+        if (this.mode === "supabase" && this.desired && this.channel && this.channel.state !== "joined") {
+          this.scheduleReconnect();
+        }
+      }, 8000));
       this.timers.push(setInterval(() => {
         const cutoff = Date.now() - 12_000;
         let changed = false;
@@ -382,6 +430,8 @@
 
     disconnect() {
       this.stopHeartbeat();
+      if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
+      this.desired = null;
       if (this.bc) {
         try { this.post({ type: "leave", id: this.uid }); } catch (e) {}
         try { this.bc.close(); } catch (e) {}

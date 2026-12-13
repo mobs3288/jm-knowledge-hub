@@ -64,6 +64,8 @@
       this.playerState.id = boot.playerId || "";
       this.roomObjects = [];
       this.roomAvatars = [];
+      this.guildBanner = null;
+      this.guildBannerSprite = null;
       this.path = [];
       this.keys = null;
       this.joystick = { x: 0, y: 0, active: false };
@@ -73,6 +75,9 @@
       this.lastPromptCheck = 0;
       this.lastFpsUpdate = 0;
       this.fps = 60;
+      this.debugEnabled = false;
+      this.debugLayer = null;
+      this.lastDebugDraw = 0;
       this.pausedByVisibility = false;
     }
 
@@ -254,7 +259,7 @@
             y0: obj.y,
             x1: obj.x + (obj.w || 1) - 0.1,
             y1: obj.y + (obj.h || 1) - 0.1,
-            radius: clamp(1.5 + Math.max(obj.w || 1, obj.h || 1) * 0.22, 1.7, 4.2),
+            radius: Number(obj.interactive.radius) || clamp(1.5 + Math.max(obj.w || 1, obj.h || 1) * 0.22, 1.7, 4.2),
           });
         }
       }
@@ -289,6 +294,7 @@
       }
 
       this.spawnNpcs();
+      this.renderGuildBanner();
 
       // Portals and the spawn must never be buried inside a collision cell.
       const makeWalkable = (x, y) => {
@@ -296,7 +302,8 @@
         if (this.collision && this.collision[y]) this.collision[y][x] = 0;
       };
       for (const portal of map.portals || []) {
-        for (let yy = portal.y - 1; yy <= portal.y + 1; yy++) {
+        if (portal.noClear) continue;
+        for (let yy = portal.y; yy <= portal.y + 1; yy++) {
           for (let xx = portal.x; xx <= portal.x + 1; xx++) makeWalkable(xx, yy);
         }
       }
@@ -304,6 +311,7 @@
       makeWalkable(Math.round(start.x), Math.round(start.y));
       makeWalkable(Math.round(start.x) + 1, Math.round(start.y));
       this.spawnPlayer(start);
+      this.drawDebugOverlay();
       this.applyViewportZoom();
       this.callbacks.onRoom?.({ room: contentRoom, map, spawn: start });
       if (!options.silent) {
@@ -321,6 +329,7 @@
       this.roomObjects = [];
       this.roomAvatars = [];
       this.npcs = [];
+      this.guildBannerSprite = null;
       this.player = null;
       this.currentTarget = null;
       for (const remote of this.remote.values()) { try { remote.container?.destroy(true); } catch (e) {} }
@@ -518,6 +527,70 @@
       }
     }
 
+    setDebug(value) {
+      this.debugEnabled = !!value;
+      if (!this.debugEnabled && this.debugLayer) {
+        this.debugLayer.destroy();
+        this.debugLayer = null;
+      }
+      if (this.debugEnabled) this.drawDebugOverlay();
+    }
+
+    getDebugInfo() {
+      if (!this.player || !this.map) return null;
+      const x = this.player.tx;
+      const y = this.player.ty;
+      const standing = this.canStand(x, y);
+      return {
+        room: this.roomId,
+        x: Number(x.toFixed(2)), y: Number(y.toFixed(2)),
+        tileX: Math.round(x), tileY: Math.round(y),
+        canStand: standing,
+        collision: !!this.tileBlocked(Math.round(x), Math.round(y)),
+        blockedCells: this.blocked.size,
+        fps: this.fps,
+      };
+    }
+
+    drawDebugOverlay() {
+      if (!this.debugEnabled || !this.map) return;
+      if (!this.debugLayer) {
+        this.debugLayer = this.add.graphics();
+        this.debugLayer.setDepth(900000);
+      }
+      const g = this.debugLayer;
+      g.clear();
+      const w = this.map.width;
+      const h = this.map.height;
+      const diamond = (tx, ty, fill, line, alpha = 0.3) => {
+        const p = toWorld(tx, ty);
+        g.fillStyle(fill, alpha);
+        g.lineStyle(1, line, 0.8);
+        g.beginPath();
+        g.moveTo(p.x, p.y - HALF_H);
+        g.lineTo(p.x + HALF_W, p.y);
+        g.lineTo(p.x, p.y + HALF_H);
+        g.lineTo(p.x - HALF_W, p.y);
+        g.closePath();
+        g.fillPath();
+        g.strokePath();
+      };
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          if (this.tileBlocked(x, y)) diamond(x, y, 0xf06a6a, 0xff9a9a, 0.2);
+        }
+      }
+      const px = Math.round(this.player.tx);
+      const py = Math.round(this.player.ty);
+      diamond(px, py, 0x50e090, 0xa8ffd0, 0.4);
+      for (const row of this.interactables) {
+        if (row.kind === "portal") continue;
+        const p = toWorld((row.x0 + row.x1) / 2, (row.y0 + row.y1) / 2);
+        g.lineStyle(1, 0xffe27a, 0.55);
+        g.strokeEllipse(p.x, p.y, row.radius * HALF_W * 2, row.radius * HALF_H * 2);
+      }
+    }
+
     screenDirection(dx, dy) {
       // Convert tile delta to screen delta. The avatar's four directions are
       // screen cardinals, not tile axes.
@@ -647,6 +720,152 @@
           this.remote.delete(id);
         }
       }
+    }
+
+    setGuildBanner(banner) {
+      this.guildBanner = banner && (banner.bannerData || banner.banner_data || banner.name)
+        ? {
+            guildId: banner.guildId || banner.id || "",
+            name: banner.name || banner.guildName || "Guild",
+            motto: banner.motto || "",
+            color: banner.color || "#2d6ba8",
+            bannerData: banner.bannerData || banner.banner_data || "",
+            bannerName: banner.bannerName || banner.banner_name || "",
+          }
+        : null;
+      if (this.roomId === "guild") this.renderGuildBanner();
+    }
+
+    shearGuildBanner(source) {
+      // A banner hanging on a south-facing isometric wall leans down-right.
+      // Shear the bitmap so its top and bottom edges follow the x-axis of the
+      // iso plane instead of facing the camera.
+      const out = document.createElement("canvas");
+      out.width = source.width;
+      out.height = source.height + Math.round(source.width * 0.5);
+      const ctx = out.getContext("2d");
+      ctx.setTransform(1, 0.5, 0, 1, 0, 0);
+      ctx.drawImage(source, 0, 0);
+      return out;
+    }
+
+    guildBannerCanvas(dataUrl, guild) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      const color = guild?.color || "#2d6ba8";
+      ctx.fillStyle = "#0a1422";
+      ctx.fillRect(0, 0, 512, 256);
+      const grad = ctx.createLinearGradient(0, 0, 512, 256);
+      grad.addColorStop(0, color);
+      grad.addColorStop(1, "#0b1524");
+      ctx.fillStyle = grad;
+      ctx.fillRect(8, 8, 496, 240);
+      ctx.strokeStyle = "#f5c220";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(10, 10, 492, 236);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 46px Segoe UI, Arial, sans-serif";
+      ctx.fillText((guild?.name || "GUILD").slice(0, 18), 256, 112);
+      ctx.fillStyle = "#ffe37a";
+      ctx.font = "700 22px Segoe UI, Arial, sans-serif";
+      ctx.fillText((guild?.motto || guild?.bannerName || "ROADSTER GUILD").slice(0, 34), 256, 155);
+      ctx.fillStyle = "rgba(255,255,255,.72)";
+      ctx.font = "600 16px Segoe UI, Arial, sans-serif";
+      ctx.fillText("JETRO GUILD BASE", 256, 210);
+      if (dataUrl) {
+        const img = new Image();
+        img.onload = () => {
+          const scale = Math.max(496 / img.width, 240 / img.height);
+          const sw = img.width * scale;
+          const sh = img.height * scale;
+          ctx.drawImage(img, 256 - sw / 2, 128 - sh / 2, sw, sh);
+          this.paintGuildBannerTexture(this.shearGuildBanner(canvas));
+        };
+        img.src = dataUrl;
+      } else {
+        this.paintGuildBannerTexture(this.shearGuildBanner(canvas));
+      }
+    }
+
+    paintGuildBannerTexture(canvas) {
+      if (!this.map || this.roomId !== "guild") return;
+      const frameObj = (this.map.objects || []).find((o) => o.id === "guild_banner_frame");
+      if (!frameObj) return;
+      if (this.guildBannerSprite) {
+        const old = this.guildBannerSprite;
+        try { old.destroy(); } catch (e) {}
+        this.roomObjects = this.roomObjects.filter((o) => o !== old);
+        this.guildBannerSprite = null;
+      }
+      const key = "guild-banner-mount";
+      if (this.textures.exists(key)) this.textures.remove(key);
+      this.textures.addCanvas(key, canvas);
+      const world = toWorld(frameObj.x + (frameObj.w || 1) / 2, frameObj.y + (frameObj.h || 1) / 2);
+      const sprite = this.add.image(world.x, world.y - 150, key);
+      sprite.setOrigin(0.5, 0.5);
+      sprite.setDisplaySize(120, 120);
+      sprite.setDepth((frameObj.y + (frameObj.h || 1)) * 100 + 2);
+      this.guildBannerSprite = sprite;
+      this.roomObjects.push(sprite);
+    }
+
+    renderGuildBanner() {
+      if (this.roomId !== "guild") return;
+      this.guildBannerCanvas(this.guildBanner?.bannerData || "", this.guildBanner || {});
+    }
+
+    showGuildBanner(payload = {}) {
+      if (!this.player || !payload.bannerData) return;
+      const duration = Math.max(1000, Math.min(5000, Number(payload.duration) || 5000));
+      const tx = Number.isFinite(Number(payload.x)) ? Number(payload.x) : this.player.tx;
+      const ty = Number.isFinite(Number(payload.y)) ? Number(payload.y) : this.player.ty;
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#0a1422";
+      ctx.fillRect(0, 0, 512, 256);
+      ctx.strokeStyle = "#f5c220";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(8, 8, 496, 240);
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.max(496 / img.width, 240 / img.height);
+        const sw = img.width * scale;
+        const sh = img.height * scale;
+        ctx.drawImage(img, 256 - sw / 2, 128 - sh / 2, sw, sh);
+        this.finishGuildBannerPlacement(this.shearGuildBanner(canvas), payload, tx, ty, duration);
+      };
+      img.src = payload.bannerData;
+    }
+
+    finishGuildBannerPlacement(canvas, payload, tx, ty, duration) {
+      if (!this.map) return;
+      const key = "guild-banner-temp-" + Date.now();
+      this.textures.addCanvas(key, canvas);
+      const world = toWorld(tx, ty);
+      const sprite = this.add.image(world.x, world.y - 118, key);
+      sprite.setOrigin(0.5, 0.5);
+      sprite.setDisplaySize(112, 112);
+      sprite.setDepth((ty + 1) * 100 + 40);
+      this.roomObjects.push(sprite);
+      const label = this.add.text(world.x, world.y - 174, "BANNER - " + (payload.guildName || "GUILD"), {
+        fontFamily: "Segoe UI, Arial, sans-serif", fontSize: "11px", fontStyle: "700",
+        color: "#101827", backgroundColor: "#f5c220", padding: { x: 6, y: 2 },
+      }).setOrigin(0.5, 0.5).setDepth((ty + 1) * 100 + 41);
+      this.roomObjects.push(label);
+      this.tweens.add({
+        targets: [sprite, label], alpha: 0,
+        delay: Math.max(300, duration - 900), duration: 900,
+        onComplete: () => {
+          try { sprite.destroy(); } catch (e) {}
+          try { label.destroy(); } catch (e) {}
+          if (this.textures.exists(key)) this.textures.remove(key);
+        },
+      });
     }
 
     remoteEmote(id, emote) {
@@ -1046,6 +1265,11 @@
         });
       }
 
+      if (this.debugEnabled && time - this.lastDebugDraw > 700) {
+        this.lastDebugDraw = time;
+        this.drawDebugOverlay();
+      }
+
       // FPS readout.
       if (time - this.lastFpsUpdate > 700) {
         this.lastFpsUpdate = time;
@@ -1203,6 +1427,10 @@
     bubble(id, text) { this.scene()?.bubbleFor(id, text); },
     remoteEmote(id, emote) { this.scene()?.remoteEmote(id, emote); },
     playEmote(emote) { this.scene()?.playEmote(emote); },
+    setDebug(value) { this.scene()?.setDebug(value); },
+    getDebugInfo() { return this.scene()?.getDebugInfo?.() || null; },
+    setGuildBanner(banner) { this.scene()?.setGuildBanner(banner); },
+    showGuildBanner(payload) { this.scene()?.showGuildBanner(payload); },
     setJoystick(x, y) { this.scene()?.setJoystick(x, y); },
     setRunning(value) { this.scene()?.setRunningToggle(value); },
     setSit(value) { this.scene()?.setSit(value); },

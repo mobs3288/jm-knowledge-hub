@@ -1030,6 +1030,68 @@ try {
     assert.equal(hug.status, 400, "chat length is enforced server-side");
   });
 
+  await test("JETRO RPG guilds support join/leave, roles, banner data and the weekly war", async () => {
+    const viewerTok = await login(base, "viewer@local.test");
+    const before = await api(base, "/rest/v1/rpc/rpg_my_guild", { method: "POST", body: "{}" }, viewerTok);
+    assert.equal(before.status, 200, before.text);
+    assert.ok(before.json?.id, "a new character starts in a division guild");
+    assert.ok(["leader", "member", "officer"].includes(before.json.member_role));
+
+    const leave = await api(base, "/rest/v1/rpc/rpg_guild_leave", { method: "POST", body: "{}" }, viewerTok);
+    assert.equal(leave.status, 200, leave.text);
+    const empty = await api(base, "/rest/v1/rpc/rpg_my_guild", { method: "POST", body: "{}" }, viewerTok);
+    assert.equal(empty.json, null);
+
+    const board = await api(base, "/rest/v1/rpc/rpg_guild_board", { method: "POST", body: "{}" }, viewerTok);
+    assert.equal(board.status, 200, board.text);
+    const target = board.json.find((g) => g.id !== before.json.id);
+    assert.ok(target, "the board lists another joinable guild");
+    const join = await api(base, "/rest/v1/rpc/rpg_guild_join", {
+      method: "POST", body: JSON.stringify({ p_guild_id: target.id }),
+    }, viewerTok);
+    assert.equal(join.status, 200, join.text);
+    assert.equal(join.json.id, target.id);
+    assert.ok(["leader", "officer", "member"].includes(join.json.member_role));
+
+    const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAFgwJ/lVn7WQAAAABJRU5ErkJggg==";
+    const profile = await api(base, "/rest/v1/rpc/rpg_guild_update_profile", {
+      method: "POST",
+      body: JSON.stringify({ p_motto: "Test motto", p_logo_data: png, p_banner_data: png, p_banner_name: "Test banner" }),
+    }, viewerTok);
+    assert.equal(profile.status, 200, profile.text);
+    assert.equal(profile.json.motto, "Test motto");
+    assert.equal(profile.json.banner_name, "Test banner");
+    assert.ok(profile.json.logo_data.startsWith("data:image/png;base64,"));
+
+    const warStart = await api(base, "/rest/v1/rpc/rpg_guild_war_start", { method: "POST", body: "{}" }, viewerTok);
+    assert.equal(warStart.status, 200, warStart.text);
+    assert.ok(warStart.json.runId);
+    assert.equal(warStart.json.tasks.phase2.vehicles.length, 8);
+    assert.equal(warStart.json.tasks.phase1.sequence.length, 5);
+    assert.equal(warStart.json.tasks.phase2.vehicles[0].gate, undefined, "hidden gate answers are not exposed");
+
+    const warSubmit = await api(base, "/rest/v1/rpc/rpg_guild_war_submit", {
+      method: "POST",
+      body: JSON.stringify({
+        p_run_id: warStart.json.runId,
+        p_phase1: { sequence: warStart.json.tasks.phase1.sequence },
+        p_phase2: { gates: [0, 0, 0, 0, 0, 0, 0, 0] },
+        p_phase3: { budget: [2, 4, 3] },
+        p_duration_ms: 30000,
+      }),
+    }, viewerTok);
+    assert.equal(warSubmit.status, 200, warSubmit.text);
+    assert.ok(warSubmit.json.score >= 0 && warSubmit.json.score <= 100);
+
+    const repeat = await api(base, "/rest/v1/rpc/rpg_guild_war_start", { method: "POST", body: "{}" }, viewerTok);
+    assert.equal(repeat.status, 400, "one guild war run per week");
+
+    const warStatus = await api(base, "/rest/v1/rpc/rpg_guild_war_status", { method: "POST", body: "{}" }, viewerTok);
+    assert.equal(warStatus.status, 200, warStatus.text);
+    assert.ok(Array.isArray(warStatus.json.standings));
+    assert.equal(warStatus.json.myRun.submitted, true);
+  });
+
   await test("store.reset() restores clean initial fixtures", async () => {
     const resetDb = store.reset();
     assert.equal(resetDb.users.length, 6);

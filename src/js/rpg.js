@@ -42,6 +42,8 @@
     leaderboardKind: "level",
     org: null,
     guildBoard: [],
+    guildDetail: null,
+    guildWar: null,
     adminOverview: null,
     adminMembers: [],
     adminQuery: "",
@@ -65,6 +67,7 @@
       showJoystick: !!coarse,
       reduceMotion: false,
       showFps: false,
+      debug: false,
     };
     try {
       const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
@@ -81,12 +84,34 @@
     document.body.classList.toggle("rpg-touch-on", showTouch);
     document.body.classList.toggle("rpg-joystick-off", state.settings.controlMode === "tap");
     document.body.classList.toggle("rpg-reduce-motion", !!state.settings.reduceMotion);
+    const admin = api.isAdmin();
+    if (!admin) {
+      state.settings.debug = false;
+      state.settings.showFps = false;
+    }
+    document.body.classList.toggle("rpg-debug", admin && !!state.settings.debug);
     const fps = $("#rpgFps");
-    if (fps) fps.hidden = !state.settings.showFps;
+    if (fps) fps.hidden = !(admin && state.settings.showFps && !state.settings.debug);
+    const debugHud = $("#rpgDebugHud");
+    if (debugHud) debugHud.hidden = !(admin && state.settings.debug);
+    NS.scene?.setDebug(admin && !!state.settings.debug);
     const audio = NS.audio.get();
     NS.audio.setMusic(audio.music);
     NS.audio.setSfx(audio.sfx);
     NS.audio.setMuted(audio.muted);
+  }
+
+  function updateDebugHud(fps) {
+    if (!state.settings.debug || !api.isAdmin()) return;
+    const info = NS.scene?.getDebugInfo?.();
+    if (!info) return;
+    const set = (id, value) => { const el = document.getElementById(id); if (el) el.textContent = value; };
+    set("debugFps", `${fps} fps`);
+    set("debugRoom", info.room || "-");
+    set("debugCoords", `${info.x}, ${info.y} - tile ${info.tileX},${info.tileY}`);
+    set("debugCollision", `${info.canStand ? "walkable" : "STUCK"} - ${info.blockedCells} blocked`);
+    const hud = $("#rpgDebugHud");
+    if (hud) hud.classList.toggle("stuck", !info.canStand);
   }
 
   function appearanceOf() {
@@ -249,6 +274,7 @@
       NS.ui.setRoom(state.room, state.character);
       if (state.room) NS.audio.ambient(state.room.ambient || "city");
       startPolling();
+      if (state.character) loadGuild();
       syncFxRate(false).catch(() => {});
       if (!marketTimer) marketTimer = setInterval(() => syncFxRate(false), 10 * 60 * 1000);
       setTimeout(() => {
@@ -267,6 +293,7 @@
       NS.ui.setRoom(room, spawn);
       NS.ui.setState(state);
       NS.audio.ambient(room.ambient || "city");
+      if (room.id === "guild") loadGuild();
       if (started) {
         connectRealtime();
         loadChat(true);
@@ -300,9 +327,18 @@
     onFps(fps) {
       const el = $("#rpgFps");
       if (el) el.textContent = fps + " fps";
+      updateDebugHud(fps);
     },
     onUserGesture() { NS.audio.unlock(); },
   };
+
+  function toggleAdminDebug() {
+    if (!api.isAdmin()) return;
+    state.settings.debug = !state.settings.debug;
+    saveSettings();
+    applySettings();
+    NS.ui.toast(state.settings.debug ? "Debug overlay aktif. FPS dan collision terlihat." : "Debug overlay dimatikan.", "info");
+  }
 
   async function connectRealtime() {
     if (!state.character || !state.room) return;
@@ -340,6 +376,10 @@
     if (id) NS.scene.remoteEmote(id, detail.emote);
     NS.audio.sfx("emote");
   });
+  api.bus.addEventListener("realtime:guild-banner", (event) => {
+    const detail = event.detail || {};
+    if (detail.bannerData) NS.scene.showGuildBanner(detail);
+  });
   api.bus.addEventListener("realtime:chat", (event) => {
     const message = event.detail?.message;
     if (!message) return;
@@ -347,8 +387,22 @@
     NS.scene.bubble(message.character_id, message.body);
     NS.audio.sfx("chat");
   });
+  let realtimeDown = false;
+  let lastRealtimeToast = 0;
   api.bus.addEventListener("realtime:status", (event) => {
-    if (event.detail === "error") NS.ui.toast("Koneksi realtime terputus. Coba muat ulang.", "error");
+    const ok = event.detail === "connected";
+    NS.ui.setRealtimeStatus?.(ok);
+    if (ok) {
+      if (realtimeDown) NS.ui.toast("Realtime tersambung kembali.", "success");
+      realtimeDown = false;
+      return;
+    }
+    const now = Date.now();
+    if (!realtimeDown || now - lastRealtimeToast > 30000) {
+      lastRealtimeToast = now;
+      NS.ui.toast("Koneksi realtime terputus. Menyambung ulang otomatis...", "error");
+    }
+    realtimeDown = true;
   });
 
   /* ---------------------------------------------------------------------
@@ -693,6 +747,199 @@
     });
   }
 
+  const WAR_LANES = [
+    { label: "A", symbol: "1", color: "#3f7a5a" },
+    { label: "B", symbol: "2", color: "#2d6ba8" },
+    { label: "C", symbol: "3", color: "#d98b1d" },
+    { label: "D", symbol: "4", color: "#8a4a5a" },
+  ];
+
+  function playGuildWar(run) {
+    const tasks = run?.tasks || {};
+    const runId = run?.runId;
+    const started = performance.now();
+    let host = null;
+    let phase = 1;
+    let seq = [];
+    let gates = [];
+    let gateIndex = 0;
+    let budget = [0, 0, 0];
+    let previewTimer = 0;
+    let clockTimer = 0;
+    const duration = () => Math.max(0, Math.round(performance.now() - started));
+    const sequence = Array.isArray(tasks.phase1?.sequence) ? tasks.phase1.sequence : [];
+    const vehicles = Array.isArray(tasks.phase2?.vehicles) ? tasks.phase2.vehicles : [];
+    const mins = Array.isArray(tasks.phase3?.mins) ? tasks.phase3.mins : [2, 3, 1];
+
+    const clearTimers = () => {
+      clearTimeout(previewTimer);
+      clearInterval(clockTimer);
+    };
+
+    const drawPhase1 = () => {
+      phase = 1;
+      seq = [];
+      let preview = true;
+      host.innerHTML = `<div class="rpg-war">
+        <div class="rpg-war-head"><span>TAHAP 1 / SIGNAL RELAY</span><b data-war-clock>0.0s</b></div>
+        <p class="rpg-muted">Hafalkan lima sinyal. Urutan disembunyikan setelah 3 detik.</p>
+        <div class="rpg-war-sequence" id="warSequence">
+          ${sequence.map((n, i) => `<span class="rpg-war-signal" data-signal="${n}" style="--lane:${WAR_LANES[n].color}">${WAR_LANES[n].symbol}<small>${i + 1}</small></span>`).join("")}
+        </div>
+        <div class="rpg-war-lanes" id="warLanes" hidden>
+          ${WAR_LANES.map((lane, i) => `<button type="button" class="rpg-war-lane" data-lane="${i}" style="--lane:${lane.color}">${lane.symbol}<small>${lane.label}</small></button>`).join("")}
+        </div>
+        <p class="rpg-war-progress" id="warSeqProgress">Masukkan 5 sinyal.</p>
+      </div>`;
+      clockTimer = setInterval(() => {
+        const el = host.querySelector("[data-war-clock]");
+        if (el) el.textContent = (duration() / 1000).toFixed(1) + "s";
+      }, 100);
+      previewTimer = setTimeout(() => {
+        preview = false;
+        const seqEl = host.querySelector("#warSequence");
+        const lanesEl = host.querySelector("#warLanes");
+        if (seqEl) seqEl.hidden = true;
+        if (lanesEl) lanesEl.hidden = false;
+        const label = host.querySelector("#warSeqProgress");
+        if (label) label.textContent = "Klik sinyal sesuai urutan.";
+      }, 3000);
+      for (const button of host.querySelectorAll("[data-lane]")) {
+        button.addEventListener("click", () => {
+          if (preview) return;
+          seq.push(Number(button.dataset.lane));
+          button.animate?.([{ transform: "scale(.94)" }, { transform: "scale(1)" }], { duration: 120 });
+          const label = host.querySelector("#warSeqProgress");
+          if (label) label.textContent = `${seq.length} / 5 sinyal.`;
+          if (seq.length >= 5) {
+            clearTimers();
+            drawPhase2();
+          }
+        });
+      }
+    };
+
+    const drawPhase2 = () => {
+      phase = 2;
+      gates = [];
+      gateIndex = 0;
+      const drawVehicle = () => {
+        if (gateIndex >= vehicles.length) { clearTimers(); drawPhase3(); return; }
+        const v = vehicles[gateIndex];
+        const type = v.type === "ambulance" ? "Ambulans" : v.type === "bus" ? "Bus Kota" : "Truk Logistik";
+        host.innerHTML = `<div class="rpg-war">
+          <div class="rpg-war-head"><span>TAHAP 2 / TOLL DISPATCH</span><b data-war-clock>${(duration() / 1000).toFixed(1)}s</b></div>
+          <p class="rpg-muted">Ambulans ke A. Truk berat (muatan 7+) ke B. Bus dengan escort ke A. Kendaraan lain ke C.</p>
+          <div class="rpg-war-vehicle">
+            <span class="rpg-chip">Kendaraan ${gateIndex + 1} / ${vehicles.length}</span>
+            <h3>${escapeHtml(type)}</h3>
+            <p>Muatan ${Number(v.load) || 0}${v.escort ? " - dikawal" : ""}</p>
+          </div>
+          <div class="rpg-war-gates">
+            <button type="button" class="rpg-war-gate a" data-gate="0"><b>A</b><span>Emergency</span></button>
+            <button type="button" class="rpg-war-gate b" data-gate="1"><b>B</b><span>Logistics</span></button>
+            <button type="button" class="rpg-war-gate c" data-gate="2"><b>C</b><span>Commuter</span></button>
+          </div>
+          <p class="rpg-war-progress">Pilih gerbang. Tidak ada feedback sampai hasil akhir.</p>
+        </div>`;
+        for (const button of host.querySelectorAll("[data-gate]")) {
+          button.addEventListener("click", () => {
+            gates.push(Number(button.dataset.gate));
+            gateIndex += 1;
+            drawVehicle();
+          });
+        }
+      };
+      clockTimer = setInterval(() => {
+        const el = host.querySelector("[data-war-clock]");
+        if (el) el.textContent = (duration() / 1000).toFixed(1) + "s";
+      }, 100);
+      drawVehicle();
+    };
+
+    const drawPhase3 = () => {
+      phase = 3;
+      budget = [0, 0, 0];
+      const labels = ["Gate", "Patrol", "Command"];
+      const render = () => {
+        const total = budget.reduce((a, b) => a + b, 0);
+        host.innerHTML = `<div class="rpg-war">
+          <div class="rpg-war-head"><span>TAHAP 3 / CRISIS BUDGET</span><b data-war-clock>${(duration() / 1000).toFixed(1)}s</b></div>
+          <p class="rpg-muted">Bagikan tepat 9 token. Minimum: Gate 2, Patrol 3, Command 1. Salah satu pos harus mendapat 4+ token.</p>
+          <div class="rpg-war-budget">
+            ${labels.map((label, i) => `<div class="rpg-war-budget-row">
+              <div><strong>${label}</strong><small>minimum ${mins[i]}</small></div>
+              <div class="rpg-war-stepper">
+                <button type="button" data-budget="${i}" data-delta="-1" aria-label="Kurangi ${label}">-</button>
+                <b>${budget[i]}</b>
+                <button type="button" data-budget="${i}" data-delta="1" aria-label="Tambah ${label}">+</button>
+              </div>
+            </div>`).join("")}
+          </div>
+          <div class="rpg-war-total ${total === 9 ? "ok" : ""}">${total} / 9 token terpakai</div>
+          <button type="button" class="rpg-btn" data-war-submit ${total === 9 ? "" : "disabled"}>Kirim Operasi</button>
+          <p class="rpg-war-progress" id="warSubmitHint">${total === 9 ? "Siap dikirim." : "Total harus tepat 9."}</p>
+        </div>`;
+        for (const button of host.querySelectorAll("[data-budget]")) {
+          button.addEventListener("click", () => {
+            const i = Number(button.dataset.budget);
+            const delta = Number(button.dataset.delta);
+            budget[i] = Math.max(0, Math.min(9, budget[i] + delta));
+            render();
+          });
+        }
+        host.querySelector("[data-war-submit]")?.addEventListener("click", async () => {
+          const button = host.querySelector("[data-war-submit]");
+          if (button) button.disabled = true;
+          try {
+            const result = await guildWarSubmit(
+              runId, { sequence: seq }, { gates }, { budget }, duration()
+            );
+            clearTimers();
+            drawResult(result);
+          } catch (error) {
+            if (button) button.disabled = false;
+          }
+        });
+      };
+      render();
+    };
+
+    const drawResult = (result) => {
+      const b = result.breakdown || {};
+      const bar = (label, value, max) => `<div class="rpg-war-result-row"><span>${label}</span><div class="rpg-progress"><i style="width:${Math.min(100, (value / max) * 100)}%"></i></div><b>${value}/${max}</b></div>`;
+      host.innerHTML = `<div class="rpg-war-result">
+        <div class="rpg-eyebrow">TOLL CORRIDOR SELESAI</div>
+        <h3>${result.score} / 100</h3>
+        <p>${result.score >= 80 ? "Operasi bersih. Guild mendapat kontribusi besar." : result.score >= 55 ? "Operasi solid, masih ada ruang untuk memperbaiki rute." : "Operasi berat. Evaluasi sinyal, rute, dan anggaran."}</p>
+        ${bar("Signal Relay", Number(b.phase1) || 0, 30)}
+        ${bar("Toll Dispatch", Number(b.phase2) || 0, 40)}
+        ${bar("Crisis Budget", Number(b.phase3) || 0, 30)}
+        ${b.penalty ? `<small class="rpg-muted">Penalti waktu: ${b.penalty} poin.</small>` : ""}
+        <div class="rpg-inline-actions">
+          <button type="button" class="rpg-btn ghost" data-war-close>Tutup</button>
+          <button type="button" class="rpg-btn" data-war-board>Lihat Klasemen</button>
+        </div>
+      </div>`;
+      host.querySelector("[data-war-close]")?.addEventListener("click", NS.ui.closeDialog);
+      host.querySelector("[data-war-board]")?.addEventListener("click", () => {
+        NS.ui.closeDialog();
+        openPanel("guild");
+      });
+    };
+
+    NS.ui.openDialog({
+      title: "Guild War - Toll Corridor",
+      wide: true,
+      body: `<div class="rpg-muted">Satu run per minggu. Skor terdiri dari tiga tahap; guild terbaik dinilai dari lima run teratas, keragaman divisi, dan run bersih.</div><div id="guildWarHost"></div>`,
+      actions: [{ label: "Keluar", ghost: true, onClick: () => { clearTimers(); NS.ui.closeDialog(); } }],
+      onOpen: (root) => {
+        host = root.querySelector("#guildWarHost");
+        drawPhase1();
+      },
+    });
+  }
+
   function handleInteract(target) {
     if (!target) {
       NS.ui.toast("Tidak ada yang bisa diinteraksi di dekatmu.", "info");
@@ -992,6 +1239,175 @@
     } catch (error) { console.warn(error.message); }
   }
 
+  async function loadGuild() {
+    try {
+      const [detail, board, war] = await Promise.all([
+        api.rpc("rpg_my_guild"),
+        api.rpc("rpg_guild_board"),
+        api.rpc("rpg_guild_war_status"),
+      ]);
+      state.guildDetail = detail || null;
+      state.guildBoard = board || [];
+      state.guildWar = war || null;
+      if (detail) state.guild = { ...(state.guild || {}), ...detail };
+      NS.scene.setGuildBanner(detail);
+      if (state.panel === "guild") NS.ui.refreshPanel();
+    } catch (error) { console.warn(error.message); }
+  }
+
+  async function guildJoin(guildId) {
+    try {
+      await api.rpc("rpg_guild_join", { p_guild_id: guildId });
+      NS.audio.sfx("quest_complete");
+      NS.ui.toast("Kamu bergabung ke guild.", "success");
+      await refresh();
+      await loadGuild();
+    } catch (error) { NS.ui.toast(error.message, "error"); }
+  }
+
+  async function guildLeave() {
+    try {
+      await api.rpc("rpg_guild_leave");
+      NS.audio.sfx("ui_click");
+      NS.ui.toast("Kamu keluar dari guild.", "info");
+      await refresh();
+      await loadGuild();
+    } catch (error) { NS.ui.toast(error.message, "error"); }
+  }
+
+  async function guildRole(characterId, role) {
+    try {
+      await api.rpc("rpg_guild_set_role", { p_character_id: characterId, p_role: role });
+      await loadGuild();
+      NS.ui.toast("Role anggota diperbarui.", "success");
+    } catch (error) { NS.ui.toast(error.message, "error"); }
+  }
+
+  async function guildTransfer(characterId) {
+    try {
+      await api.rpc("rpg_guild_transfer_leader", { p_character_id: characterId });
+      await loadGuild();
+      NS.ui.toast("Leadership guild dipindahkan.", "success");
+    } catch (error) { NS.ui.toast(error.message, "error"); }
+  }
+
+  async function guildKick(characterId) {
+    try {
+      await api.rpc("rpg_guild_kick", { p_character_id: characterId });
+      await loadGuild();
+      NS.ui.toast("Anggota dikeluarkan dari guild.", "info");
+    } catch (error) { NS.ui.toast(error.message, "error"); }
+  }
+
+  async function guildProfile(patch) {
+    try {
+      const current = state.guildDetail || {};
+      await api.rpc("rpg_guild_update_profile", {
+        p_motto: patch.motto !== undefined ? patch.motto : (current.motto || ""),
+        p_logo_data: patch.logo_data !== undefined ? patch.logo_data : (current.logo_data || ""),
+        p_banner_data: patch.banner_data !== undefined ? patch.banner_data : (current.banner_data || ""),
+        p_banner_name: patch.banner_name !== undefined ? patch.banner_name : (current.banner_name || ""),
+      });
+      await loadGuild();
+      NS.audio.sfx("purchase");
+      NS.ui.toast("Identitas guild disimpan.", "success");
+    } catch (error) { NS.ui.toast(error.message, "error"); }
+  }
+
+  function guildPlaceBanner() {
+    const guild = state.guildDetail;
+    if (!guild?.banner_data) { NS.ui.toast("Upload banner guild dulu.", "error"); return; }
+    if (!canManageGuild()) { NS.ui.toast("Hanya leader/officer yang dapat memasang banner.", "error"); return; }
+    if (Date.now() - (state.lastGuildBannerAt || 0) < 6000) {
+      NS.ui.toast("Banner baru saja dipasang. Tunggu sebentar.", "info");
+      return;
+    }
+    state.lastGuildBannerAt = Date.now();
+    const spot = NS.scene.getState() || { x: 0, y: 0 };
+    const payload = {
+      guildId: guild.id, guildName: guild.name, bannerData: guild.banner_data,
+      bannerName: guild.banner_name, duration: 5000, x: spot.x, y: spot.y,
+    };
+    NS.scene.showGuildBanner(payload);
+    NS.realtime.sendGuildBanner(payload);
+    NS.audio.sfx("emote");
+    NS.ui.toast("Banner guild dipasang selama 5 detik.", "success");
+  }
+
+  function canManageGuild() {
+    return ["leader", "officer"].includes(state.guildDetail?.member_role || state.guild?.member_role);
+  }
+
+  function compressGuildImage(file, maxW, maxH, maxBytes) {
+    return new Promise((resolve, reject) => {
+      if (!file || !/^image\/(png|jpeg|webp)$/i.test(file.type)) {
+        reject(new Error("File harus PNG, JPEG, atau WebP."));
+        return;
+      }
+      if (file.size > 4 * 1024 * 1024) {
+        reject(new Error("Ukuran file maksimal 4 MB."));
+        return;
+      }
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Gagal membaca file."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Gambar tidak dapat dibaca."));
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          canvas.width = maxW;
+          canvas.height = maxH;
+          const ctx = canvas.getContext("2d");
+          const scale = Math.max(maxW / img.width, maxH / img.height);
+          const sw = img.width * scale;
+          const sh = img.height * scale;
+          ctx.drawImage(img, (maxW - sw) / 2, (maxH - sh) / 2, sw, sh);
+          let data = canvas.toDataURL("image/webp", 0.82);
+          if (data.length > maxBytes) data = canvas.toDataURL("image/webp", 0.6);
+          if (data.length > maxBytes) {
+            reject(new Error("Gambar masih terlalu besar setelah dikompres. Pakai file yang lebih kecil."));
+            return;
+          }
+          resolve(data);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function guildUpload(kind, file) {
+    try {
+      if (!canManageGuild()) throw new Error("Hanya leader/officer yang dapat mengganti identitas guild.");
+      const isLogo = kind === "logo";
+      const data = await compressGuildImage(file, isLogo ? 160 : 640, isLogo ? 160 : 320, isLogo ? 180000 : 300000);
+      await guildProfile(isLogo ? { logo_data: data } : { banner_data: data });
+    } catch (error) { NS.ui.toast(error.message, "error"); }
+  }
+
+  async function guildWarStart() {
+    try {
+      const run = await api.rpc("rpg_guild_war_start");
+      await playGuildWar(run);
+    } catch (error) { NS.ui.toast(error.message, "error"); }
+  }
+
+  async function guildWarSubmit(runId, p1, p2, p3, durationMs) {
+    try {
+      const result = await api.rpc("rpg_guild_war_submit", {
+        p_run_id: runId, p_phase1: p1, p_phase2: p2, p_phase3: p3,
+        p_duration_ms: Math.max(15000, Math.round(durationMs)),
+      });
+      NS.audio.sfx("level_up");
+      NS.ui.toast(`Toll Corridor selesai: ${result.score}/100.`, "success");
+      await loadGuild();
+      return result;
+    } catch (error) {
+      NS.ui.toast(error.message, "error");
+      throw error;
+    }
+  }
+
   async function loadLeaderboard(kind = state.leaderboardKind || "level") {
     state.leaderboardKind = kind;
     try {
@@ -1033,7 +1449,7 @@
     state.panel = name;
     NS.ui.openPanel(name);
     if (name === "career") { loadOrg(); loadGuildBoard(); }
-    else if (name === "guild") { loadOrg(); loadGuildBoard(); }
+    else if (name === "guild") loadGuild();
     else if (name === "leaderboard") loadLeaderboard(state.leaderboardKind);
     else if (name === "market") { marketRefresh(); syncFxRate(false); }
     else if (name === "chat") { loadChat(true); if (state.dmTarget) loadDm(true); }
@@ -1252,7 +1668,18 @@
     onRespawn: respawn,
     onDailySpin: dailySpin,
     onDailyBonus: dailyBonus,
+    onGuildJoin: guildJoin,
+    onGuildLeave: guildLeave,
+    onGuildRole: guildRole,
+    onGuildTransfer: guildTransfer,
+    onGuildKick: guildKick,
+    onGuildProfile: guildProfile,
+    onGuildUpload: guildUpload,
+    onGuildBannerPlace: guildPlaceBanner,
+    onGuildWarStart: guildWarStart,
     onDeleteMessage: deleteMessage,
+    onAdminDebug: toggleAdminDebug,
+    onAdminReconnect: () => { NS.ui.setRealtimeStatus(false); connectRealtime().catch(() => {}); },
     onAdminAction: adminAction,
     onAdminSearch: adminSearch,
     onAdminAnnounce: adminAnnounce,
@@ -1275,6 +1702,11 @@
     $("#showJoystick")?.addEventListener("change", (e) => { state.settings.showJoystick = e.target.checked; saveSettings(); applySettings(); });
     $("#reduceMotion")?.addEventListener("change", (e) => { state.settings.reduceMotion = e.target.checked; saveSettings(); applySettings(); });
     $("#showFps")?.addEventListener("change", (e) => { state.settings.showFps = e.target.checked; saveSettings(); applySettings(); });
+    $("#adminDebug")?.addEventListener("change", (e) => { state.settings.debug = e.target.checked; saveSettings(); applySettings(); });
+    $("#debugUnstick")?.addEventListener("click", () => { NS.scene.respawn(); NS.ui.toast("Karakter dikembalikan ke spawn ruangan.", "info"); });
+    $("#debugSpawn")?.addEventListener("click", () => { NS.scene.respawn(); NS.ui.toast("Ke spawn ruangan.", "info"); });
+    $("#debugReconnect")?.addEventListener("click", () => { NS.ui.setRealtimeStatus(false); connectRealtime().catch(() => {}); });
+    $("#debugClose")?.addEventListener("click", () => { state.settings.debug = false; saveSettings(); applySettings(); });
   });
 
   function escapeHtml(value) {
@@ -1392,6 +1824,10 @@
   }
 
   window.addEventListener("resize", () => applySettings());
+  window.addEventListener("online", () => {
+    if (!state.character) return;
+    connectRealtime().catch(() => {});
+  });
   document.addEventListener("pointerdown", () => NS.audio.unlock(), { once: true, capture: true });
   document.addEventListener("keydown", () => NS.audio.unlock(), { once: true, capture: true });
   document.addEventListener("DOMContentLoaded", boot);
