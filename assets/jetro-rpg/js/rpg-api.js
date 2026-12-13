@@ -250,7 +250,7 @@
       const topic = "rpg:room:" + roomId;
       const channel = this.client.channel(topic, {
         config: {
-          private: true,
+          private: false,
           broadcast: { self: false, ack: false },
           presence: { key: self.id },
         },

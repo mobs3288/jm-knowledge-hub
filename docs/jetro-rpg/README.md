@@ -42,7 +42,7 @@ scripts/audit_rpg_world.py          static map/collision/placement audit
 - Every economy mutation is a `security definer` RPC: purchase, quest reward, exchange, stock trade, career reward, admin adjustment. Clients have no insert/update/delete grants on RPG tables.
 - RLS is enabled on every RPG table. Content is readable only by approved members. Inventory, quests, transactions, portfolio, DMs and reports are owner-scoped. Admin reads and writes require `is_hub_admin()`.
 - Movement is **never** written to PostgreSQL. It uses Supabase Realtime Presence/Broadcast in production and `BroadcastChannel` in local mode.
-- Room and DM channel policies are topic-scoped in the guarded `realtime.messages` block. If a Supabase project does not expose that table, the block is skipped.
+- Room presence/movement use public Supabase Realtime channels and carry only cosmetic state. Room chat and private messages are never broadcast on those channels: they are written through RPCs and read under table RLS. DMs are RPC/polling based, not public channels.
 - Chat is rate-limited server-side (default 30 messages/24h, 200 characters). DMs are recipient-checked. Moderation actions are written to `rpg_admin_audit`.
 
 ### Economy
@@ -109,7 +109,7 @@ The local-server check covers RPG character creation, duplicate prevention, ques
 ## Known limitations / production checklist
 
 - The SQL migration was executed end-to-end against a local PostgreSQL instance with Supabase auth/profile/realtime stubs, including character creation, daily spin, quests, FX, stock trades, admin RPCs and leaderboards. It is still recommended to apply it to a staging Supabase project and verify RLS with real accounts before production.
-- Production Realtime private-channel policies depend on `realtime.messages` and `realtime.topic()`; the migration guards both. Confirm the channel authorization in the Supabase dashboard.
+- Production Realtime uses public room channels for cosmetic presence only. If you later enable private Supabase channels, `alter table realtime.messages` must run as the realtime owner, not the migration role.
 - `open.er-api.com` is a free reference-rate endpoint. For a production SLA, replace it with a licensed FX provider and a server-side scheduled update; the client RPC clamp/cooldown is a game safeguard, not a financial data feed.
 - The game uses an original 8-bit soundtrack; do not replace it with a copyrighted recording without a written licence.
 - Moderation is basic (delete message, mute/ban, reports). Add a full report queue UI if the community grows.

@@ -395,7 +395,7 @@
       const message = await api.rpc("rpg_chat_send", { p_room_id: state.character.room_id, p_body: text });
       NS.ui.appendChat(message);
       NS.scene.bubble(state.character.id, text);
-      NS.realtime.sendChat(message);
+      if (NS.realtime.mode === "local") NS.realtime.sendChat(message);
       NS.audio.sfx("chat");
       setTimeout(() => refresh().catch(() => {}), 600);
     } catch (error) {

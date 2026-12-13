@@ -177,8 +177,10 @@ class MigrationContractTests(unittest.TestCase):
                      "rpg_admin_overview", "rpg_admin_set_currency"):
             self.assertIn(f"function public.{name}", self.sql, name)
             self.assertRegex(self.sql, rf"grant execute on function public\.{name}\b")
-        self.assertIn("realtime.messages", self.sql)
-        self.assertIn("rpg:room:", self.sql)
+        api = (ROOT / "assets" / "jetro-rpg" / "js" / "rpg-api.js").read_text(encoding="utf-8")
+        self.assertIn("rpg:room:", api)
+        self.assertNotIn("alter table realtime.messages", self.sql)
+        self.assertNotIn("on realtime.messages", self.sql)
 
     def test_no_real_money_or_secret_material(self) -> None:
         lowered = self.sql.lower()

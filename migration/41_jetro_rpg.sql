@@ -2782,49 +2782,15 @@ on conflict (key) do update
       color=excluded.color, division_key=excluded.division_key;
 
 -- ---------------------------------------------------------------------------
--- 14. Realtime private-channel authorization (Supabase only)
+-- 14. Realtime channels
 -- ---------------------------------------------------------------------------
-do $$
-begin
-  if exists (
-    select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
-    where n.nspname = 'realtime' and c.relname = 'messages'
-  ) and exists (
-    select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'realtime' and p.proname = 'topic'
-  ) then
-    execute 'alter table realtime.messages enable row level security';
-
-    execute 'drop policy if exists "rpg_room_broadcast_read" on realtime.messages';
-    execute $p$
-      create policy "rpg_room_broadcast_read" on realtime.messages
-      for select to authenticated
-      using (
-        public.can_access_hub()
-        and (
-          public.rpg_is_admin()
-          or realtime.topic() = 'rpg:room:' || coalesce((select room_id from public.rpg_characters where user_id = auth.uid()), '')
-          or realtime.topic() = 'rpg:world'
-          or realtime.topic() = 'rpg:dm:' || auth.uid()::text
-        )
-      )
-    $p$;
-
-    execute 'drop policy if exists "rpg_room_broadcast_write" on realtime.messages';
-    execute $p$
-      create policy "rpg_room_broadcast_write" on realtime.messages
-      for insert to authenticated
-      with check (
-        public.can_access_hub()
-        and (
-          realtime.topic() = 'rpg:room:' || coalesce((select room_id from public.rpg_characters where user_id = auth.uid()), '')
-          or realtime.topic() = 'rpg:world'
-        )
-      )
-    $p$;
-  end if;
-end;
-$$;
+-- Room presence and movement use public Supabase Realtime channels. Their
+-- payloads are cosmetic (position, direction, appearance). Chat and private
+-- messages are NOT broadcast to public channels: they are inserted through
+-- RPCs, protected by table RLS, and fetched by the authenticated client.
+-- Altering realtime.messages requires the Supabase realtime owner role, which
+-- the migration role does not have; keeping this block out avoids a failed
+-- migration while private messages remain private through RLS/RPCs.
 
 -- ---------------------------------------------------------------------------
 -- 15. Grants
