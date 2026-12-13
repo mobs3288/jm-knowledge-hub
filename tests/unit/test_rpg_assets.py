@@ -148,6 +148,12 @@ class AssetContractTests(unittest.TestCase):
         self.assertIn("original", source_readme.lower())
         self.assertIn("no vocals", source_readme.lower())
 
+    def test_build_csp_allows_supabase_realtime_websocket(self) -> None:
+        build = (ROOT / "build.py").read_text(encoding="utf-8")
+        self.assertIn("wss://", build, "production CSP must allow the Realtime WebSocket")
+        self.assertIn("ws://127.0.0.1:", build, "local CSP must allow local websockets")
+        self.assertIn('ws_origin = f"wss://{parsed.netloc}"', build)
+
     def test_vendor_assets_and_page_contract(self) -> None:
         for rel in ("vendor/phaser.min.js", "vendor/supabase.js",
                     "fonts/silkscreen-400.woff2", "fonts/silkscreen-700.woff2"):
