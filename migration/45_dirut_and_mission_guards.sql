@@ -11,7 +11,7 @@
 --    cannot grant the same reward twice.
 -- ===========================================================================
 
-update public.rpg_rooms set min_rank = 9, updated_at = now() where id = 'dirut';
+update public.rpg_rooms set min_rank = 9 where id = 'dirut';
 
 -- Move any lower-rank characters who were already inside the Dirut office back
 -- to the Executive Floor. Admins can re-enter through the normal bypass.
