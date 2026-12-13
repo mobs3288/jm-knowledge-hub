@@ -69,6 +69,7 @@
       reduceMotion: false,
       showFps: false,
       debug: false,
+      promptShape: "pill",
     };
     try {
       const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
@@ -85,6 +86,10 @@
     document.body.classList.toggle("rpg-touch-on", showTouch);
     document.body.classList.toggle("rpg-joystick-off", state.settings.controlMode === "tap");
     document.body.classList.toggle("rpg-reduce-motion", !!state.settings.reduceMotion);
+    const promptShape = ["pill", "box", "circle"].includes(state.settings.promptShape)
+      ? state.settings.promptShape
+      : "pill";
+    document.body.dataset.promptShape = promptShape;
     const admin = api.isAdmin();
     if (!admin) {
       state.settings.debug = false;
@@ -501,15 +506,31 @@
     realtimeDown = true;
   });
 
+  function syncRealtimeState() {
+    if (!state.character) return;
+    const healthy = NS.realtime.isHealthy?.() === true;
+    if (healthy) {
+      if (realtimeDown) {
+        realtimeDown = false;
+        NS.ui.setRealtimeStatus?.(true);
+        NS.ui.toast("Realtime tersambung kembali.", "success");
+      }
+      return;
+    }
+    if (!realtimeDown) {
+      realtimeDown = true;
+      NS.ui.setRealtimeStatus?.(false);
+    }
+    connectRealtime().catch(() => {});
+  }
+
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && realtimeDown && state.character) connectRealtime().catch(() => {});
+    if (!document.hidden) syncRealtimeState();
   });
-  window.addEventListener("focus", () => {
-    if (realtimeDown && state.character) connectRealtime().catch(() => {});
-  });
+  window.addEventListener("focus", () => syncRealtimeState());
   setInterval(() => {
-    if (realtimeDown && state.character && !document.hidden) connectRealtime().catch(() => {});
-  }, 15000);
+    if (!document.hidden) syncRealtimeState();
+  }, 30000);
 
   /* ---------------------------------------------------------------------
      Chat polling
@@ -703,8 +724,47 @@
     },
   ];
 
-  function startQuiz(title, text, questAction = "learn") {
-    const questions = QUIZ_BANK.slice().sort(() => Math.random() - 0.5).slice(0, 5);
+  let knowledgeQuizCache = null;
+  let knowledgeQuizCacheAt = 0;
+  let quizPending = false;
+
+  async function loadKnowledgeQuiz() {
+    if (knowledgeQuizCache && Date.now() - knowledgeQuizCacheAt < 10 * 60 * 1000) {
+      return knowledgeQuizCache;
+    }
+    const rows = await api.rpc("get_quiz_questions", { p_session_id: null });
+    const bank = (Array.isArray(rows) ? rows : []).map((row) => ({
+      id: row.question_id,
+      q: row.question,
+      options: Array.isArray(row.options) ? row.options : JSON.parse(row.options || "[]"),
+      note: "",
+      source: row.source_ref || "",
+      session: row.session_title || "",
+      dynamic: true,
+    })).filter((row) => row.q && row.options.length >= 2);
+    if (bank.length) {
+      knowledgeQuizCache = bank;
+      knowledgeQuizCacheAt = Date.now();
+    }
+    return bank;
+  }
+
+  async function startQuiz(title, text, questAction = "learn") {
+    if (quizPending) return;
+    quizPending = true;
+    let bank = [];
+    try {
+      bank = await loadKnowledgeQuiz();
+    } catch (error) {
+      console.warn("Knowledge Hub quiz", error.message);
+    }
+    quizPending = false;
+    if (!bank.length) {
+      bank = QUIZ_BANK.map((item) => ({ ...item, dynamic: false, source: "JETRO RPG", session: "Roadster 101" }));
+      NS.ui.toast("Bank soal Knowledge Hub belum tersedia. Memakai soal cadangan.", "info");
+    }
+    const questions = bank.slice().sort(() => Math.random() - 0.5).slice(0, 10);
+    const passScore = Math.max(3, Math.ceil(questions.length * 0.6));
     let index = 0;
     let score = 0;
     let answered = false;
@@ -714,25 +774,28 @@
     const draw = () => {
       if (!host) return;
       if (index >= questions.length) {
+        const passed = score >= passScore;
         host.innerHTML = `<div class="rpg-quiz-result">
-          <div class="rpg-eyebrow">HASIL TRAINING</div>
+          <div class="rpg-eyebrow">HASIL ACADEMY - KNOWLEDGE HUB</div>
           <h3>${score} / ${questions.length} benar</h3>
-          <p>${score >= 4 ? "Materi Roadster sudah kamu kuasai. Lanjutkan misi harian!" : "Baca ulang materi lalu coba lagi kapan saja."}</p>
+          <p>${passed ? "Materi JMKH sudah kamu kuasai. Progres misi RPG dicatat." : `Butuh minimal ${passScore} benar untuk mencatat progres misi RPG.`}</p>
+          <p class="rpg-muted">Reward kuis tetap di JETRO RPG: XP, JET, Career XP, dan misi harian mengikuti aturan server.</p>
           <button type="button" class="rpg-btn" data-quiz-retry>Ulangi</button>
         </div>`;
         if (!rewarded) {
           rewarded = true;
-          if (score >= 3) track("interact", questAction);
+          if (passed) track("interact", questAction);
         }
         host.querySelector("[data-quiz-retry]")?.addEventListener("click", () => {
           index = 0; score = 0; answered = false; rewarded = false; draw();
         });
-        NS.audio.sfx(score >= 4 ? "quest_complete" : "ui_click");
+        NS.audio.sfx(passed ? "quest_complete" : "ui_click");
         return;
       }
       const item = questions[index];
       host.innerHTML = `<div class="rpg-quiz">
         <div class="rpg-quiz-head"><span>Soal ${index + 1} / ${questions.length}</span><b>${score} benar</b></div>
+        ${item.session ? `<div class="rpg-quiz-source">${escapeHtml(item.session)}${item.source ? ` - ${escapeHtml(item.source)}` : ""}</div>` : ""}
         <p class="rpg-quiz-question">${escapeHtml(item.q)}</p>
         <div class="rpg-quiz-options">
           ${item.options.map((option, i) => `<button type="button" class="rpg-quiz-option" data-answer="${i}">${escapeHtml(option)}</button>`).join("")}
@@ -740,31 +803,51 @@
         <div class="rpg-quiz-note"></div>
       </div>`;
       for (const button of host.querySelectorAll("[data-answer]")) {
-        button.addEventListener("click", () => {
+        button.addEventListener("click", async () => {
           if (answered) return;
           answered = true;
           const pick = Number(button.dataset.answer);
-          if (pick === item.answer) score += 1;
-          for (const option of host.querySelectorAll("[data-answer]")) {
-            option.disabled = true;
-            if (Number(option.dataset.answer) === item.answer) option.classList.add("correct");
-            else if (option === button) option.classList.add("wrong");
+          const picked = item.options[pick];
+          for (const option of host.querySelectorAll("[data-answer]")) option.disabled = true;
+          let correct = false;
+          let correctAnswer = "";
+          let explanation = item.note || "";
+          if (item.dynamic && item.id) {
+            try {
+              const result = await api.rpc("check_quiz_answer", { p_question_id: item.id, p_answer: picked });
+              correct = !!result?.is_correct;
+              correctAnswer = String(result?.correct_answer || "");
+              explanation = result?.explanation || explanation;
+            } catch (error) {
+              NS.ui.toast("Jawaban tidak dapat diperiksa: " + error.message, "error");
+            }
+          } else {
+            correct = pick === item.answer;
+            correctAnswer = item.options[item.answer] || "";
           }
-          NS.audio.sfx(pick === item.answer ? "ui_click" : "emote");
+          if (correct) score += 1;
+          for (const option of host.querySelectorAll("[data-answer]")) {
+            const text = option.textContent || "";
+            if (correctAnswer && text === correctAnswer) option.classList.add("correct");
+            else if (option === button && !correct) option.classList.add("wrong");
+          }
+          NS.audio.sfx(correct ? "ui_click" : "emote");
           const note = host.querySelector(".rpg-quiz-note");
-          note.innerHTML = `<p>${escapeHtml(item.note)}</p><button type="button" class="rpg-btn sm" data-quiz-next>${index + 1 === questions.length ? "Lihat Hasil" : "Soal Berikutnya"}</button>`;
-          note.querySelector("[data-quiz-next]").addEventListener("click", () => {
-            index += 1;
-            answered = false;
-            draw();
-          });
+          if (note) {
+            note.innerHTML = `<p>${escapeHtml(explanation || "Jawaban tercatat.")}</p>${item.source ? `<p class="rpg-muted">Sumber: ${escapeHtml(item.source)}</p>` : ""}<button type="button" class="rpg-btn sm" data-quiz-next>${index + 1 === questions.length ? "Lihat Hasil" : "Soal Berikutnya"}</button>`;
+            note.querySelector("[data-quiz-next]")?.addEventListener("click", () => {
+              index += 1;
+              answered = false;
+              draw();
+            });
+          }
         });
       }
     };
 
     NS.ui.openDialog({
       title: title || "Roadster 101",
-      body: `<p class="rpg-muted">${escapeHtml(text || "Jawab lima soal singkat tentang JETRO CITY.")}</p><div id="rpgQuiz"></div>`,
+      body: `<p class="rpg-muted">${escapeHtml(text || "Sepuluh soal dari Knowledge Hub JMKH. Jawab minimal 60% untuk mencatat progres misi RPG.")}</p><div id="rpgQuiz"></div>`,
       actions: [{ label: "Tutup", ghost: true, onClick: NS.ui.closeDialog }],
       onOpen: (root) => {
         host = root.querySelector("#rpgQuiz");
@@ -1785,7 +1868,7 @@
     onGuildWarStart: guildWarStart,
     onDeleteMessage: deleteMessage,
     onAdminDebug: toggleAdminDebug,
-    onAdminReconnect: () => { NS.ui.setRealtimeStatus(false); connectRealtime().catch(() => {}); },
+    onAdminReconnect: () => { NS.ui.setRealtimeStatus(false); NS.realtime.forceReconnect?.().catch(() => connectRealtime()); },
     onAdminAction: adminAction,
     onAdminSearch: adminSearch,
     onAdminAnnounce: adminAnnounce,
@@ -1805,13 +1888,18 @@
     $("#bgmToggle")?.addEventListener("change", (e) => { NS.audio.setBgm(e.target.checked); });
     syncAudioPop();
     $("#controlMode")?.addEventListener("change", (e) => { state.settings.controlMode = e.target.value; saveSettings(); applySettings(); });
+    $("#promptShape")?.addEventListener("change", (e) => {
+      state.settings.promptShape = ["pill", "box", "circle"].includes(e.target.value) ? e.target.value : "pill";
+      saveSettings();
+      applySettings();
+    });
     $("#showJoystick")?.addEventListener("change", (e) => { state.settings.showJoystick = e.target.checked; saveSettings(); applySettings(); });
     $("#reduceMotion")?.addEventListener("change", (e) => { state.settings.reduceMotion = e.target.checked; saveSettings(); applySettings(); });
     $("#showFps")?.addEventListener("change", (e) => { state.settings.showFps = e.target.checked; saveSettings(); applySettings(); });
     $("#adminDebug")?.addEventListener("change", (e) => { state.settings.debug = e.target.checked; saveSettings(); applySettings(); });
     $("#debugUnstick")?.addEventListener("click", () => { NS.scene.respawn(); NS.ui.toast("Karakter dikembalikan ke spawn ruangan.", "info"); });
     $("#debugSpawn")?.addEventListener("click", () => { NS.scene.respawn(); NS.ui.toast("Ke spawn ruangan.", "info"); });
-    $("#debugReconnect")?.addEventListener("click", () => { NS.ui.setRealtimeStatus(false); connectRealtime().catch(() => {}); });
+    $("#debugReconnect")?.addEventListener("click", () => { NS.ui.setRealtimeStatus(false); NS.realtime.forceReconnect?.().catch(() => connectRealtime()); });
     $("#debugEditCollision")?.addEventListener("click", toggleCollisionEdit);
     $("#debugSaveCollision")?.addEventListener("click", saveCollisionEdits);
     $("#debugReloadCollision")?.addEventListener("click", reloadCollisionEdits);

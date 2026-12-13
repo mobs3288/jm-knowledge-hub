@@ -87,6 +87,7 @@
 
   function playAmbient(name) {
     if (!name || state.ambientName === name) return;
+    const file = name === "hq_lobby" ? "city" : name === "dirut" ? "executive" : name;
     state.ambientName = name;
     const old = state.ambient;
     if (old) {
@@ -96,7 +97,7 @@
       }, 80);
     }
     try {
-      const audio = new Audio(BASE + "ambient/" + name + ".wav");
+      const audio = new Audio(BASE + "ambient/" + file + ".wav");
       audio.loop = true;
       audio.volume = 0;
       state.ambient = audio;

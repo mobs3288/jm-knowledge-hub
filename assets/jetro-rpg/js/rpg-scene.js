@@ -271,29 +271,41 @@
         }
       }
 
-      // Portals.
+      // Portals: every destination gets its own isometric gateway/door.
       for (const portal of map.portals || []) {
-        const world = toWorld(portal.x + 0.5, portal.y + 0.5);
+        const asset = this.manifest.assets.find((a) => a.key === "portal_" + portal.to);
+        const hasSprite = asset && this.textures.exists("asset:" + asset.key);
+        const ground = toWorld(portal.x + 0.5, portal.y + 0.9);
         const g = this.add.graphics();
-        g.fillStyle(0xf5c220, 0.18);
-        g.fillEllipse(world.x, world.y, 54, 26);
-        g.lineStyle(2, 0xffe27a, 0.9);
-        g.strokeEllipse(world.x, world.y, 54, 26);
-        g.lineStyle(1, 0xffffff, 0.55);
-        g.strokeEllipse(world.x, world.y, 34, 16);
+        g.fillStyle(0xf5c220, hasSprite ? 0.1 : 0.18);
+        g.fillEllipse(ground.x, ground.y, hasSprite ? 44 : 54, hasSprite ? 20 : 26);
+        g.lineStyle(2, 0xffe27a, hasSprite ? 0.65 : 0.9);
+        g.strokeEllipse(ground.x, ground.y, hasSprite ? 44 : 54, hasSprite ? 20 : 26);
+        g.lineStyle(1, 0xffffff, 0.45);
+        g.strokeEllipse(ground.x, ground.y, hasSprite ? 28 : 34, hasSprite ? 13 : 16);
         this.markerLayer.add(g);
-        g.lineStyle(4, 0xffe27a, 0.95);
-        g.beginPath();
-        g.moveTo(world.x - 10, world.y - 8);
-        g.lineTo(world.x, world.y + 1);
-        g.lineTo(world.x + 10, world.y - 8);
-        g.strokePath();
-        g.lineStyle(2, 0xffffff, 0.5);
-        g.beginPath();
-        g.moveTo(world.x - 7, world.y - 13);
-        g.lineTo(world.x, world.y - 7);
-        g.lineTo(world.x + 7, world.y - 13);
-        g.strokePath();
+        if (!hasSprite) {
+          g.lineStyle(4, 0xffe27a, 0.95);
+          g.beginPath();
+          g.moveTo(ground.x - 10, ground.y - 8);
+          g.lineTo(ground.x, ground.y + 1);
+          g.lineTo(ground.x + 10, ground.y - 8);
+          g.strokePath();
+          g.lineStyle(2, 0xffffff, 0.5);
+          g.beginPath();
+          g.moveTo(ground.x - 7, ground.y - 13);
+          g.lineTo(ground.x, ground.y - 7);
+          g.lineTo(ground.x + 7, ground.y - 13);
+          g.strokePath();
+        } else {
+          const world = toWorld(portal.x + 0.5, portal.y + 0.35);
+          const anchor = asset.anchor || { x: asset.width / 2, y: asset.height - 10 };
+          const image = this.add.image(world.x, world.y, "asset:" + asset.key);
+          image.setOrigin(anchor.x / asset.width, anchor.y / asset.height);
+          image.setScale(asset.renderScale || 1);
+          image.setDepth((portal.y + 0.35) * 100 + 10);
+          this.roomObjects.push(image);
+        }
         this.interactables.push({
           kind: "portal", id: portal.id, label: "Masuk · " + (portal.label || portal.to),
           portal, x0: portal.x, y0: portal.y, x1: portal.x + 1, y1: portal.y + 1, radius: 1.35,

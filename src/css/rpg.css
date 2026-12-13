@@ -454,6 +454,55 @@ a { color: var(--rpg-gold-soft); }
 }
 @keyframes rpg-prompt-in { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
+/* Prompt shapes: the player can switch this in Settings. */
+body[data-prompt-shape="pill"] .rpg-action-prompt { border-radius: 999px; }
+body[data-prompt-shape="box"] .rpg-action-prompt {
+  border-radius: 7px;
+  padding: 9px 16px 9px 10px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4), inset 0 0 0 3px rgba(245, 194, 32, 0.08);
+}
+body[data-prompt-shape="box"] .rpg-action-prompt kbd { border-radius: 4px; }
+body[data-prompt-shape="circle"] .rpg-action-prompt {
+  width: 78px;
+  height: 78px;
+  padding: 8px 6px;
+  border-radius: 50%;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  text-align: center;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4), 0 0 0 5px rgba(245, 194, 32, 0.1);
+}
+body[data-prompt-shape="circle"] .rpg-action-prompt kbd {
+  min-width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+body[data-prompt-shape="circle"] .rpg-action-prompt span {
+  max-width: 62px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 8px;
+  line-height: 1.1;
+}
+.rpg-prompt-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 104px;
+  margin: 10px 0 12px;
+  padding: 12px;
+  border: 1px dashed rgba(126, 168, 220, 0.3);
+  border-radius: 10px;
+  background: rgba(9, 17, 29, 0.45);
+}
+.rpg-prompt-preview .rpg-action-prompt {
+  position: static;
+  transform: none;
+  animation: none;
+}
+
 /* Room intro */
 .rpg-room-intro {
   position: absolute;
@@ -1331,6 +1380,17 @@ body.rpg-reduce-motion *, body.rpg-reduce-motion *::before, body.rpg-reduce-moti
 }
 .rpg-quiz-head b,
 .rpg-reflex-head b { color: var(--rpg-gold-soft); font-size: 10.5px; }
+.rpg-quiz-source {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(45, 107, 168, 0.16);
+  border: 1px solid rgba(109, 168, 220, 0.28);
+  color: var(--rpg-gold-soft);
+  font-size: 9.5px;
+  letter-spacing: 0.3px;
+}
 .rpg-quiz-question { margin: 0 0 10px; color: var(--rpg-text) !important; font-size: 14px !important; font-weight: 700; }
 .rpg-quiz-options { display: grid; gap: 6px; }
 .rpg-quiz-option {

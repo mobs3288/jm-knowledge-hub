@@ -301,6 +301,47 @@ def guild_banner_frame() -> Image.Image:
         d.line([(px, py), (px, py + 7)], fill=(72, 64, 54, 255), width=2)
     return img
 
+def portal_sprite(label, subtitle, color, kind="gate"):
+    """A destination-specific isometric gateway or lift door."""
+    w, h = 320, 250
+    img, d = new_obj(w, h)
+    iso = Iso(160, 214)
+    object_shadow(d, 160, 232, 82, 13, 42)
+    base = (214, 208, 194, 255) if kind != "lift" else (154, 160, 172, 255)
+    iso_box(d, iso, -1.95, -0.72, 1.95, 0.72, 8, base,
+            shade(base, 0.84), shade(base, 0.72))
+    # Door / lift face.
+    if kind == "lift":
+        d.polygon(face_quad(iso, "y", 0.72, -1.55, 1.55, 9, 98), fill=(42, 48, 60, 255), outline=INK)
+        for x in (-0.8, 0.8):
+            d.polygon(face_quad(iso, "y", 0.721, x - 0.66, x + 0.66, 12, 94),
+                      fill=(132, 140, 154, 255), outline=INK)
+            d.line([iso.pt(x, 0.722, 18), iso.pt(x, 0.722, 88)], fill=(190, 198, 210, 255), width=2)
+        d.polygon(face_quad(iso, "y", 0.723, -0.78, 0.0, 12, 94), fill=(176, 184, 196, 255), outline=None)
+        d.polygon(face_quad(iso, "y", 0.723, 0.02, 0.78, 12, 94), fill=(116, 124, 138, 255), outline=None)
+        d.polygon(face_quad(iso, "y", 0.724, -0.04, 0.04, 12, 94), fill=(28, 32, 42, 255), outline=None)
+    else:
+        for x in (-1.72, 1.72):
+            iso_box(d, iso, x - 0.2, -0.22, x + 0.2, 0.22, 86,
+                    (222, 216, 202, 255), (190, 184, 170, 255), (156, 150, 138, 255))
+            iso_box(d, iso, x - 0.26, -0.26, x + 0.26, 0.26, 8, color, shade(color, 0.8), shade(color, 0.64))
+        iso_box(d, iso, -1.9, -0.2, 1.9, 0.2, 92,
+                (230, 224, 210, 255), (198, 192, 178, 255), (164, 158, 146, 255))
+        d.polygon(face_quad(iso, "y", 0.73, -1.55, 1.55, 10, 84), fill=(24, 32, 42, 255), outline=INK)
+        for x in (-1.55, -0.8, 0.0, 0.8, 1.55):
+            d.line([iso.pt(x, 0.732, 12), iso.pt(x, 0.732, 82)], fill=(42, 56, 72, 255), width=2)
+        d.line([iso.pt(-1.55, 0.733, 48), iso.pt(1.55, 0.733, 48)], fill=(42, 56, 72, 255), width=2)
+    # Roof sign mounted on the front isometric face.
+    panel = Image.new("RGBA", (260, 84), (0, 0, 0, 0))
+    pd = ImageDraw.Draw(panel)
+    pd.rectangle([0, 0, 259, 83], fill=color, outline=(28, 26, 42, 255))
+    pd.rectangle([6, 6, 253, 77], fill=shade(color, 0.7), outline=(255, 240, 180, 255))
+    draw_text(pd, (18, 14), label, (255, 255, 255, 255), 3)
+    draw_text(pd, (18, 50), subtitle, (255, 232, 150, 255), 2)
+    mounted_panel(img, d, iso, -1.8, 1.8, 0.74, 100, 134, panel,
+                  frame=(238, 230, 208, 255), inset=0.03)
+    return img
+
 def tree(variant: int = 0) -> Image.Image:
     img, d = new_obj(112, 142)
     cx, cy = 56, 128

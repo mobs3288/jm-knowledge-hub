@@ -226,6 +226,7 @@
     desired: null,
     retryCount: 0,
     reconnectTimer: null,
+    statusGrace: null,
 
     async connect(roomId, self) {
       await this.disconnect();
@@ -241,6 +242,24 @@
         this.scheduleReconnect();
       }
       this.startHeartbeat();
+    },
+
+    isHealthy() {
+      if (this.mode === "local") return !!this.bc;
+      return !!this.channel && this.channel.state === "joined";
+    },
+
+    checkAfterGrace() {
+      if (this.mode !== "supabase" || !this.desired || this.statusGrace) return;
+      this.statusGrace = setTimeout(() => {
+        this.statusGrace = null;
+        if (!this.desired) return;
+        if (this.isHealthy()) {
+          bus.dispatchEvent(new CustomEvent("realtime:status", { detail: "connected" }));
+          return;
+        }
+        this.scheduleReconnect();
+      }, 6000);
     },
 
     scheduleReconnect() {
@@ -308,12 +327,13 @@
         if (status === "SUBSCRIBED") {
           this.retryCount = 0;
           if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
+          if (this.statusGrace) { clearTimeout(this.statusGrace); this.statusGrace = null; }
           await channel.track(self);
           this.post({ type: "join", player: self });
           bus.dispatchEvent(new CustomEvent("realtime:status", { detail: "connected" }));
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
           bus.dispatchEvent(new CustomEvent("realtime:status", { detail: "error" }));
-          this.scheduleReconnect();
+          this.checkAfterGrace();
         }
       });
     },
@@ -450,6 +470,7 @@
     async disconnect() {
       this.stopHeartbeat();
       if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
+      if (this.statusGrace) { clearTimeout(this.statusGrace); this.statusGrace = null; }
       this.desired = null;
       if (this.bc) {
         try { this.post({ type: "leave", id: this.uid }); } catch (e) {}

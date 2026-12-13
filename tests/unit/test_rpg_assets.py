@@ -154,6 +154,18 @@ class AssetContractTests(unittest.TestCase):
         self.assertIn("ws://127.0.0.1:", build, "local CSP must allow local websockets")
         self.assertIn('ws_origin = f"wss://{parsed.netloc}"', build)
 
+    def test_prompt_shape_setting_is_wired(self) -> None:
+        rpg = (ROOT / "src" / "js" / "rpg.js").read_text(encoding="utf-8")
+        ui = (ASSETS / "js" / "rpg-ui.js").read_text(encoding="utf-8")
+        css = (ROOT / "src" / "css" / "rpg.css").read_text(encoding="utf-8")
+        self.assertIn('promptShape: "pill"', rpg)
+        self.assertIn("document.body.dataset.promptShape", rpg)
+        for shape in ("pill", "box", "circle"):
+            self.assertIn(f'value="{shape}"', ui)
+            self.assertIn(f'[data-prompt-shape="{shape}"]', css)
+        self.assertIn("rpg-prompt-preview", ui)
+        self.assertIn("prompt.title = target.label", ui)
+
     def test_vendor_assets_and_page_contract(self) -> None:
         for rel in ("vendor/phaser.min.js", "vendor/supabase.js",
                     "fonts/silkscreen-400.woff2", "fonts/silkscreen-700.woff2"):

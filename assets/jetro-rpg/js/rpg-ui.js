@@ -218,8 +218,10 @@
   function showPrompt(target) {
     const prompt = $("#rpgActionPrompt");
     if (!prompt) return;
-    if (!target) { prompt.hidden = true; return; }
+    if (!target) { prompt.hidden = true; prompt.removeAttribute("title"); return; }
     $("#rpgActionLabel").textContent = target.label;
+    prompt.title = target.label;
+    prompt.setAttribute("aria-label", target.label);
     prompt.hidden = false;
   }
 
@@ -1199,6 +1201,16 @@
               <option value="tap" ${state.settings.controlMode === "tap" ? "selected" : ""}>Tap saja</option>
             </select>
           </label>
+          <label class="rpg-field"><span>Bentuk prompt interaksi</span>
+            <select id="promptShape">
+              <option value="pill" ${state.settings.promptShape === "pill" ? "selected" : ""}>Kapsul</option>
+              <option value="box" ${state.settings.promptShape === "box" ? "selected" : ""}>Kotak</option>
+              <option value="circle" ${state.settings.promptShape === "circle" ? "selected" : ""}>Lingkaran</option>
+            </select>
+          </label>
+          <div class="rpg-prompt-preview" aria-hidden="true">
+            <span class="rpg-action-prompt"><kbd>E</kbd><span>Interaksi</span></span>
+          </div>
           <label class="rpg-check"><input type="checkbox" id="showJoystick" ${state.settings.showJoystick ? "checked" : ""}> Tampilkan joystick di desktop</label>
           <label class="rpg-check"><input type="checkbox" id="reduceMotion" ${state.settings.reduceMotion ? "checked" : ""}> Kurangi animasi</label>
           ${isAdmin() ? `<label class="rpg-check"><input type="checkbox" id="showFps" ${state.settings.showFps ? "checked" : ""}> Tampilkan FPS (admin)</label>
