@@ -288,6 +288,7 @@ class MigrationContractTests(unittest.TestCase):
         self.assertIn('this.channel.state === "joined" && this.desired', api)
         self.assertIn("player.room === this.room", api)
         self.assertIn("payload.room !== this.room", api)
+        self.assertIn("now - this.lastTrackAt > 15_000", api)
         self.assertNotIn("alter table realtime.messages", self.sql)
         self.assertNotIn("on realtime.messages", self.sql)
 

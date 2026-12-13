@@ -494,21 +494,28 @@
     NS.audio.sfx("chat");
   });
   let realtimeDown = false;
+  let realtimeErrorSince = 0;
   let lastRealtimeToast = 0;
   api.bus.addEventListener("realtime:status", (event) => {
     const ok = event.detail === "connected";
-    NS.ui.setRealtimeStatus?.(ok);
     if (ok) {
+      realtimeErrorSince = 0;
+      NS.ui.setRealtimeStatus?.(true);
       if (realtimeDown) NS.ui.toast("Realtime tersambung kembali.", "success");
       realtimeDown = false;
       return;
     }
+    if (!realtimeErrorSince) realtimeErrorSince = Date.now();
+    // Mobile tabs often lose the socket while backgrounded. Recover quietly
+    // instead of flashing "reconnecting" for a short interruption.
+    if (document.hidden || Date.now() - realtimeErrorSince < 8000) return;
     const now = Date.now();
     if (!realtimeDown || now - lastRealtimeToast > 30000) {
       lastRealtimeToast = now;
       NS.ui.toast("Koneksi realtime terputus. Menyambung ulang otomatis...", "error");
     }
     realtimeDown = true;
+    NS.ui.setRealtimeStatus?.(false);
   });
 
   function syncRealtimeState() {

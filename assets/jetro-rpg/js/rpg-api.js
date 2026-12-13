@@ -231,6 +231,7 @@
     connectStartedAt: 0,
     lastConnectedAt: 0,
     lastMessageAt: 0,
+    lastTrackAt: 0,
     lastError: "",
 
     async connect(roomId, self) {
@@ -241,6 +242,7 @@
         this.self = { ...self, room: roomId };
         this.players.clear();
         bus.dispatchEvent(new CustomEvent("realtime:players", { detail: [] }));
+        this.lastTrackAt = Date.now();
         this.channel.track(this.self).catch(() => {});
         this.post({ type: "join", player: this.self });
         this.markConnected();
@@ -377,6 +379,7 @@
           this.lastMessageAt = Date.now();
           this.post({ type: "join", player: this.self });
           this.markConnected();
+          this.lastTrackAt = Date.now();
           await channel.track(this.self).catch(() => {});
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
           this.lastError = status;
@@ -456,7 +459,12 @@
       this.lastSent = now;
       this.self = { ...this.self, ...player, room: this.room };
       this.post({ type: "state", player: this.self });
-      if (this.channel) this.channel.track(this.self).catch(() => {});
+      // Presence is expensive; movement is already sent as broadcast. Tracking
+      // on every 90ms movement packet can trip Realtime rate limits.
+      if (this.channel && now - this.lastTrackAt > 15_000) {
+        this.lastTrackAt = now;
+        this.channel.track(this.self).catch(() => {});
+      }
     },
 
     sendEmote(emote) {
@@ -524,6 +532,7 @@
       this.stopHeartbeat();
       this.connecting = false;
       this.connectStartedAt = 0;
+      this.lastTrackAt = 0;
       if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
       if (this.statusGrace) { clearTimeout(this.statusGrace); this.statusGrace = null; }
       this.desired = null;
