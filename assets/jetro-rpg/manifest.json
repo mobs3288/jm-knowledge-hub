@@ -4424,12 +4424,12 @@
       "key": "streetlight",
       "file": "environments/decorations/streetlight.png",
       "category": "environment-object",
-      "width": 72,
-      "height": 154,
+      "width": 100,
+      "height": 180,
       "transparent": true,
       "anchor": {
-        "x": 36,
-        "y": 146
+        "x": 50,
+        "y": 172
       },
       "renderScale": 0.9,
       "version": 1,
@@ -4559,12 +4559,12 @@
       "key": "highway_sign",
       "file": "environments/decorations/highway_sign.png",
       "category": "environment-object",
-      "width": 180,
-      "height": 170,
+      "width": 240,
+      "height": 210,
       "transparent": true,
       "anchor": {
-        "x": 90,
-        "y": 156
+        "x": 120,
+        "y": 166
       },
       "renderScale": 0.9,
       "version": 1,
@@ -4679,12 +4679,12 @@
       "key": "computer",
       "file": "environments/furniture/computer.png",
       "category": "environment-object",
-      "width": 92,
-      "height": 92,
+      "width": 120,
+      "height": 130,
       "transparent": true,
       "anchor": {
-        "x": 46,
-        "y": 50
+        "x": 60,
+        "y": 78
       },
       "renderScale": 1.0,
       "version": 1,
@@ -4694,12 +4694,12 @@
       "key": "bookshelf",
       "file": "environments/furniture/bookshelf.png",
       "category": "environment-object",
-      "width": 110,
-      "height": 156,
+      "width": 130,
+      "height": 170,
       "transparent": true,
       "anchor": {
-        "x": 55,
-        "y": 76
+        "x": 65,
+        "y": 92
       },
       "renderScale": 0.8,
       "version": 1,
@@ -4709,12 +4709,12 @@
       "key": "shop_counter",
       "file": "environments/furniture/shop_counter.png",
       "category": "environment-object",
-      "width": 210,
-      "height": 130,
+      "width": 230,
+      "height": 145,
       "transparent": true,
       "anchor": {
-        "x": 105,
-        "y": 64
+        "x": 115,
+        "y": 76
       },
       "renderScale": 0.78,
       "version": 1,
@@ -4844,12 +4844,12 @@
       "key": "trophy_case",
       "file": "environments/furniture/trophy_case.png",
       "category": "environment-object",
-      "width": 130,
-      "height": 176,
+      "width": 150,
+      "height": 190,
       "transparent": true,
       "anchor": {
-        "x": 65,
-        "y": 84
+        "x": 75,
+        "y": 100
       },
       "renderScale": 0.8,
       "version": 1,
@@ -5054,12 +5054,12 @@
       "key": "coffee_machine",
       "file": "environments/furniture/coffee_machine.png",
       "category": "environment-object",
-      "width": 90,
-      "height": 130,
+      "width": 110,
+      "height": 160,
       "transparent": true,
       "anchor": {
-        "x": 45,
-        "y": 70
+        "x": 55,
+        "y": 94
       },
       "renderScale": 0.82,
       "version": 1,

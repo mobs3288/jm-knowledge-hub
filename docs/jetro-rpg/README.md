@@ -16,7 +16,7 @@ Use the local demo accounts from `scripts/local_fixtures.mjs` (`owner@local.test
 
 ## Production
 
-`python build.py --env production` requires `SUPABASE_URL` and `SUPABASE_ANON_KEY`. The page uses `env-config.js` and the existing `jmhub.auth` session. Apply `migration/41_jetro_rpg.sql` through the normal migration workflow. The migration must be applied after `40_announcements.sql`.
+`python build.py --env production` requires `SUPABASE_URL` and `SUPABASE_ANON_KEY`. The page uses `env-config.js` and the existing `jmhub.auth` session. Apply `migration/41_jetro_rpg.sql` and `migration/42_daily_missions.sql` through the normal migration workflow, in order after `40_announcements.sql`.
 
 ## Architecture
 
@@ -32,6 +32,7 @@ assets/jetro-rpg/js/rpg-audio.js    original music, ambience and SFX
 assets/jetro-rpg/rpg-admin.js       JETRO RPG tab in the existing admin page
 scripts/local_rpg.mjs               local server simulation of the SQL rules
 migration/41_jetro_rpg.sql          tables, RLS, RPCs, seeds
+migration/42_daily_missions.sql     extra daily missions + 3-mission daily bonus
 scripts/generate_rpg_assets.py      deterministic pixel-art and audio pipeline
 scripts/audit_rpg_world.py          static map/collision/placement audit
 ```
@@ -76,6 +77,8 @@ Tap-to-walk uses BFS pathfinding over the collision grid. The **Unstuck / Kembal
 - **Guilds:** mapped from JMKH divisions, guild board, members, activity feed, division quests.
 - **Shop/inventory:** 44 cosmetic items, rarity, levels/ranks, colour variants, item previews on the shop and buy dialog.
 - **Daily login wheel:** one spin per day (Asia/Jakarta reset), server-authoritative weighted prizes, 1% jackpot (Rp 1.000.000 + 100 JET + 250 Career XP + title + gold cap). The panel auto-opens once per browser session when a spin is available; the HUD badge stays until used.
+- **Daily mission board:** eight rotating daily missions, always visible at the top of the Misi panel and in the quest board. Claiming three daily missions unlocks one server-authoritative daily bonus (Rp 500 + 2 JET + 40 XP + 30 Career XP) through `rpg_daily_bonus`. The bottom-bar Misi badge shows how many missions are still open. Missions include check-in, chat, emotes, room exploration, the Academy quiz, Reflex Rush, photo spot and the daily spin.
+- **World activities:** NPCs with hints/dialogue, the Academy five-question quiz, and the Arcade Reflex Rush mini-game. Both mini-games feed the daily mission tracker, with scores kept locally.
 - **Social:** room chat, private messages, emotes, online presence, leaderboards, announcements, moderation/reporting.
 - **Admin:** quick in-game admin panel plus the full JETRO RPG tab in `admin.html` (economy, rank, ban, announcements, config, divisions/positions, audit).
 
@@ -104,7 +107,7 @@ python scripts/audit_rpg_world.py
 node tests/local-server-check.mjs
 ```
 
-The local-server check covers RPG character creation, duplicate prevention, quests, daily spin (once per day), chat limits, live FX sync, stock trades, executive-room denial, admin boundaries and leaderboards. Browser QA should cover 360/390, 768, 1024 and 1440 px widths.
+The local-server check covers RPG character creation, duplicate prevention, quests, daily spin (once per day), the three-mission daily bonus (once per day), chat limits, live FX sync, stock trades, executive-room denial, admin boundaries and leaderboards. Browser QA should cover 360/390, 768, 1024 and 1440 px widths.
 
 ## Known limitations / production checklist
 

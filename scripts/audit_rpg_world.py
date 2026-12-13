@@ -103,7 +103,17 @@ def main() -> int:
                     f"{room['id']}: {oid} sprite is {visual_h:.1f} tiles tall "
                     f"but footprint is {ow}x{oh}"
                 )
-        print(f"  objects: {len(room.get('objects') or [])}, blocked cells: {len(occupied)}")
+        for npc in room.get("npcs") or []:
+            nx, ny = int(npc["x"]), int(npc["y"])
+            if not inside(nx, ny, w, h):
+                report(f"{room['id']}: npc {npc['id']} ({nx},{ny}) outside room")
+            elif collision[ny][nx] == 1:
+                report(f"{room['id']}: npc {npc['id']} ({nx},{ny}) is in a collision tile")
+            elif (nx, ny) in occupied:
+                report(f"{room['id']}: npc {npc['id']} overlaps {occupied[(nx, ny)]} at ({nx},{ny})")
+            elif (nx, ny) == (sx, sy):
+                report(f"{room['id']}: npc {npc['id']} stands on the spawn")
+        print(f"  objects: {len(room.get('objects') or [])}, npcs: {len(room.get('npcs') or [])}, blocked cells: {len(occupied)}")
 
     print("\n" + "=" * 60)
     if PROBLEMS:

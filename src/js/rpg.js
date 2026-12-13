@@ -120,7 +120,9 @@
     state.stocks = data.stocks || [];
     state.portfolio = data.portfolio || [];
     state.fx = data.fx || null;
-    state.dailySpin = data.dailySpin || state.dailySpin || { canSpin: false, prizes: data.dailyPrizes || [] };
+    state.dailySpin = data.dailySpin
+      ? { ...(state.dailySpin || {}), ...data.dailySpin }
+      : (state.dailySpin || { canSpin: false, prizes: data.dailyPrizes || [] });
     state.dailyPrizes = data.dailyPrizes || state.content.dailyPrizes || [];
     state.events = data.events || [];
     state.announcements = data.announcements || [];
@@ -469,8 +471,234 @@
     }
   }
 
+  function talkNpc(npc) {
+    if (!npc) return;
+    const panels = {
+      quests: "Buka Quest",
+      career: "Buka Karier",
+      guild: "Buka Guild",
+      shop: "Buka Butik",
+      achievements: "Buka Achievement",
+      leaderboard: "Buka Peringkat",
+      daily: "Buka Spin Harian",
+      announcements: "Buka Pengumuman",
+    };
+    const npcName = npc.displayName || npc.name?.text || "NPC";
+    const npcRole = npc.displayRole || npc.role || "Warga JETRO";
+    const action = panels[npc.panel];
+    NS.audio.sfx("ui_click");
+    NS.ui.openDialog({
+      title: `${npcName} - ${npcRole}`,
+      body: `<div class="rpg-npc-dialog">
+        <span class="rpg-npc-avatar" aria-hidden="true">${escapeHtml(npcName.slice(0, 1))}</span>
+        <div><p>${escapeHtml(npc.line || "Halo, Roadster!")}</p>
+        <p class="rpg-muted">NPC JETRO CITY - jabatan dan percakapan ini fiktif.</p></div>
+      </div>`,
+      actions: [
+        { label: "Tutup", ghost: true, onClick: NS.ui.closeDialog },
+        ...(action ? [{
+          label: action,
+          onClick: () => { NS.ui.closeDialog(); openPanel(npc.panel); },
+        }] : []),
+      ],
+    });
+  }
+
+  const QUIZ_BANK = [
+    {
+      q: "Apa nama perusahaan yang menginspirasi Jetro Plaza?",
+      options: ["Jasa Marga", "Jetro Logistics", "Roadster Bank"],
+      answer: 0,
+      note: "Jetro Plaza menginterpretasikan Jasa Marga Headquarters sebagai dunia permainan.",
+    },
+    {
+      q: "Apa warna identitas JETRO Roadster?",
+      options: ["Merah-Putih", "Biru-Kuning", "Hijau-Emas"],
+      answer: 1,
+      note: "Biru dan kuning adalah warna utama JETRO Roadster.",
+    },
+    {
+      q: "Apa itu JET Coins?",
+      options: ["Uang sungguhan", "Mata uang permainan", "Saham perusahaan nyata"],
+      answer: 1,
+      note: "JET Coins hanya berlaku di JETRO RPG dan tidak bisa ditukar ke uang nyata.",
+    },
+    {
+      q: "Di mana pintu masuk Hall of Legends?",
+      options: ["Di dalam HQ Lobby", "Di Jetro Plaza", "Di Arcade"],
+      answer: 1,
+      note: "Arch Hall of Memories di sisi timur Jetro Plaza menuju Hall of Legends.",
+    },
+    {
+      q: "Apa yang dilakukan roda harian?",
+      options: ["Membagi hadiah acak", "Menukar USD", "Membeli saham"],
+      answer: 0,
+      note: "Satu putaran per hari. Jackpot 1% memberi hadiah terbesar.",
+    },
+    {
+      q: "Siapa pemegang jabatan fiktif tertinggi?",
+      options: ["Intern", "Section Head", "Direktur Utama"],
+      answer: 2,
+      note: "Dirut adalah puncak jenjang karier fiktif di JETRO RPG.",
+    },
+  ];
+
+  function startQuiz(title, text, questAction = "learn") {
+    const questions = QUIZ_BANK.slice().sort(() => Math.random() - 0.5).slice(0, 5);
+    let index = 0;
+    let score = 0;
+    let answered = false;
+    let rewarded = false;
+    let host = null;
+
+    const draw = () => {
+      if (!host) return;
+      if (index >= questions.length) {
+        host.innerHTML = `<div class="rpg-quiz-result">
+          <div class="rpg-eyebrow">HASIL TRAINING</div>
+          <h3>${score} / ${questions.length} benar</h3>
+          <p>${score >= 4 ? "Materi Roadster sudah kamu kuasai. Lanjutkan misi harian!" : "Baca ulang materi lalu coba lagi kapan saja."}</p>
+          <button type="button" class="rpg-btn" data-quiz-retry>Ulangi</button>
+        </div>`;
+        if (!rewarded) {
+          rewarded = true;
+          if (score >= 3) track("interact", questAction);
+        }
+        host.querySelector("[data-quiz-retry]")?.addEventListener("click", () => {
+          index = 0; score = 0; answered = false; rewarded = false; draw();
+        });
+        NS.audio.sfx(score >= 4 ? "quest_complete" : "ui_click");
+        return;
+      }
+      const item = questions[index];
+      host.innerHTML = `<div class="rpg-quiz">
+        <div class="rpg-quiz-head"><span>Soal ${index + 1} / ${questions.length}</span><b>${score} benar</b></div>
+        <p class="rpg-quiz-question">${escapeHtml(item.q)}</p>
+        <div class="rpg-quiz-options">
+          ${item.options.map((option, i) => `<button type="button" class="rpg-quiz-option" data-answer="${i}">${escapeHtml(option)}</button>`).join("")}
+        </div>
+        <div class="rpg-quiz-note"></div>
+      </div>`;
+      for (const button of host.querySelectorAll("[data-answer]")) {
+        button.addEventListener("click", () => {
+          if (answered) return;
+          answered = true;
+          const pick = Number(button.dataset.answer);
+          if (pick === item.answer) score += 1;
+          for (const option of host.querySelectorAll("[data-answer]")) {
+            option.disabled = true;
+            if (Number(option.dataset.answer) === item.answer) option.classList.add("correct");
+            else if (option === button) option.classList.add("wrong");
+          }
+          NS.audio.sfx(pick === item.answer ? "ui_click" : "emote");
+          const note = host.querySelector(".rpg-quiz-note");
+          note.innerHTML = `<p>${escapeHtml(item.note)}</p><button type="button" class="rpg-btn sm" data-quiz-next>${index + 1 === questions.length ? "Lihat Hasil" : "Soal Berikutnya"}</button>`;
+          note.querySelector("[data-quiz-next]").addEventListener("click", () => {
+            index += 1;
+            answered = false;
+            draw();
+          });
+        });
+      }
+    };
+
+    NS.ui.openDialog({
+      title: title || "Roadster 101",
+      body: `<p class="rpg-muted">${escapeHtml(text || "Jawab lima soal singkat tentang JETRO CITY.")}</p><div id="rpgQuiz"></div>`,
+      actions: [{ label: "Tutup", ghost: true, onClick: NS.ui.closeDialog }],
+      onOpen: (root) => {
+        host = root.querySelector("#rpgQuiz");
+        draw();
+      },
+    });
+  }
+
+  function startReflex(title, text) {
+    const total = 12;
+    let hits = 0;
+    let active = 0;
+    let started = 0;
+    let finished = false;
+    let host = null;
+    let grid = null;
+    let status = null;
+    const bestKey = "jetro-rpg.reflex.best";
+    const best = Number(localStorage.getItem(bestKey) || 0);
+
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      const ms = Math.max(0, Math.round(performance.now() - started));
+      const previous = Number(localStorage.getItem(bestKey) || 0);
+      if (!previous || ms < previous) localStorage.setItem(bestKey, String(ms));
+      track("interact", "arcade");
+      NS.audio.sfx("quest_complete");
+      host.innerHTML = `<div class="rpg-reflex-result">
+        <div class="rpg-eyebrow">REFLEX RUSH</div>
+        <h3>${(ms / 1000).toFixed(2)} detik</h3>
+        <p>${!previous || ms < previous ? "Rekor baru!" : `Rekor terbaik: ${(previous / 1000).toFixed(2)} detik.`}</p>
+        <button type="button" class="rpg-btn" data-reflex-retry>Main Lagi</button>
+      </div>`;
+      host.querySelector("[data-reflex-retry]")?.addEventListener("click", () => draw());
+    };
+
+    const spawn = () => {
+      if (finished) return;
+      const cells = grid.querySelectorAll("[data-reflex-cell]");
+      cells.forEach((cell) => cell.classList.remove("active"));
+      active = Math.floor(Math.random() * total);
+      cells[active]?.classList.add("active");
+      status.textContent = `${hits} / ${total} target`;
+    };
+
+    const draw = () => {
+      if (!host) return;
+      finished = false;
+      hits = 0;
+      started = 0;
+      host.innerHTML = `<div class="rpg-reflex">
+        <div class="rpg-reflex-head"><span>Klik target emas secepat mungkin.</span><b data-reflex-status>0 / ${total} target</b></div>
+        <div class="rpg-reflex-grid">${Array.from({ length: total }, (_, i) => `<button type="button" class="rpg-reflex-cell" data-reflex-cell="${i}" aria-label="Target ${i + 1}"></button>`).join("")}</div>
+        <p class="rpg-muted">Rekor lokal: ${best ? (best / 1000).toFixed(2) + " detik" : "belum ada"}.</p>
+      </div>`;
+      grid = host.querySelector(".rpg-reflex-grid");
+      status = host.querySelector("[data-reflex-status]");
+      for (const cell of grid.querySelectorAll("[data-reflex-cell]")) {
+        cell.addEventListener("click", () => {
+          if (finished) return;
+          if (!started) started = performance.now();
+          if (Number(cell.dataset.reflexCell) !== active) {
+            cell.classList.add("miss");
+            setTimeout(() => cell.classList.remove("miss"), 240);
+            return;
+          }
+          hits += 1;
+          NS.audio.sfx("ui_click");
+          if (hits >= total) finish();
+          else spawn();
+        });
+      }
+      started = 0;
+      spawn();
+    };
+
+    NS.ui.openDialog({
+      title: title || "Reflex Rush",
+      body: `<p class="rpg-muted">${escapeHtml(text || "Uji refleksmu di arcade Roadster.")}</p><div id="rpgReflex"></div>`,
+      actions: [{ label: "Tutup", ghost: true, onClick: NS.ui.closeDialog }],
+      onOpen: (root) => {
+        host = root.querySelector("#rpgReflex");
+        draw();
+      },
+    });
+  }
+
   function handleInteract(target) {
-    if (!target) { NS.scene.interact(); return; }
+    if (!target) {
+      NS.ui.toast("Tidak ada yang bisa diinteraksi di dekatmu.", "info");
+      return;
+    }
+    if (target.kind === "npc") { talkNpc(target.npc); return; }
     if (target.kind === "portal") {
       travel(target.portal.to, target.portal.spawn);
       return;
@@ -484,12 +712,11 @@
     if (type === "guild") { openPanel("guild"); return; }
     if (type === "announcements") { openPanel("announcements"); return; }
     if (type === "learn") {
-      track("interact", data.quest_action || "learn");
-      NS.ui.openDialog({
-        title,
-        body: `<p>${escapeHtml(text || "Materi Roadster 101 terbuka. Baca, lalu lanjutkan perjalananmu.")}</p>`,
-        actions: [{ label: "Selesai", onClick: NS.ui.closeDialog }],
-      });
+      startQuiz(title, text, data.quest_action || "learn");
+      return;
+    }
+    if (type === "arcade") {
+      startReflex(title, text);
       return;
     }
     if (type === "hq_info" || type === "hq_entrance") {
@@ -572,6 +799,20 @@
       body: `<p>${escapeHtml(text || "Tidak ada yang terjadi.")}</p>`,
       actions: [{ label: "Tutup", onClick: NS.ui.closeDialog }],
     });
+  }
+
+  async function dailyBonus() {
+    try {
+      const result = await api.rpc("rpg_daily_bonus");
+      if (result.character) state.character = { ...state.character, ...result.character };
+      state.dailySpin = { ...(state.dailySpin || {}), bonusClaimed: true };
+      NS.ui.setState(state);
+      NS.audio.sfx("level_up");
+      NS.ui.toast("Bonus 3 misi harian diterima: Rp 500 + 2 JET + 40 XP.", "success");
+      await refresh();
+    } catch (error) {
+      NS.ui.toast(error.message, "error");
+    }
   }
 
   async function dailySpin() {
@@ -1010,6 +1251,7 @@
     onInteract: () => NS.scene.interact(),
     onRespawn: respawn,
     onDailySpin: dailySpin,
+    onDailyBonus: dailyBonus,
     onDeleteMessage: deleteMessage,
     onAdminAction: adminAction,
     onAdminSearch: adminSearch,

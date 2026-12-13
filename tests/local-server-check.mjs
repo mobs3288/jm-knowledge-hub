@@ -977,6 +977,16 @@ try {
     assert.equal(chat.status, 200, chat.text);
     assert.equal(chat.json.name, charName);
 
+    const dailyMissions = await api(base, "/rest/v1/rpc/rpg_daily_status", { method: "POST", body: "{}" }, viewerTok);
+    assert.equal(dailyMissions.status, 200, dailyMissions.text);
+    assert.ok(dailyMissions.json.dailyClaimed >= 3, "visit, spin and chat claim three daily missions");
+    assert.equal(dailyMissions.json.bonusRequired, 3);
+    const dailyBonus = await api(base, "/rest/v1/rpc/rpg_daily_bonus", { method: "POST", body: "{}" }, viewerTok);
+    assert.equal(dailyBonus.status, 200, dailyBonus.text);
+    assert.ok(dailyBonus.json.grant && dailyBonus.json.bonus.required === 3);
+    const dailyBonusAgain = await api(base, "/rest/v1/rpc/rpg_daily_bonus", { method: "POST", body: "{}" }, viewerTok);
+    assert.equal(dailyBonusAgain.status, 400, "daily bonus can only be claimed once per day");
+
     const fx = await api(base, "/rest/v1/rpc/rpg_sync_fx_rate", {
       method: "POST", body: JSON.stringify({ p_rate: 16250, p_source: "test" }),
     }, viewerTok);

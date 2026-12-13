@@ -13,6 +13,7 @@
   let state = null;
   let handlers = {};
   let panel = "";
+  let dailyAutoScroll = false;
   let dialog = null;
   let creator = null;
   let chatTab = "room";
@@ -46,14 +47,16 @@
     return row ? row.total_xp : 0;
   }
   function periodKey(period) {
-    const d = new Date();
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, "0");
-    const day = String(d.getDate()).padStart(2, "0");
+    // The server resets daily/weekly periods on Jakarta time (UTC+7), not the
+    // viewer's local timezone. Keep the client key aligned with the SQL.
+    const d = new Date(Date.now() + 7 * 60 * 60 * 1000);
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+    const day = String(d.getUTCDate()).padStart(2, "0");
     if (period === "daily") return `${y}-${m}-${day}`;
     if (period === "monthly") return `${y}-${m}`;
     if (period === "weekly") {
-      const t = new Date(Date.UTC(y, d.getMonth(), d.getDate()));
+      const t = new Date(Date.UTC(y, d.getUTCMonth(), d.getUTCDate()));
       const dayNum = t.getUTCDay() || 7;
       t.setUTCDate(t.getUTCDate() + 4 - dayNum);
       const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
@@ -120,9 +123,13 @@
       NS.avatar.renderPortrait(portrait, appearanceOf(), { scale: 2 });
     }
     const canSpin = !!state.dailySpin?.canSpin;
+    const dailyRemaining = dailyMissionRows().filter((m) => !m.claimed).length;
     for (const id of ["toolbarDailyBadge", "drawerDailyBadge"]) {
       const el = document.getElementById(id);
-      if (el) el.hidden = !canSpin;
+      if (!el) continue;
+      el.hidden = dailyRemaining === 0 && !canSpin;
+      el.textContent = canSpin ? "!" : (dailyRemaining > 9 ? "9+" : String(dailyRemaining));
+      el.title = `${dailyRemaining} misi harian belum selesai${canSpin ? " · spin harian tersedia" : ""}`;
     }
     const completed = questRows().filter((q) => q.completed && !q.claimed).length;
     const badge = $("#toolbarQuestBadge");
@@ -218,6 +225,8 @@
     tabs.hidden = true;
     tabs.innerHTML = "";
     $("#rpgPanelBody").innerHTML = `<div class="rpg-loading-inline">Memuat…</div>`;
+    $("#rpgPanelBody").scrollTop = 0;
+    dailyAutoScroll = name === "daily" && !state.dailySpin?.canSpin;
     renderPanel();
     NS.audio.sfx("ui_click");
   }
@@ -232,7 +241,7 @@
   function panelTitle(name) {
     return ({
       character: "Karakter", inventory: "Inventory", shop: "Roadster Boutique", quests: "Quest & Misi",
-      daily: "Daily Login & Spin",
+      daily: "Misi Harian & Spin",
       career: "Karier & Org Chart", guild: "Guild Divisi", market: "Jetro Exchange",
       leaderboard: "Leaderboard", achievements: "Achievement & Title", map: "Peta Jetro City",
       chat: "Chat & Private Message", settings: "Pengaturan", admin: "Admin Control Center",
@@ -243,6 +252,7 @@
   function renderPanel() {
     const body = $("#rpgPanelBody");
     if (!body) return;
+    const keepScroll = body.scrollTop;
     if (panel === "character") body.innerHTML = viewCharacter();
     else if (panel === "inventory") body.innerHTML = viewInventory();
     else if (panel === "shop") body.innerHTML = viewShop();
@@ -263,10 +273,21 @@
     hydratePortraits(body);
     if (panel === "shop") hydrateShopPreviews(body);
     if (panel === "market") drawSparklines(body);
-    if (panel === "daily") drawDailyWheel(body);
+    if (panel === "daily") {
+      drawDailyWheel(body);
+      if (dailyAutoScroll) {
+        dailyAutoScroll = false;
+        requestAnimationFrame(() => {
+          const board = body.querySelector(".rpg-daily-board");
+          if (!board) return;
+          body.scrollTop = board.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop;
+        });
+      }
+    }
     if (panel === "chat") scrollChat();
     if (panel === "creator" || panel === "shop") { /* no-op */ }
     bindPanelForms(body);
+    if (!dailyAutoScroll) body.scrollTop = keepScroll;
   }
 
   /* ---------------------------------------------------------------------
@@ -442,6 +463,12 @@
     return rows;
   }
 
+  function dailyMissionRows() {
+    return questRows()
+      .filter((r) => r.quest.period === "daily")
+      .sort((a, b) => Number(a.claimed) - Number(b.claimed) || a.quest.sort - b.quest.sort);
+  }
+
   function questCard(row) {
     const q = row.quest;
     const pct = Math.min(100, (row.progress / Math.max(1, q.goal_target)) * 100);
@@ -466,12 +493,12 @@
 
   function viewQuests() {
     const rows = questRows();
-    const groups = [["main", "Utama"], ["side", "Samping"], ["daily", "Harian"], ["weekly", "Mingguan"], ["group", "Kolaboratif"], ["event", "Event"], ["secret", "Rahasia"]];
+    const groups = [["daily", "Misi Harian"], ["main", "Utama"], ["side", "Samping"], ["weekly", "Mingguan"], ["group", "Kolaboratif"], ["event", "Event"], ["secret", "Rahasia"]];
     const tabs = groups.map(([key, label], i) => `<button type="button" class="${i === 0 ? "active" : ""}" data-quest-tab="${key}">${label}</button>`).join("");
     return `
       <div class="rpg-tabs" data-tabs="quests">${tabs}</div>
       <div id="questList">
-        ${rows.length ? groups.map(([key]) => `<div class="rpg-quest-group" data-quest-group="${key}" ${key === "main" ? "" : "hidden"}>${rows.filter((r) => r.quest.category === key).map(questCard).join("") || '<div class="rpg-empty">Belum ada quest di kategori ini.</div>'}</div>`).join("") : '<div class="rpg-empty">Quest belum tersedia.</div>'}
+        ${rows.length ? groups.map(([key]) => `<div class="rpg-quest-group" data-quest-group="${key}" ${key === "daily" ? "" : "hidden"}>${rows.filter((r) => r.quest.category === key).map(questCard).join("") || '<div class="rpg-empty">Belum ada quest di kategori ini.</div>'}</div>`).join("") : '<div class="rpg-empty">Quest belum tersedia.</div>'}
       </div>
       <p class="rpg-muted">Quest harian dan mingguan direset otomatis. Reward selalu diberikan server setelah progres terverifikasi.</p>`;
   }
@@ -682,12 +709,47 @@
     });
   }
 
+  function dailyMissionMarkup(row) {
+    const q = row.quest;
+    const pct = Math.min(100, (row.progress / Math.max(1, q.goal_target)) * 100);
+    const done = row.completed || row.claimed;
+    return `
+      <article class="rpg-daily-mission ${done ? "done" : ""}">
+        <div class="rpg-daily-mission-main">
+          <span class="rpg-daily-mission-mark">${row.claimed ? "OK" : done ? "!" : "✦"}</span>
+          <div>
+            <strong>${esc(q.title)}</strong>
+            <small>${esc(q.description)}</small>
+            <div class="rpg-progress"><i style="width:${pct}%"></i><span>${Math.min(row.progress, q.goal_target)} / ${q.goal_target}</span></div>
+          </div>
+        </div>
+        <div class="rpg-daily-mission-rewards">
+          <span>+${fmtRp(q.reward_rupiah)}</span>
+          <span>+${q.reward_jet} JET</span>
+          <span>+${q.reward_xp} XP</span>
+          ${row.claimed
+            ? '<b class="rpg-chip ok">Selesai</b>'
+            : row.completed
+              ? `<button type="button" class="rpg-btn sm" data-act="claim" data-id="${esc(q.id)}">Ambil Reward</button>`
+              : ""}
+        </div>
+      </article>`;
+  }
+
   function viewDaily() {
     const status = state.dailySpin || { canSpin: false, prizes: dailyPrizes() };
     const prizes = dailyPrizes();
     const canSpin = !!status.canSpin;
     const last = status.lastSpin;
     const total = prizes.reduce((sum, p) => sum + Number(p.weight || 0), 0) || 10000;
+    const missions = dailyMissionRows();
+    const openMissions = missions.filter((m) => !m.claimed);
+    const closedMissions = missions.filter((m) => m.claimed);
+    const missionDone = closedMissions.length;
+    const missionReady = missions.filter((m) => m.completed && !m.claimed).length;
+    const dailyClaimed = Math.max(missionDone, Number(status.dailyClaimed || 0));
+    const bonusClaimed = !!status.bonusClaimed;
+    const bonusRewards = status.bonusRewards || { rupiah: 500, jet: 2, xp: 40, career_xp: 30 };
     return `
       <div class="rpg-daily-hero">
         <div>
@@ -702,11 +764,38 @@
         <button type="button" class="rpg-btn daily" data-act="daily-spin" ${canSpin ? "" : "disabled"}>${canSpin ? "Putar Roda" : "Kembali besok"}</button>
         <small class="rpg-muted">Reset berikutnya: ${esc(nsUntil(status.nextAt))} ? 1 putaran per hari</small>
       </div>
+      <section class="rpg-card rpg-daily-board">
+        <div class="rpg-daily-board-head">
+          <div>
+            <div class="rpg-eyebrow">MISI HARIAN</div>
+            <h4>${missionDone} / ${missions.length} selesai hari ini</h4>
+            <p class="rpg-muted">Misi direset otomatis tengah malam WIB. Selesaikan sekarang untuk reward tambahan.</p>
+          </div>
+          <span class="rpg-chip ${missionReady ? "ok" : "muted"}">${missionReady ? `${missionReady} reward siap` : `Reset ${esc(nsUntil(status.nextAt))}`}</span>
+        </div>
+        <div class="rpg-daily-mission-list">
+          ${openMissions.map(dailyMissionMarkup).join("") || '<div class="rpg-empty">Semua misi hari ini selesai. Kembali besok untuk misi baru.</div>'}
+        </div>
+        ${closedMissions.length ? `<details class="rpg-daily-done">
+          <summary>${closedMissions.length} misi selesai hari ini</summary>
+          <div class="rpg-daily-mission-list">${closedMissions.map(dailyMissionMarkup).join("")}</div>
+        </details>` : ""}
+        <div class="rpg-daily-bonus ${bonusClaimed ? "done" : ""}">
+          <div>
+            <span class="rpg-eyebrow">BONUS 3 MISI</span>
+            <strong>${fmtRp(bonusRewards.rupiah)} + ${bonusRewards.jet} JET + ${bonusRewards.xp} XP</strong>
+            <small>${bonusClaimed ? "Bonus hari ini sudah diklaim. Kembali besok." : `${Math.min(dailyClaimed, 3)} / 3 misi diklaim untuk membuka bonus.`}</small>
+          </div>
+          <button type="button" class="rpg-btn ${dailyClaimed >= 3 && !bonusClaimed ? "" : "ghost"}" data-act="daily-bonus" ${dailyClaimed >= 3 && !bonusClaimed ? "" : "disabled"}>
+            ${bonusClaimed ? "Sudah Diklaim" : dailyClaimed >= 3 ? "Klaim Bonus" : "Butuh 3 Misi"}
+          </button>
+        </div>
+      </section>
       <div class="rpg-grid-2">
         <section class="rpg-card">
           <h4>Daftar Hadiah</h4>
           <div class="rpg-daily-prizes">
-            ${prizes.map((p) => `<div class="rpg-prize-row ${p.key === "jackpot" ? "jackpot" : ""}"><span>${esc(p.label)}</span><small>${(Number(p.weight || 0) / total * 100).toFixed(1)}%${p.key === "jackpot" ? " ? JACKPOT" : ""}</small></div>`).join("")}
+            ${prizes.map((p) => `<div class="rpg-prize-row ${p.key === "jackpot" ? "jackpot" : ""}"><span>${esc(p.label)}</span><small>${(Number(p.weight || 0) / total * 100).toFixed(1)}%${p.key === "jackpot" ? " JACKPOT" : ""}</small></div>`).join("")}
           </div>
         </section>
         <section class="rpg-card">
@@ -1136,6 +1225,7 @@
         else if (act === "buy-open") openBuyDialog(itemById(id));
         else if (act === "item-owned") toast("Item ini sudah dimiliki.", "info");
         else if (act === "claim") handlers.onClaim?.(id);
+        else if (act === "daily-bonus") handlers.onDailyBonus?.();
         else if (act === "daily-spin") handlers.onDailySpin?.();
         else if (act === "travel") handlers.onTravel?.(id);
         else if (act === "trade-open") openTradeDialog(id);

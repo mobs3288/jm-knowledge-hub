@@ -74,6 +74,7 @@ export function ensureRpgState(db) {
       metrics: {},
       visits: [],
       dailySpins: [],
+      dailyBonus: [],
       dailyPrizes: clone(CONTENT.dailyPrizes || []),
       transactions: [],
       fx: [{ pair: "USDIDR", rate: 16000, source: "game-local", updated_at: nowIso() }],
@@ -146,6 +147,7 @@ export function ensureRpgState(db) {
     }));
   }
   if (!Array.isArray(db.rpg.dailySpins)) db.rpg.dailySpins = [];
+  if (!Array.isArray(db.rpg.dailyBonus)) db.rpg.dailyBonus = [];
   if (!Array.isArray(db.rpg.dailyPrizes) || !db.rpg.dailyPrizes.length) db.rpg.dailyPrizes = clone(CONTENT.dailyPrizes || []);
   if (!Array.isArray(db.rpg.events)) db.rpg.events = [];
   if (!Array.isArray(db.rpg.announcements)) db.rpg.announcements = [];
@@ -186,14 +188,15 @@ function levelForXp(xp) {
   return Math.max(1, Math.min(100, raw || 1));
 }
 function periodKey(period) {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
+  // Match the SQL's Jakarta (UTC+7) period keys, independent of the host TZ.
+  const d = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(d.getUTCDate()).padStart(2, "0");
   if (period === "daily") return `${y}-${m}-${day}`;
   if (period === "monthly") return `${y}-${m}`;
   if (period === "weekly") {
-    const t = new Date(Date.UTC(y, d.getMonth(), d.getDate()));
+    const t = new Date(Date.UTC(y, d.getUTCMonth(), d.getUTCDate()));
     const dayNum = t.getUTCDay() || 7;
     t.setUTCDate(t.getUTCDate() + 4 - dayNum);
     const yearStart = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
@@ -431,24 +434,41 @@ function trackInternal(state, character, action, target) {
 }
 
 function localDayKey() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const d = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
 }
 function nextDailyReset() {
-  const d = new Date();
-  d.setHours(24, 0, 0, 0);
-  return d.toISOString();
+  const jakarta = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  const next = Date.UTC(jakarta.getUTCFullYear(), jakarta.getUTCMonth(), jakarta.getUTCDate() + 1) - 7 * 60 * 60 * 1000;
+  return new Date(next).toISOString();
 }
+function dailyClaimedCount(state, character) {
+  if (!character) return 0;
+  const key = periodKey("daily");
+  return state.quests.filter((q) => {
+    if (q.character_id !== character.id || q.period_key !== key || !q.claimed_at) return false;
+    const quest = CONTENT.quests.find((x) => x.id === q.quest_id);
+    return quest?.period === "daily";
+  }).length;
+}
+
 function dailyStatus(state, character) {
   const today = localDayKey();
   const last = character
     ? state.dailySpins.filter((s) => s.character_id === character.id).sort((a, b) => String(b.spin_date).localeCompare(String(a.spin_date)))[0] || null
     : null;
+  const bonusClaimed = !!character && state.dailyBonus.some(
+    (b) => b.character_id === character.id && b.claim_date === today
+  );
   return {
     canSpin: !!character && !state.dailySpins.some((s) => s.character_id === character.id && s.spin_date === today),
     today,
     lastSpin: last ? clone(last) : null,
     nextAt: nextDailyReset(),
+    dailyClaimed: dailyClaimedCount(state, character),
+    bonusClaimed,
+    bonusRequired: 3,
+    bonusRewards: { rupiah: 500, jet: 2, xp: 40, career_xp: 30 },
     prizes: clone(state.dailyPrizes.filter((p) => p.active !== false)),
   };
 }
@@ -999,6 +1019,29 @@ export function handleRpgRpc(name, body = {}, db, user) {
         ok: true, prize: clone(prize), jackpot, grant: result,
         character: clone(character), canSpin: false,
         nextAt: status.nextAt, prizes: status.prizes,
+      });
+    }
+
+    case "rpg_daily_bonus": {
+      const today = localDayKey();
+      const claimed = dailyClaimedCount(state, character);
+      if (claimed < 3) return fail(400, "Selesaikan minimal 3 misi harian dulu.");
+      if (state.dailyBonus.some((b) => b.character_id === character.id && b.claim_date === today)) {
+        return fail(400, "Bonus harian hari ini sudah diambil.");
+      }
+      const result = grant(state, character, {
+        xp: 40, rupiah: 500, jet: 2, career: 30, reason: `daily_bonus:${today}`,
+      });
+      const record = {
+        character_id: character.id, claim_date: today,
+        grant: clone(result), created_at: nowIso(),
+      };
+      state.dailyBonus.push(record);
+      return ok({
+        ok: true,
+        grant: result,
+        character: clone(character),
+        bonus: { required: 3, rupiah: 500, jet: 2, xp: 40, career_xp: 30 },
       });
     }
 

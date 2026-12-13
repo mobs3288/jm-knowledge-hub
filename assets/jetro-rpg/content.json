@@ -1889,6 +1889,38 @@
       "sort": 250
     },
     {
+      "id": "daily_arcade",
+      "title": "Reflex Arcade",
+      "description": "Selesaikan satu sesi Reflex Rush di Arcade.",
+      "category": "daily",
+      "difficulty": "easy",
+      "goal_key": "interact:arcade",
+      "goal_target": 1,
+      "reward_xp": 25,
+      "reward_rupiah": 140,
+      "reward_jet": 1,
+      "career_xp": 10,
+      "auto_approve": true,
+      "period": "daily",
+      "sort": 260
+    },
+    {
+      "id": "daily_photo",
+      "title": "Momen Roadster",
+      "description": "Ambil foto di Photo Spot Jetro Plaza.",
+      "category": "daily",
+      "difficulty": "easy",
+      "goal_key": "interact:photo",
+      "goal_target": 1,
+      "reward_xp": 20,
+      "reward_rupiah": 130,
+      "reward_jet": 1,
+      "career_xp": 10,
+      "auto_approve": true,
+      "period": "daily",
+      "sort": 270
+    },
+    {
       "id": "weekly_explorer",
       "title": "Penjelajah Kota",
       "description": "Kunjungi keenam area utama JETRO CITY minggu ini.",

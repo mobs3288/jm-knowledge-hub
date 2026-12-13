@@ -87,6 +87,11 @@ class AssetContractTests(unittest.TestCase):
         self.assertEqual(len(achievement_ids), len(set(achievement_ids)))
         self.assertGreaterEqual(len(achievement_ids), 10)
 
+        daily = [q for q in self.content["quests"] if q["period"] == "daily"]
+        self.assertGreaterEqual(len(daily), 8, "daily mission board must always have work")
+        self.assertTrue(any(q["goal_key"] == "interact:arcade" for q in daily))
+        self.assertTrue(any(q["goal_key"] == "interact:photo" for q in daily))
+
         room_ids = {room["id"] for room in self.content["rooms"]}
         self.assertEqual(room_ids, REQUIRED_ROOMS)
         for room in self.content["rooms"]:
@@ -154,6 +159,23 @@ class AssetContractTests(unittest.TestCase):
             self.assertIn(marker, html)
         self.assertNotIn("youtube", html.lower())
         self.assertNotIn("mars jasa marga", html.lower())
+
+
+class DailyMissionContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.sql = (ROOT / "migration" / "42_daily_missions.sql").read_text(encoding="utf-8")
+
+    def test_daily_bonus_is_server_side_and_once_per_day(self) -> None:
+        self.assertIn("rpg_daily_bonus_claims", self.sql)
+        self.assertIn("function public.rpg_daily_bonus()", self.sql)
+        self.assertIn("grant execute on function public.rpg_daily_bonus()", self.sql)
+        self.assertIn("dailyClaimed", self.sql)
+        self.assertIn("bonusClaimed", self.sql)
+
+    def test_extra_daily_missions_are_seeded(self) -> None:
+        self.assertIn("daily_arcade", self.sql)
+        self.assertIn("daily_photo", self.sql)
 
 
 class MigrationContractTests(unittest.TestCase):

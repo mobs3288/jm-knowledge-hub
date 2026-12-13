@@ -15,8 +15,8 @@
   const FRAME_W = 32;
   const FRAME_H = 48;
   const AVATAR_SCALE = 1.35;
-  const WALK_SPEED = 2.8;
-  const RUN_SPEED = 5.2;
+  const WALK_SPEED = 3.4;
+  const RUN_SPEED = 6.0;
   const MAX_PATH = 2400;
   let BOOT = null;
 
@@ -151,12 +151,12 @@
     applyViewportZoom() {
       if (!this.cameras?.main) return;
       const width = this.scale.width;
-      const base = width < 480 ? 1.35 : width < 820 ? 1.55 : width < 1200 ? 1.8 : 2.0;
-      if (!this.userZoom) this.setZoom(base);
+      const base = width < 480 ? 1.1 : width < 820 ? 1.2 : width < 1200 ? 1.35 : 1.5;
+      if (!this.userZoom) this.setZoom(base, false);
     }
 
-    setZoom(value) {
-      this.userZoom = true;
+    setZoom(value, user = true) {
+      if (user) this.userZoom = true;
       this.zoom = clamp(Number(value) || 1.8, 1.1, 2.8);
       this.cameras.main.setZoom(this.zoom);
     }
@@ -184,9 +184,10 @@
       this.clearRoom();
       this.blocked = new Set();
       this.collision = map.collision || null;
-      this.collision = null;
       this.interactables = [];
+      this.npcs = [];
       this.path = [];
+      this.pendingInteract = null;
 
       const w = map.width;
       const h = map.height;
@@ -234,7 +235,12 @@
           const anchor = asset.anchor || { x: image.width / 2, y: image.height - 8 };
           image.setOrigin(anchor.x / image.width, anchor.y / image.height);
           image.setScale((asset.renderScale || 1) * (obj.scale || 1));
-          image.setDepth((obj.x + (obj.w || 1) + obj.y + (obj.h || 1)) * 100);
+          // Sort by the front edge of the footprint. Using the full
+          // bounding box (x + width + y + height) made long buildings draw
+          // over players standing at their entrance; the front-edge line is
+          // stable for both wide facades and small furniture.
+          const frontY = obj.y + (obj.h || 1);
+          image.setDepth(frontY * 100 + (obj.depthBias || 0));
         }
         this.roomObjects.push(image);
         if (obj.interactive) {
@@ -282,6 +288,8 @@
         });
       }
 
+      this.spawnNpcs();
+
       // Portals and the spawn must never be buried inside a collision cell.
       const makeWalkable = (x, y) => {
         this.blocked.delete(x + "," + y);
@@ -312,6 +320,7 @@
       for (const avatar of this.roomAvatars || []) { try { avatar.destroy(true); } catch (e) {} }
       this.roomObjects = [];
       this.roomAvatars = [];
+      this.npcs = [];
       this.player = null;
       this.currentTarget = null;
       for (const remote of this.remote.values()) { try { remote.container?.destroy(true); } catch (e) {} }
@@ -327,7 +336,7 @@
       const ty = Number(spawn.y) || 1;
       const world = toWorld(tx, ty);
       const container = this.add.container(world.x, world.y);
-      container.setDepth((tx + ty) * 100 + 50);
+      container.setDepth(ty * 100 + 50);
       const shadow = this.add.ellipse(0, 2, 28, 9, 0x101820, 0.32);
       container.add(shadow);
       const layers = this.add.container(0, 0);
@@ -440,7 +449,7 @@
 
     applyAppearance(appearance, target = this.player) {
       if (!target) return;
-      this.appearance = appearance;
+      if (target === this.player) this.appearance = appearance;
       target.layers.removeAll(true);
       target.layerSprites = [];
       for (const row of this.appearanceLayers(appearance)) {
@@ -455,6 +464,120 @@
       }
       target.appearanceKey = JSON.stringify(appearance || {});
       this.updateFrames(target, this.time.now);
+    }
+
+    /* ---------------------------------------------------------------------
+       NPCs
+       --------------------------------------------------------------------- */
+    spawnNpcs() {
+      for (const info of this.map.npcs || []) {
+        const tx = Number(info.x);
+        const ty = Number(info.y);
+        if (!Number.isFinite(tx) || !Number.isFinite(ty) || !this.canStand(tx, ty)) continue;
+        const world = toWorld(tx, ty);
+        const container = this.add.container(world.x, world.y);
+        container.setDepth(ty * 100 + 50);
+        const shadow = this.add.ellipse(0, 2, 24, 7, 0x101820, 0.26);
+        container.add(shadow);
+        const layers = this.add.container(0, 0);
+        container.add(layers);
+        const plate = this.add.container(0, -78);
+        const plateBg = this.add.graphics();
+        const name = this.add.text(0, 0, info.name || "NPC", {
+          fontFamily: "Segoe UI, Arial, sans-serif", fontSize: "12.5px", fontStyle: "700", color: "#ffffff",
+        }).setOrigin(0.5, 1);
+        const sub = this.add.text(0, 3, info.role || "", {
+          fontFamily: "Segoe UI, Arial, sans-serif", fontSize: "10px", fontStyle: "600", color: "#ffd98a",
+        }).setOrigin(0.5, 0);
+        plate.add([plateBg, name, sub]);
+        container.add(plate);
+        const bubble = this.add.container(0, -82);
+        const bubbleBg = this.add.graphics();
+        const bubbleText = this.add.text(0, 0, "", {
+          fontFamily: "Segoe UI, Arial, sans-serif", fontSize: "12px", color: "#101827",
+          wordWrap: { width: 190 }, align: "center",
+        }).setOrigin(0.5, 1);
+        bubble.add([bubbleBg, bubbleText]);
+        bubble.setVisible(false);
+        container.add(bubble);
+        const npc = {
+          ...info, displayName: info.name, displayRole: info.role,
+          container, layers, name, sub, plate, plateBg, bubble, bubbleBg, bubbleText,
+          tx, ty, targetX: tx, targetY: ty, homeX: tx, homeY: ty,
+          anim: "idle", dir: info.dir || "S", animSince: this.time.now,
+          layerSprites: [], path: [], nextWander: 0, nextGreet: 0,
+        };
+        this.applyAppearance(info.appearance || {}, npc);
+        this.updateNameplate(npc);
+        this.roomAvatars.push(container);
+        this.npcs.push(npc);
+        this.interactables.push({
+          kind: "npc", id: info.id, label: "Bicara - " + (info.name || "NPC"),
+          npc, data: { type: "npc" }, x0: tx, y0: ty, x1: tx + 1, y1: ty + 1, radius: 1.55,
+        });
+      }
+    }
+
+    screenDirection(dx, dy) {
+      // Convert tile delta to screen delta. The avatar's four directions are
+      // screen cardinals, not tile axes.
+      const sx = dx - dy;
+      const sy = dx + dy;
+      if (Math.abs(sx) >= Math.abs(sy)) return sx >= 0 ? "E" : "W";
+      return sy >= 0 ? "S" : "N";
+    }
+
+    updateNpcs(time, dt) {
+      if (!this.player) return;
+      for (const npc of this.npcs) {
+        const dx = this.player.tx - npc.tx;
+        const dy = this.player.ty - npc.ty;
+        const playerDist = Math.hypot(dx, dy);
+        let moving = false;
+
+        if (npc.wander && playerDist > 2.1) {
+          if (!npc.path.length && time > npc.nextWander) {
+            npc.nextWander = time + 3800 + Math.random() * 4200;
+            const angle = Math.random() * Math.PI * 2;
+            const radius = Math.max(0.8, Number(npc.wander) || 1.5);
+            const gx = npc.homeX + Math.cos(angle) * radius;
+            const gy = npc.homeY + Math.sin(angle) * radius * 0.7;
+            npc.path = this.findPath(npc.tx, npc.ty, gx, gy);
+          }
+          if (npc.path.length) {
+            const next = npc.path[0];
+            const pdx = next.x - npc.tx;
+            const pdy = next.y - npc.ty;
+            const dist = Math.hypot(pdx, pdy);
+            if (dist < 0.12) npc.path.shift();
+            else {
+              const speed = 1.35;
+              const nx = npc.tx + (pdx / dist) * speed * dt;
+              const ny = npc.ty + (pdy / dist) * speed * dt;
+              if (this.canStand(nx, npc.ty)) npc.tx = nx;
+              if (this.canStand(npc.tx, ny)) npc.ty = ny;
+              npc.dir = this.screenDirection(pdx, pdy);
+              moving = true;
+            }
+          }
+        }
+
+        // Face the player when close, otherwise keep the last direction.
+        if (playerDist < 3.2 && !moving) npc.dir = this.screenDirection(dx, dy);
+        if (playerDist < 2.4 && time > (npc.nextGreet || 0)) {
+          npc.nextGreet = time + 26000;
+          npc.anim = "wave";
+          npc.animSince = time;
+          npc.emoteUntil = time + 1400;
+        } else if (!moving && time > (npc.emoteUntil || 0)) {
+          npc.anim = "idle";
+        }
+
+        const world = toWorld(npc.tx, npc.ty);
+        npc.container.setPosition(world.x, world.y);
+        npc.container.setDepth(npc.ty * 100 + 50);
+        this.updateFrames(npc, time);
+      }
     }
 
     /* ---------------------------------------------------------------------
@@ -509,14 +632,14 @@
         remote.anim = player.anim || "idle";
         remote.name.setText(player.name || "Roadster");
         const div = player.division_key ? player.division_key.toUpperCase() : "ROADSTER";
-        remote.sub.setText(div + (player.level ? " ? Lv " + player.level : ""));
+        remote.sub.setText(div + (player.level ? " - Lv " + player.level : ""));
         this.updateNameplate(remote);
         const key = JSON.stringify(player.appearance || {});
         if (key !== remote.appearanceKey) {
           remote.appearanceKey = key;
           this.applyAppearance(player.appearance || {}, remote);
         }
-        remote.container.setDepth((remote.tx + remote.ty) * 100 + 50);
+        remote.container.setDepth(remote.ty * 100 + 50);
       }
       for (const [id, remote] of this.remote) {
         if (!seen.has(id)) {
@@ -599,13 +722,26 @@
     /* ---------------------------------------------------------------------
        Movement and update
        --------------------------------------------------------------------- */
+    tileBlocked(x, y) {
+      if (!this.map) return true;
+      if (x < 0 || y < 0 || x >= this.map.width || y >= this.map.height) return true;
+      if (this.collision && this.collision[y] && this.collision[y][x] === 1) return true;
+      return this.blocked.has(x + "," + y);
+    }
+
     canStand(tx, ty) {
-      const x = Math.round(tx);
-      const y = Math.round(ty);
-      if (!this.map) return false;
-      if (x < 0 || y < 0 || x >= this.map.width || y >= this.map.height) return false;
-      if (this.collision && this.collision[y] && this.collision[y][x] === 1) return false;
-      if (this.blocked.has(x + "," + y)) return false;
+      // Sample a small circle around the feet instead of a single rounded
+      // tile. This lets the character slide along furniture smoothly and
+      // prevents the one-tile "snap" that made movement feel clunky.
+      const r = 0.28;
+      const points = [
+        [0, 0], [r, 0], [-r, 0], [0, r], [0, -r],
+        [r * 0.7, r * 0.7], [-r * 0.7, r * 0.7],
+        [r * 0.7, -r * 0.7], [-r * 0.7, -r * 0.7],
+      ];
+      for (const [dx, dy] of points) {
+        if (this.tileBlocked(Math.round(tx + dx), Math.round(ty + dy))) return false;
+      }
       return true;
     }
 
@@ -632,7 +768,7 @@
       const key = (x, y) => x + "," + y;
       const queue = [start];
       const prev = new Map([[key(start.x, start.y), null]]);
-      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
       let found = false;
       let nodes = 0;
       while (queue.length && nodes < MAX_PATH) {
@@ -645,6 +781,7 @@
           const k = key(nx, ny);
           if (prev.has(k)) continue;
           if (!this.canStand(nx, ny)) continue;
+          if (dx && dy && (!this.canStand(nx, cur.y) || !this.canStand(cur.x, ny))) continue;
           prev.set(k, cur);
           queue.push({ x: nx, y: ny });
         }
@@ -680,15 +817,45 @@
       const tile = toTile(world.x, world.y);
       // Clicking an interactable is an interaction, not a walk.
       const hit = this.interactableAt(tile.x, tile.y);
-      if (hit && this.distanceTo(hit, this.player.tx, this.player.ty) <= hit.radius + 0.6) {
-        this.callbacks.onInteract?.(hit);
-        return;
+      if (hit) {
+        if (this.distanceTo(hit, this.player.tx, this.player.ty) <= hit.radius + 0.6) {
+          this.pendingInteract = null;
+          this.callbacks.onInteract?.(hit);
+          return;
+        }
+        const path = this.interactionPathTo(hit);
+        if (path.length) {
+          this.path = path;
+          this.pendingInteract = { id: hit.id, kind: hit.kind };
+          this.callbacks.onTapMove?.();
+          return;
+        }
       }
+      this.pendingInteract = null;
       const path = this.findPath(this.player.tx, this.player.ty, tile.x, tile.y);
       if (path.length) {
         this.path = path;
         this.callbacks.onTapMove?.();
       }
+    }
+
+    interactionPathTo(hit) {
+      const cx = (hit.x0 + hit.x1) / 2;
+      const cy = (hit.y0 + hit.y1) / 2;
+      const candidates = [
+        [cx, hit.y1 + 0.9], [hit.x1 + 0.9, cy],
+        [hit.x0 - 0.9, cy], [cx, hit.y0 - 0.9],
+        [cx, hit.y1 + 1.8], [hit.x1 + 1.8, cy],
+      ];
+      let best = [];
+      for (const [gx, gy] of candidates) {
+        const spot = this.nearestWalkable(gx, gy);
+        if (!spot) continue;
+        if (this.distanceTo(hit, spot.x, spot.y) > hit.radius + 0.65) continue;
+        const path = this.findPath(this.player.tx, this.player.ty, spot.x, spot.y);
+        if (path.length && (!best.length || path.length < best.length)) best = path;
+      }
+      return best;
     }
 
     onPointerMove(pointer) {
@@ -710,8 +877,17 @@
     setJoystick(x, y) {
       this.joystick.x = x;
       this.joystick.y = y;
-      this.joystick.active = Math.abs(x) + Math.abs(y) > 0.08;
-      if (this.joystick.active) this.path = [];
+      const magnitude = Math.hypot(x, y);
+      this.joystick.active = magnitude > 0.14;
+      if (this.joystick.active) {
+        // Rescale past the dead zone so the stick starts smoothly instead of
+        // jumping to full speed.
+        const scaled = Math.min(1, (magnitude - 0.14) / 0.86);
+        this.joystick.x = (x / magnitude) * scaled;
+        this.joystick.y = (y / magnitude) * scaled;
+        this.path = [];
+        this.pendingInteract = null;
+      }
     }
 
     update(time, delta) {
@@ -734,15 +910,23 @@
           vy = this.joystick.y;
         }
         running = this.keys.SHIFT.isDown || !!this.runningToggle;
-        if (vx || vy) this.path = [];
+        if (vx || vy) { this.path = []; this.pendingInteract = null; }
       }
 
       let targetVx = 0;
       let targetVy = 0;
       if (vx || vy) {
+        // Input comes from the screen (WASD / joystick). Convert it into the
+        // isometric tile axes so pressing right moves right on screen rather
+        // than down-right along a tile axis.
         const len = Math.hypot(vx, vy) || 1;
-        targetVx = (vx / len) * (running ? RUN_SPEED : WALK_SPEED);
-        targetVy = (vy / len) * (running ? RUN_SPEED : WALK_SPEED);
+        const ux = vx / len;
+        const uy = vy / len;
+        const txv = ux + uy;
+        const tyv = uy - ux;
+        const tlen = Math.hypot(txv, tyv) || 1;
+        targetVx = (txv / tlen) * (running ? RUN_SPEED : WALK_SPEED);
+        targetVy = (tyv / tlen) * (running ? RUN_SPEED : WALK_SPEED);
       } else if (this.path.length) {
         const next = this.path[0];
         const dx = next.x - this.player.tx;
@@ -757,9 +941,10 @@
         }
       }
 
-      // Smooth acceleration for less twitchy controls.
-      this.player.vx = (this.player.vx || 0) * 0.55 + targetVx * 0.45;
-      this.player.vy = (this.player.vy || 0) * 0.55 + targetVy * 0.45;
+      // Frame-rate independent acceleration; responsive but not twitchy.
+      const blend = 1 - Math.exp(-dt * 16);
+      this.player.vx = (this.player.vx || 0) + (targetVx - (this.player.vx || 0)) * blend;
+      this.player.vy = (this.player.vy || 0) + (targetVy - (this.player.vy || 0)) * blend;
       if (Math.abs(this.player.vx) + Math.abs(this.player.vy) < 0.02) {
         this.player.vx = 0;
         this.player.vy = 0;
@@ -774,21 +959,24 @@
 
       const moving = !!(this.player.vx || this.player.vy);
       if (moving) {
-        const nx = this.player.tx + this.player.vx * dt;
-        const ny = this.player.ty + this.player.vy * dt;
-        if (this.canStand(nx, this.player.ty)) this.player.tx = nx;
-        else this.player.vx = 0;
-        if (this.canStand(this.player.tx, ny)) this.player.ty = ny;
-        else this.player.vy = 0;
+        const stepDist = Math.hypot(this.player.vx, this.player.vy) * dt;
+        const steps = Math.max(1, Math.ceil(stepDist / 0.16));
+        const sx = (this.player.vx * dt) / steps;
+        const sy = (this.player.vy * dt) / steps;
+        for (let i = 0; i < steps; i++) {
+          if (sx && this.canStand(this.player.tx + sx, this.player.ty)) this.player.tx += sx;
+          else this.player.vx = 0;
+          if (sy && this.canStand(this.player.tx, this.player.ty + sy)) this.player.ty += sy;
+          else this.player.vy = 0;
+        }
       }
       const world = toWorld(this.player.tx, this.player.ty);
       this.player.container.setPosition(world.x, world.y);
-      this.player.container.setDepth((this.player.tx + this.player.ty) * 100 + 50);
+      this.player.container.setDepth(this.player.ty * 100 + 50);
 
       // Direction and animation.
       if (moving) {
-        if (Math.abs(this.player.vx) > Math.abs(this.player.vy)) this.player.dir = this.player.vx > 0 ? "E" : "W";
-        else this.player.dir = this.player.vy > 0 ? "S" : "N";
+        this.player.dir = this.screenDirection(this.player.vx, this.player.vy);
       }
       const emoteActive = this.player.emoteUntil && time < this.player.emoteUntil;
       const anim = emoteActive ? this.player.anim : moving ? (running ? "run" : "walk") : "idle";
@@ -813,10 +1001,22 @@
         remote.ty += (remote.targetY - remote.ty) * Math.min(1, dt * 10);
         const pos = toWorld(remote.tx, remote.ty);
         remote.container.setPosition(pos.x, pos.y);
-        remote.container.setDepth((remote.tx + remote.ty) * 100 + 50);
+        remote.container.setDepth(remote.ty * 100 + 50);
         if (time > (remote.emoteUntil || 0)) remote.anim = remote.anim === "idle" ? "idle" : remote.anim;
         this.updateFrames(remote, time);
       }
+
+      if (this.pendingInteract && !moving && !this.path.length) {
+        const row = this.interactables.find(
+          (r) => r.id === this.pendingInteract.id && r.kind === this.pendingInteract.kind
+        );
+        this.pendingInteract = null;
+        if (row && this.distanceTo(row, this.player.tx, this.player.ty) <= row.radius + 0.65) {
+          this.callbacks.onInteract?.(row);
+        }
+      }
+
+      this.updateNpcs(time, dt);
 
       // Interaction prompt.
       if (time - this.lastPromptCheck > 140) {
@@ -930,6 +1130,7 @@
       this.player.anim = "idle";
       this.player.animSince = this.time.now;
       this.path = [];
+      this.pendingInteract = null;
       const world = toWorld(tx, ty);
       this.player.container.setPosition(world.x, world.y);
       this.cameras.main.centerOn(world.x, world.y);

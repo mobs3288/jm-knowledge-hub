@@ -140,19 +140,19 @@ def render_tile(name: str, index: int) -> Image.Image:
             y = 8 + k * 6
             d.line([(18 + k * 3, y), (44 - k * 2, y + 3)], fill=(176, 230, 246, 150))
     elif name == "wood":
-        for k in range(0, TILE_W, 7):
-            d.line([(k, 0), (k + 10, TILE_H)], fill=shade(base, 0.9))
-        _speckle(img, shade(base, 0.82), 14, rng)
+        for k in range(0, TILE_W, 13):
+            d.line([(k, 0), (k + 10, TILE_H)], fill=shade(base, 0.96))
+        _speckle(img, shade(base, 0.9), 8, rng)
     elif name == "interior":
         for k in range(-2, 3):
             x0 = TILE_W // 2 + k * 16
             d.line([(x0, 0), (x0 + TILE_W // 2, TILE_H // 2 - 1)], fill=(214, 212, 206, 255))
             d.line([(x0, TILE_H - 1), (x0 - TILE_W // 2, TILE_H // 2)], fill=(236, 234, 228, 255))
     elif name == "carpet_blue":
-        _speckle(img, (48, 92, 150, 255), 22, rng)
-        _speckle(img, (62, 110, 168, 255), 12, rng)
+        _speckle(img, (48, 92, 150, 255), 12, rng)
+        _speckle(img, (62, 110, 168, 255), 6, rng)
     elif name == "carpet_yellow":
-        _speckle(img, (170, 134, 64, 255), 18, rng)
+        _speckle(img, (170, 134, 64, 255), 10, rng)
     elif name == "soil":
         _speckle(img, (78, 60, 48, 255), 35, rng)
         _speckle(img, (132, 104, 78, 255), 18, rng)
@@ -162,8 +162,11 @@ def render_tile(name: str, index: int) -> Image.Image:
     out.paste(img, (0, 0), MASK)
     # edge line
     edge = ImageDraw.Draw(out)
+    # Opaque seam in the tile's own colour. A semi-transparent seam left
+    # 1px gaps between diamonds, which showed the page background as a black
+    # grid at every zoom level.
     edge.line([(TILE_W // 2, 0), (TILE_W - 1, TILE_H // 2 - 1), (TILE_W // 2, TILE_H - 1), (0, TILE_H // 2 - 1), (TILE_W // 2, 0)],
-              fill=(58, 58, 66, 14))
+              fill=shade(base, 0.93))
     return out
 
 
@@ -216,6 +219,10 @@ def paste_on_face(img, panel, iso, axis, fixed, a0, a1, z0, z1):
     w, h = panel.size
     if w <= 0 or h <= 0:
         return
+    if axis == "x":
+        # The x-face runs from back to front; flip the source so text still
+        # reads left-to-right instead of mirroring.
+        panel = panel.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     if axis == "y":
         A = iso.pt(a0, fixed, z1)
         B = iso.pt(a1, fixed, z1)
@@ -264,6 +271,12 @@ def crosswalk_decal() -> Image.Image:
         ]
         d.polygon(quad, fill=(238, 240, 232, 225))
     return img
+
+
+def mounted_panel_x(img, d, iso, y0, y1, x, z0, z1, panel, frame=(40, 44, 54, 255), inset=0.06):
+    """Frame + panel mounted on a right-side isometric face."""
+    d.polygon(face_quad(iso, "x", x, y0, y1, z0, z1), fill=frame, outline=INK)
+    paste_on_face(img, panel, iso, "x", x + 0.002, y0 + inset, y1 - inset, z0 + 2, z1 - 2)
 
 
 def tree(variant: int = 0) -> Image.Image:
@@ -348,17 +361,20 @@ def bench() -> Image.Image:
 
 
 def streetlight() -> Image.Image:
-    w, h = 72, 154
+    w, h = 100, 180
     img, d = new_obj(w, h)
-    cx, cy = w // 2, 140
-    object_shadow(d, cx, cy, 10, 5, 34)
-    d.rectangle([cx - 2, cy - 92, cx + 2, cy], fill=(66, 70, 78, 255), outline=INK)
-    d.line([(cx - 1, cy - 88), (cx - 1, cy - 4)], fill=(112, 118, 128, 255))
-    d.arc([cx - 22, cy - 112, cx + 4, cy - 88], 180, 300, fill=(66, 70, 78, 255), width=3)
-    d.polygon([(cx - 22, cy - 100), (cx - 9, cy - 100), (cx - 11, cy - 94), (cx - 20, cy - 94)], fill=(255, 226, 140, 255), outline=INK)
-    d.ellipse([cx - 17, cy - 97, cx - 12, cy - 94], fill=(255, 248, 210, 255))
+    iso = Iso(50, 160)
+    object_shadow(d, 50, 166, 12, 4, 30)
+    # A cylindrical pole is symmetric; the arm and lamp are isometric boxes.
+    d.rectangle([48, 54, 52, 160], fill=(68, 72, 80, 255), outline=INK)
+    d.rectangle([49, 56, 51, 158], fill=(118, 124, 134, 255))
+    a = iso.pt(0, 0, 104)
+    b = iso.pt(0.95, 0, 104)
+    d.line([a, b], fill=(68, 72, 80, 255), width=3)
+    iso_slab(d, iso, 0.75, -0.18, 1.15, 0.18, 100, 107, (240, 226, 168, 255), (222, 206, 148, 255), (196, 180, 126, 255))
+    lx, ly = iso.pt(0.95, 0, 100)
+    d.ellipse([lx - 14, ly - 8, lx + 14, ly + 8], fill=(255, 236, 160, 70))
     return img
-
 
 def fountain() -> Image.Image:
     """Two-tier plaza fountain with a visible water basin."""
@@ -557,17 +573,22 @@ def toll_gate_mini() -> Image.Image:
 
 
 def highway_sign() -> Image.Image:
-    w, h = 180, 170
+    """Road sign on two posts, with its face projected on the isometric plane."""
+    w, h = 240, 210
     img, d = new_obj(w, h)
-    cx, cy = w // 2, 156
-    object_shadow(d, cx, cy, 12, 5, 35)
-    d.rectangle([cx - 2, cy - 62, cx + 2, cy], fill=(78, 82, 90, 255), outline=INK)
-    d.polygon([(cx - 66, 18), (cx + 66, 18), (cx + 58, 70), (cx - 58, 70)], fill=(32, 104, 74, 255), outline=INK)
-    d.polygon([(cx - 60, 23), (cx + 60, 23), (cx + 53, 65), (cx - 53, 65)], fill=(44, 130, 90, 255), outline=(226, 232, 228, 255))
-    draw_text(d, (cx - 50, 31), "JETRO CITY", (255, 255, 255, 255), 2)
-    draw_text(d, (cx - 40, 51), "PLAZA  2 KM", (224, 240, 228, 255), 1)
+    iso = Iso(120, 166)
+    object_shadow(d, 120, 188, 44, 9, 35)
+    for y in (-1.35, 1.35):
+        px, py = iso.pt(0, y, 0)
+        d.rectangle([px - 2, py - 66, px + 2, py], fill=(78, 82, 90, 255), outline=INK)
+    panel = Image.new("RGBA", (240, 100), (0, 0, 0, 0))
+    pd = ImageDraw.Draw(panel)
+    pd.rectangle([0, 0, 239, 99], fill=(32, 104, 74, 255), outline=(28, 26, 42, 255))
+    pd.rectangle([5, 5, 234, 94], fill=(44, 130, 90, 255), outline=(226, 232, 228, 255))
+    draw_text(pd, (18, 16), "JETRO CITY", (255, 255, 255, 255), 3)
+    draw_text(pd, (18, 52), "PLAZA  2 KM", (224, 240, 228, 255), 2)
+    mounted_panel_x(img, d, iso, -1.65, 1.65, 0.05, 52, 84, panel, frame=(28, 88, 64, 255), inset=0.05)
     return img
-
 
 def small_building(name: str) -> Image.Image:
     """Five distinct district facades sharing one construction kit."""
@@ -955,52 +976,56 @@ def projector() -> Image.Image:
 
 
 def computer() -> Image.Image:
-    w, h = 92, 92
+    w, h = 120, 130
     img, d = new_obj(w, h)
-    iso = Iso(w // 2, 50)
-    object_shadow(d, w//2, 82, 24, 6, 30)
-    d.rectangle([w//2 - 20, 18, w//2 + 20, 48], fill=(52, 56, 66, 255), outline=INK)
-    d.rectangle([w//2 - 17, 21, w//2 + 17, 45], fill=(84, 146, 184, 255), outline=(30, 34, 42, 255))
-    d.line([(w//2 - 12, 26), (w//2 + 10, 26)], fill=(194, 226, 240, 255))
-    d.line([(w//2 - 12, 31), (w//2 + 2, 31)], fill=(194, 226, 240, 255))
-    d.rectangle([w//2 - 2, 48, w//2 + 2, 60], fill=(70, 74, 84, 255), outline=INK)
-    d.rectangle([w//2 - 10, 60, w//2 + 10, 63], fill=(70, 74, 84, 255), outline=INK)
+    iso = Iso(60, 78)
+    object_shadow(d, 60, 112, 26, 7, 30)
+    iso_box(d, iso, -0.55, -0.28, 0.55, 0.28, 32, (224, 226, 232, 255), (92, 98, 110, 255), (64, 68, 78, 255))
+    panel = Image.new("RGBA", (150, 70), (0, 0, 0, 0))
+    pd = ImageDraw.Draw(panel)
+    pd.rectangle([0, 0, 149, 69], fill=(20, 26, 38, 255), outline=(28, 26, 42, 255))
+    pd.rectangle([5, 5, 144, 64], fill=(52, 88, 128, 255), outline=(110, 180, 210, 255))
+    for i, wdt in enumerate((90, 70, 104, 56)):
+        pd.line([(14, 16 + i * 10), (14 + wdt, 16 + i * 10)], fill=(190, 222, 244, 255), width=2)
+    mounted_panel(img, d, iso, -0.46, 0.46, 0.281, 8, 27, panel, frame=(52, 56, 66, 255), inset=0.02)
+    iso_box(d, iso, -0.32, -0.12, 0.32, 0.12, 4, (160, 164, 172, 255), (130, 134, 142, 255), (104, 108, 116, 255))
     return img
-
 
 def bookshelf() -> Image.Image:
-    w, h = 110, 156
+    w, h = 130, 170
     img, d = new_obj(w, h)
-    iso = Iso(w // 2, 76)
-    object_shadow(d, w // 2, 142, 30, 8, 30)
-    iso_box(d, iso, -0.8, -0.45, 0.8, 0.45, 70, (144, 100, 66, 255), (120, 82, 52, 255), (98, 66, 42, 255))
+    iso = Iso(65, 92)
+    object_shadow(d, 65, 154, 34, 8, 30)
+    iso_box(d, iso, -0.85, -0.45, 0.85, 0.45, 72, (158, 112, 72, 255), (132, 92, 58, 255), (104, 70, 44, 255))
     for k in range(3):
-        px, py = iso.pt(-0.7, 0.45, 10 + k * 20)
-        d.rectangle([px, py - 12, px + 34, py - 1], fill=(70, 48, 34, 255), outline=INK)
-        for b in range(6):
+        z0 = 12 + k * 20
+        d.polygon(face_quad(iso, "y", 0.45, -0.76, 0.76, z0, z0 + 2), fill=(78, 54, 36, 255), outline=INK)
+        for b in range(7):
+            x0 = -0.7 + b * 0.2
             col = [(190, 74, 74, 255), (74, 126, 190, 255), (94, 158, 94, 255), (220, 180, 80, 255)][b % 4]
-            d.rectangle([px + 2 + b * 5, py - 11, px + 5 + b * 5, py - 2], fill=col, outline=INK)
+            d.polygon(face_quad(iso, "y", 0.44, x0, x0 + 0.14, z0 + 3, z0 + 15), fill=col, outline=INK)
     return img
-
 
 def shop_counter() -> Image.Image:
-    w, h = 210, 130
+    w, h = 230, 145
     img, d = new_obj(w, h)
-    iso = Iso(w // 2, 64)
-    object_shadow(d, w // 2, 114, 62, 12, 34)
+    iso = Iso(115, 76)
+    object_shadow(d, 115, 124, 68, 12, 34)
     iso_box(d, iso, -2.3, -1.0, 2.3, 1.0, 30, (222, 196, 158, 255), (196, 168, 130, 255), (168, 142, 106, 255))
     iso_box(d, iso, -2.3, -1.0, 2.3, -0.7, 12, (242, 230, 208, 255), (220, 204, 180, 255), (196, 178, 154, 255))
-    # register
-    px, py = iso.pt(1.2, 0.2, 31)
-    d.rectangle([px - 12, py - 10, px + 10, py + 2], fill=(84, 92, 106, 255), outline=INK)
-    d.rectangle([px - 9, py - 8, px + 7, py - 2], fill=(132, 194, 196, 255), outline=INK)
-    # displays
-    display_colors = [(220, 90, 100, 255), (90, 140, 200, 255), (240, 190, 80, 255)]
-    for i, x in enumerate((-1.5, -0.5, 0.5)):
-        px, py = iso.pt(x, 0.1, 31)
-        d.rectangle([px - 6, py - 8, px + 6, py - 1], fill=display_colors[i], outline=INK)
+    # register panel on the front face
+    reg = Image.new("RGBA", (70, 40), (0, 0, 0, 0))
+    rd = ImageDraw.Draw(reg)
+    rd.rectangle([0, 0, 69, 39], fill=(84, 92, 106, 255), outline=(28, 26, 42, 255))
+    rd.rectangle([5, 5, 64, 26], fill=(132, 194, 196, 255), outline=(28, 26, 42, 255))
+    draw_text(rd, (8, 10), "JETRO", (24, 54, 112, 255), 1)
+    mounted_panel(img, d, iso, 0.65, 1.55, 1.001, 31, 44, reg, frame=(72, 78, 92, 255), inset=0.02)
+    # display products on the front face
+    cols = [(220, 90, 100, 255), (90, 140, 200, 255), (240, 190, 80, 255)]
+    for i, x in enumerate((-1.7, -1.0, -0.3)):
+        d.polygon(face_quad(iso, "y", 1.0, x, x + 0.46, 31, 40), fill=(246, 244, 236, 255), outline=INK)
+        d.polygon(face_quad(iso, "y", 1.0, x + 0.05, x + 0.41, 32, 39), fill=cols[i], outline=None)
     return img
-
 
 def display_window() -> Image.Image:
     w, h = 170, 170
@@ -1133,24 +1158,22 @@ def stool() -> Image.Image:
 
 
 def trophy_case() -> Image.Image:
-    w, h = 130, 176
+    w, h = 150, 190
     img, d = new_obj(w, h)
-    iso = Iso(w // 2, 84)
-    object_shadow(d, w // 2, 160, 34, 8, 34)
-    iso_box(d, iso, -0.9, -0.5, 0.9, 0.5, 68, (74, 62, 54, 255), (96, 80, 68, 255), (70, 58, 50, 255))
-    for k in range(2):
-        px, py = iso.pt(0, 0.5, 20 + k * 28)
-        d.rectangle([px - 26, py - 22, px + 26, py - 2], fill=(130, 164, 184, 200), outline=INK)
-        # trophy
-        tx, ty = px - 8, py - 12
-        d.rectangle([tx - 4, ty, tx + 4, ty + 2], fill=(245, 196, 32, 255), outline=INK)
-        d.polygon([(tx - 4, ty), (tx + 4, ty), (tx + 2, ty - 8), (tx - 2, ty - 8)], fill=(255, 220, 80, 255), outline=INK)
-        d.arc([tx - 8, ty - 7, tx - 2, ty - 2], 90, 270, fill=(245, 196, 32, 255), width=1)
-        d.arc([tx + 2, ty - 7, tx + 8, ty - 2], 270, 90, fill=(245, 196, 32, 255), width=1)
-    d.rectangle([w // 2 - 34, 10, w // 2 + 34, 32], fill=(40, 46, 66, 255), outline=INK)
-    draw_text(d, (w // 2 - 24, 15), "LEGENDS", (255, 226, 110, 255), 1)
+    iso = Iso(75, 100)
+    object_shadow(d, 75, 172, 40, 8, 34)
+    iso_box(d, iso, -0.95, -0.5, 0.95, 0.5, 72, (84, 70, 60, 255), (108, 90, 76, 255), (78, 64, 54, 255))
+    panel = Image.new("RGBA", (180, 120), (0, 0, 0, 0))
+    pd = ImageDraw.Draw(panel)
+    pd.rectangle([0, 0, 179, 119], fill=(124, 166, 186, 210), outline=(28, 26, 42, 255))
+    for i in range(2):
+        tx = 28 + i * 86
+        pd.rectangle([tx - 14, 78, tx + 14, 84], fill=(245, 196, 32, 255), outline=(28, 26, 42, 255))
+        pd.polygon([(tx - 16, 78), (tx + 16, 78), (tx + 10, 46), (tx - 10, 46)], fill=(255, 220, 80, 255), outline=(28, 26, 42, 255))
+        pd.arc([tx - 26, 50, tx - 10, 68], 90, 270, fill=(245, 196, 32, 255), width=2)
+        pd.arc([tx + 10, 50, tx + 26, 68], 270, 90, fill=(245, 196, 32, 255), width=2)
+    mounted_panel(img, d, iso, -0.82, 0.82, 0.501, 26, 66, panel, frame=(74, 62, 54, 255), inset=0.03)
     return img
-
 
 def photo_frame() -> Image.Image:
     w, h = 150, 150
@@ -1487,17 +1510,21 @@ def org_chart_board() -> Image.Image:
     return img
 
 def coffee_machine() -> Image.Image:
-    w, h = 90, 130
+    w, h = 110, 160
     img, d = new_obj(w, h)
-    iso = Iso(w // 2, 70)
-    object_shadow(d, w // 2, 116, 20, 5, 30)
-    d.rectangle([w // 2 - 18, 24, w // 2 + 18, 72], fill=(66, 70, 82, 255), outline=INK)
-    d.rectangle([w // 2 - 14, 28, w // 2 + 14, 46], fill=(120, 190, 210, 255), outline=INK)
-    d.rectangle([w // 2 - 6, 50, w // 2 + 6, 56], fill=(240, 206, 170, 255), outline=INK)
-    d.rectangle([w // 2 - 10, 72, w // 2 + 10, 78], fill=(90, 94, 106, 255), outline=INK)
-    draw_text(d, (w // 2 - 10, 31), "KOPI", (24, 54, 112, 255), 1)
+    iso = Iso(55, 94)
+    object_shadow(d, 55, 140, 22, 6, 30)
+    iso_box(d, iso, -0.45, -0.34, 0.45, 0.34, 54, (226, 228, 232, 255), (104, 110, 122, 255), (72, 76, 88, 255))
+    panel = Image.new("RGBA", (100, 60), (0, 0, 0, 0))
+    pd = ImageDraw.Draw(panel)
+    pd.rectangle([0, 0, 99, 59], fill=(28, 32, 42, 255), outline=(28, 26, 42, 255))
+    pd.rectangle([5, 5, 94, 34], fill=(96, 164, 188, 255), outline=(28, 26, 42, 255))
+    draw_text(pd, (18, 12), "KOPI", (24, 54, 112, 255), 2)
+    pd.rectangle([5, 40, 94, 54], fill=(56, 60, 72, 255), outline=(110, 116, 128, 255))
+    for i in range(3):
+        pd.ellipse([10 + i * 12, 44, 14 + i * 12, 48], fill=(245, 196, 32, 255), outline=(28, 26, 42, 255))
+    mounted_panel(img, d, iso, -0.36, 0.36, 0.341, 30, 50, panel, frame=(64, 68, 80, 255), inset=0.02)
     return img
-
 
 def build_hq_lobby():
     w, h = 30, 24
@@ -1628,6 +1655,122 @@ def obj(id_, asset, x, y, w=1, h=1, **extra):
     return row
 
 
+# ---------------------------------------------------------------------------
+# NPC cast
+# ---------------------------------------------------------------------------
+# NPCs are rendered with the same modular avatar atlas as players. Each entry
+# carries appearance, a short greeting and the panel it opens, so the world has
+# people to talk to instead of decoration only.
+NPCS = {
+    "plaza": [
+        {
+            "id": "npc_rani", "name": "Mba Rani", "role": "Roadster Guide",
+            "x": 22, "y": 19, "dir": "S", "panel": "quests",
+            "line": "Selamat datang di JETRO CITY! Buka quest harian, lalu jelajahi tiap ruangan.",
+            "appearance": {"skin": "tan", "hair": "hair_ponytail", "hairColor": "dark_brown",
+                           "top": "top_polo", "topColor": "red", "bottom": "bottom_skirt",
+                           "bottomColor": "navy", "shoes": "shoes_sneakers", "shoesColor": "white"},
+        },
+        {
+            "id": "npc_dedi", "name": "Pak Dedi", "role": "HQ Information",
+            "x": 26, "y": 17, "dir": "S", "panel": "announcements",
+            "line": "Ada event baru? Cek papan pengumuman. Jangan lupa mampir ke HQ.",
+            "appearance": {"skin": "bronze", "hair": "hair_buzz", "hairColor": "black",
+                           "top": "top_uniform", "bottom": "bottom_trousers", "bottomColor": "black",
+                           "shoes": "shoes_formal", "shoesColor": "black", "hat": "hat_cap", "hatColor": "navy"},
+        },
+        {
+            "id": "npc_sinta", "name": "Kak Sinta", "role": "Cafe Barista",
+            "x": 11, "y": 19, "dir": "E", "panel": "daily", "wander": 1.8,
+            "line": "Kopi dulu, spin harian kemudian. Ada jackpot 1% yang lumayan langka.",
+            "appearance": {"skin": "warm", "hair": "hair_bob", "hairColor": "black",
+                           "top": "top_sweater", "topColor": "red", "bottom": "bottom_jeans",
+                           "bottomColor": "navy", "shoes": "shoes_sneakers", "shoesColor": "white"},
+        },
+    ],
+    "academy": [
+        {
+            "id": "npc_maya", "name": "Bu Maya", "role": "Learning Coach",
+            "x": 18, "y": 8, "dir": "S", "panel": "quests",
+            "line": "Materi Roadster 101 ada di papan tulis. Terminal belajar membuka tantangan baru.",
+            "appearance": {"skin": "porcelain", "hair": "hair_wavy", "hairColor": "auburn",
+                           "top": "top_formal", "topColor": "white", "bottom": "bottom_formal",
+                           "bottomColor": "black", "shoes": "shoes_formal", "shoesColor": "black"},
+        },
+    ],
+    "guild": [
+        {
+            "id": "npc_bagas", "name": "Mas Bagas", "role": "Guild Officer",
+            "x": 15, "y": 14, "dir": "S", "panel": "guild",
+            "line": "Guild mengikuti divisi JMKH. Lihat anggota, tantangan, dan papan guild.",
+            "appearance": {"skin": "tan", "hair": "hair_short", "hairColor": "black",
+                           "top": "top_hoodie", "topColor": "navy", "bottom": "bottom_jeans",
+                           "bottomColor": "navy", "shoes": "shoes_sneakers", "shoesColor": "white"},
+        },
+    ],
+    "shopping": [
+        {
+            "id": "npc_vina", "name": "Kak Vina", "role": "Boutique Stylist",
+            "x": 17, "y": 8, "dir": "S", "panel": "shop",
+            "line": "Coba dulu preview-nya sebelum beli. Semua item tampil di avatar kamu.",
+            "appearance": {"skin": "warm", "hair": "hair_long", "hairColor": "brown",
+                           "top": "top_jacket", "topColor": "black", "bottom": "bottom_skirt",
+                           "bottomColor": "purple", "shoes": "shoes_boots", "shoesColor": "brown"},
+        },
+    ],
+    "arcade": [
+        {
+            "id": "npc_ryo", "name": "Ryo", "role": "Arcade Regular",
+            "x": 13, "y": 10, "dir": "S", "panel": "achievements", "wander": 1.6,
+            "line": "Skor tinggi cuma pemanasan. Achievement dan gelar yang bikin beda.",
+            "appearance": {"skin": "deep", "hair": "hair_spiky", "hairColor": "black",
+                           "top": "top_sport", "topColor": "blue", "bottom": "bottom_shorts",
+                           "bottomColor": "green", "shoes": "shoes_sneakers", "shoesColor": "red"},
+        },
+    ],
+    "legends": [
+        {
+            "id": "npc_laras", "name": "Laras", "role": "Hall Curator",
+            "x": 14, "y": 14, "dir": "S", "panel": "leaderboard",
+            "line": "Di sini jejak para Roadster disimpan. Papan peringkat menanti namamu.",
+            "appearance": {"skin": "bronze", "hair": "hair_bob", "hairColor": "silver",
+                           "top": "top_formal", "topColor": "white", "bottom": "bottom_formal",
+                           "bottomColor": "black", "shoes": "shoes_formal", "shoesColor": "black"},
+        },
+    ],
+    "hq_lobby": [
+        {
+            "id": "npc_nadia", "name": "Nadia", "role": "Resepsionis HQ",
+            "x": 16, "y": 4, "dir": "S", "panel": "career",
+            "line": "Selamat datang di Kantor Pusat. Bagan karier dan struktur organisasi ada di sini.",
+            "appearance": {"skin": "tan", "hair": "hair_ponytail", "hairColor": "black",
+                           "top": "top_uniform", "bottom": "bottom_skirt", "bottomColor": "navy",
+                           "shoes": "shoes_formal", "shoesColor": "black"},
+        },
+    ],
+    "executive": [
+        {
+            "id": "npc_sekre", "name": "Bu Intan", "role": "Sekretaris Direksi",
+            "x": 18, "y": 14, "dir": "S", "panel": "career",
+            "line": "Rapat direksi berikutnya ada di boardroom. Pastikan jenjang kariermu cukup.",
+            "appearance": {"skin": "porcelain", "hair": "hair_bob", "hairColor": "black",
+                           "top": "top_executive", "bottom": "bottom_formal", "bottomColor": "black",
+                           "shoes": "shoes_formal", "shoesColor": "black"},
+        },
+    ],
+    "dirut": [
+        {
+            "id": "npc_dirut", "name": "Dirut Fiktif", "role": "Direktur Utama (fiksi)",
+            "x": 16, "y": 13, "dir": "S", "panel": "career",
+            "line": "Selamat datang di ruang kerja paling legendaris. Ini jabatan fiksi, ya.",
+            "appearance": {"skin": "bronze", "hair": "hair_short", "hairColor": "silver",
+                           "top": "top_executive", "bottom": "bottom_formal", "bottomColor": "black",
+                           "shoes": "shoes_formal", "shoesColor": "black"},
+        },
+    ],
+}
+
+
 def build_plaza():
     w, h = 44, 36
     g = blank_map(w, h, "plaza")
@@ -1719,6 +1862,7 @@ def build_plaza():
         "type": "info", "title": "Gerbang Tol", "text": "Gerbang tol - simbol Jasa Marga sebagai pengelola jalan tol.",
     })
     gate["blocked"] = [[12, 28], [13, 28], [12, 32], [13, 32]]
+    gate["depthBias"] = -450
     objects.append(gate)
     objects.append(obj("highway_sign", "highway_sign", 4, 29, 2, 1, interactive={
         "type": "info", "title": "Rambu Jetro City", "text": "JETRO CITY — kawasan sosial Roadster Batch 2.",
@@ -1736,6 +1880,7 @@ def build_plaza():
         "width": w, "height": h, "tileWidth": TILE_W, "tileHeight": TILE_H,
         "ground": g, "objects": objects, "portals": portals,
         "spawn": {"x": 21, "y": 25, "direction": "S"},
+        "npcs": NPCS.get("plaza", []),
         "ambient": "city", "camera": {"zoom": 2.0},
         "intro": "Plaza utama Roadster. Markas besar Jasa Marga, monumen, dan titik kumpul angkatan.",
         "interactRadius": 2.2,
@@ -1764,7 +1909,8 @@ def build_interior(id_, name, subtitle, fill, accent, objects, portals, spawn, w
     return {
         "id": id_, "name": name, "subtitle": subtitle,
         "width": w, "height": h, "tileWidth": TILE_W, "tileHeight": TILE_H,
-        "ground": g, "collision": collision, "objects": objects, "portals": portals, "spawn": spawn,
+        "ground": g, "collision": collision, "objects": objects, "portals": portals,
+        "npcs": NPCS.get(id_, []), "spawn": spawn,
         "ambient": id_, "camera": {"zoom": 2.2}, "intro": intro, "interactRadius": 2.0,
     }
 
