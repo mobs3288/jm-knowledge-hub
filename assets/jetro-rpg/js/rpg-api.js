@@ -234,6 +234,19 @@
     lastError: "",
 
     async connect(roomId, self) {
+      if (this.mode === "supabase" && this.channel && this.channel.state === "joined" && this.desired) {
+        this.desired = { roomId, self };
+        this.room = roomId;
+        this.uid = self.id;
+        this.self = { ...self, room: roomId };
+        this.players.clear();
+        bus.dispatchEvent(new CustomEvent("realtime:players", { detail: [] }));
+        this.channel.track(this.self).catch(() => {});
+        this.post({ type: "join", player: this.self });
+        this.markConnected();
+        this.startHeartbeat();
+        return;
+      }
       if (this.connecting) return;
       this.connecting = true;
       this.connectStartedAt = Date.now();
@@ -244,7 +257,7 @@
         this.desired = { roomId, self };
         this.room = roomId;
         this.uid = self.id;
-        this.self = self;
+        this.self = { ...self, room: roomId };
         if (this.mode === "local") this.connectLocal(roomId, self);
         else await this.connectSupabase(roomId, self);
         this.startHeartbeat();
@@ -308,8 +321,8 @@
       const name = "jetro-rpg:" + roomId;
       this.bc = new BroadcastChannel(name);
       this.bc.onmessage = (event) => this.receive(event.data);
-      this.post({ type: "join", player: self });
-      this.post({ type: "state", player: self });
+      this.post({ type: "join", player: this.self });
+      this.post({ type: "state", player: this.self });
       bus.dispatchEvent(new CustomEvent("realtime:status", { detail: "connected" }));
     },
 
@@ -327,7 +340,7 @@
       // channel join cannot race with an expired/anon token.
       await this.client.realtime.setAuth(session.access_token);
       this.connectStartedAt = Date.now();
-      const topic = "rpg:room:" + roomId;
+      const topic = "rpg:world";
       const channel = this.client.channel(topic, {
         config: {
           private: false,
@@ -343,12 +356,15 @@
         if (payload?.id) this.remove(payload.id);
       });
       channel.on("broadcast", { event: "emote" }, (payload) => {
+        if (payload?.room && payload.room !== this.room) return;
         bus.dispatchEvent(new CustomEvent("realtime:emote", { detail: payload }));
       });
       channel.on("broadcast", { event: "chat" }, (payload) => {
+        if (payload?.room && payload.room !== this.room) return;
         bus.dispatchEvent(new CustomEvent("realtime:chat", { detail: payload }));
       });
       channel.on("broadcast", { event: "guild_banner" }, (payload) => {
+        if (payload?.room && payload.room !== this.room) return;
         bus.dispatchEvent(new CustomEvent("realtime:guild-banner", { detail: payload }));
       });
       channel.on("presence", { event: "sync" }, () => this.syncPresence());
@@ -359,9 +375,9 @@
         if (this.channel !== channel) return;
         if (status === "SUBSCRIBED") {
           this.lastMessageAt = Date.now();
-          this.post({ type: "join", player: self });
+          this.post({ type: "join", player: this.self });
           this.markConnected();
-          await channel.track(self).catch(() => {});
+          await channel.track(this.self).catch(() => {});
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
           this.lastError = status;
           this.checkAfterGrace();
@@ -376,7 +392,8 @@
       const seen = new Set();
       for (const key of Object.keys(state)) {
         for (const meta of state[key] || []) {
-          if (meta?.player) { this.upsert(meta.player); seen.add(meta.player.id); }
+          const player = meta?.player;
+          if (player && player.room === this.room) { this.upsert(player); seen.add(player.id); }
         }
       }
       for (const id of [...this.players.keys()]) {
@@ -386,6 +403,7 @@
 
     upsert(player) {
       if (!player || !player.id || player.id === this.uid) return;
+      if (player.room && player.room !== this.room) return;
       const existing = this.players.get(player.id);
       this.players.set(player.id, {
         ...existing,
@@ -406,6 +424,7 @@
 
     receive(message) {
       if (!message || message.from === this.uid) return;
+      if (message.room && message.room !== this.room) return;
       this.lastMessageAt = Date.now();
       if (message.type === "join") {
         this.upsert(message.player);
@@ -424,7 +443,7 @@
     },
 
     post(message) {
-      const payload = { ...message, from: this.uid, at: Date.now() };
+      const payload = { ...message, from: this.uid, at: Date.now(), room: this.room };
       if (this.bc) this.bc.postMessage(payload);
       if (this.channel) {
         this.channel.send({ type: "broadcast", event: message.type, payload }).catch(() => {});
@@ -435,7 +454,7 @@
       const now = Date.now();
       if (!force && now - this.lastSent < 90) return;
       this.lastSent = now;
-      this.self = { ...this.self, ...player };
+      this.self = { ...this.self, ...player, room: this.room };
       this.post({ type: "state", player: this.self });
       if (this.channel) this.channel.track(this.self).catch(() => {});
     },

@@ -284,7 +284,10 @@ class MigrationContractTests(unittest.TestCase):
             self.assertIn(f"function public.{name}", self.sql, name)
             self.assertRegex(self.sql, rf"grant execute on function public\.{name}\b")
         api = (ROOT / "assets" / "jetro-rpg" / "js" / "rpg-api.js").read_text(encoding="utf-8")
-        self.assertIn("rpg:room:", api)
+        self.assertIn('const topic = "rpg:world"', api)
+        self.assertIn('this.channel.state === "joined" && this.desired', api)
+        self.assertIn("player.room === this.room", api)
+        self.assertIn("payload.room !== this.room", api)
         self.assertNotIn("alter table realtime.messages", self.sql)
         self.assertNotIn("on realtime.messages", self.sql)
 
