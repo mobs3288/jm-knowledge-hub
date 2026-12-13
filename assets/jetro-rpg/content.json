@@ -1619,7 +1619,7 @@
     {
       "id": "main_meet_dirut",
       "title": "Bertemu Sang Dirut",
-      "description": "Masuk ke kantor Direktur Utama. Butuh akses eksekutif.",
+      "description": "Masuk ke kantor Direktur Utama. Hanya untuk Dirut (fiktif) atau admin.",
       "category": "main",
       "difficulty": "hard",
       "goal_key": "visit:dirut",
@@ -2723,7 +2723,7 @@
       "ambient": "dirut",
       "cameraZoom": 2.2,
       "intro": "Kantor Direktur Utama. Kursi legendaris, laporan fiktif, dan kesempatan memimpin town hall.",
-      "minRank": 8,
+      "minRank": 9,
       "kind": "executive",
       "map": "environments/maps/dirut.json"
     }

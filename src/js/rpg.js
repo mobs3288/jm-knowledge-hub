@@ -79,6 +79,13 @@
   function saveSettings() {
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings)); } catch (e) {}
   }
+  function isTypingInField() {
+    const el = document.activeElement;
+    if (!el) return false;
+    return el.tagName === "INPUT" || el.tagName === "TEXTAREA"
+      || el.tagName === "SELECT" || el.isContentEditable === true;
+  }
+
   function applySettings() {
     const coarse = window.matchMedia?.("(pointer: coarse)")?.matches || navigator.maxTouchPoints > 0;
     const showTouch = coarse || state.settings.showJoystick || window.innerWidth < 900;
@@ -400,7 +407,7 @@
     },
     onPrompt(target) { NS.ui.showPrompt(target); },
     onInteract(target) { handleInteract(target); },
-    onInteractKey() { NS.scene.interact(); },
+    onInteractKey() { if (!isTypingInField()) NS.scene.interact(); },
     onState(move) {
       NS.realtime.sendState({
         ...move,
@@ -1333,7 +1340,12 @@
     }
   }
 
+  const trackRecent = new Map();
   async function track(action, target, options = {}) {
+    const key = action + ":" + (target || "");
+    const now = Date.now();
+    if (!options.force && now - (trackRecent.get(key) || 0) < 1000) return null;
+    trackRecent.set(key, now);
     try {
       const result = await api.rpc("rpg_track", { p_action: action, p_target: target || null });
       if (!options.quiet) {
@@ -1387,13 +1399,17 @@
     } catch (error) { NS.ui.toast(error.message, "error"); }
   }
 
+  const claimPending = new Set();
   async function claim(questId) {
+    if (!questId || claimPending.has(questId)) return;
+    claimPending.add(questId);
     try {
       const result = await api.rpc("rpg_claim_quest", { p_quest_id: questId });
       NS.audio.sfx("level_up");
       NS.ui.toast("Reward quest diterima.", "success");
       await refresh();
     } catch (error) { NS.ui.toast(error.message, "error"); }
+    finally { claimPending.delete(questId); }
   }
 
   async function exchange(side, amount) {

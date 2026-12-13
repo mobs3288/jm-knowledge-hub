@@ -1721,8 +1721,8 @@ def build_executive():
         obj("sofa_b", "sofa", 6, 13, 2, 1, interactive={"type": "sit", "title": "Executive Lounge", "text": "Duduk di lounge eksekutif."}),
         obj("coffee", "coffee_machine", 28, 8, 1, 1),
         obj("elevator", "elevator", 16, 3, 2, 1, interactive={
-            "type": "portal", "to": "dirut", "title": "Lift Direktur Utama", "text": "Lift khusus menuju kantor Dirut. Butuh akses eksekutif atau izin admin.",
-            "action": "Masuk", "requires_rank": 8,
+            "type": "portal", "to": "dirut", "title": "Lift Direktur Utama", "text": "Lift khusus menuju kantor Dirut. Hanya Direktur Utama (fiktif) atau admin yang dapat masuk.",
+            "action": "Masuk", "requires_rank": 9,
         }),
         obj("elevator_back", "elevator", 4, 3, 2, 1, interactive={
             "type": "portal", "to": "hq_lobby", "title": "Lift Lobby", "text": "Kembali ke lobby.",

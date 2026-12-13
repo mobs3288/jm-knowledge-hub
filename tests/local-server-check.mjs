@@ -1009,11 +1009,48 @@ try {
       method: "POST", body: JSON.stringify({ p_room_id: "executive" }),
     }, viewerTok);
     assert.equal(deniedRoom.status, 403, "ordinary members cannot enter the executive floor");
+    const deniedDirut = await api(base, "/rest/v1/rpc/rpg_enter_room", {
+      method: "POST", body: JSON.stringify({ p_room_id: "dirut" }),
+    }, viewerTok);
+    assert.equal(deniedDirut.status, 403, "only the Dirut rank can enter the Dirut office");
+
+    const emoteOne = await api(base, "/rest/v1/rpc/rpg_track", {
+      method: "POST", body: JSON.stringify({ p_action: "emote", p_target: null }),
+    }, viewerTok);
+    assert.equal(emoteOne.status, 200, emoteOne.text);
+    const emoteSpam = await api(base, "/rest/v1/rpc/rpg_track", {
+      method: "POST", body: JSON.stringify({ p_action: "emote", p_target: null }),
+    }, viewerTok);
+    assert.equal(emoteSpam.status, 200, emoteSpam.text);
+    const afterEmote = await api(base, "/rest/v1/rpc/rpg_bootstrap", { method: "POST", body: "{}" }, viewerTok);
+    const emoteMission = afterEmote.json.quests.find((q) => q.quest_id === "daily_emote");
+    assert.ok(emoteMission, "daily emote mission exists");
+    assert.equal(emoteMission.progress, 1, "rapid emotes cannot spam mission progress");
 
     const deniedAdmin = await api(base, "/rest/v1/rpc/rpg_admin_overview", { method: "POST", body: "{}" }, viewerTok);
     assert.equal(deniedAdmin.status, 403, "viewers cannot read the RPG admin centre");
 
     const adminTok = await login(base, "owner@local.test");
+    const rankEight = await api(base, "/rest/v1/rpc/rpg_admin_set_rank", {
+      method: "POST", body: JSON.stringify({ p_character: created.json.id, p_rank: 8 }),
+    }, adminTok);
+    assert.equal(rankEight.status, 200, rankEight.text);
+    const dirutAsDirector = await api(base, "/rest/v1/rpc/rpg_enter_room", {
+      method: "POST", body: JSON.stringify({ p_room_id: "dirut" }),
+    }, viewerTok);
+    assert.equal(dirutAsDirector.status, 403, "rank 8 Director still cannot enter the Dirut office");
+    const rankNine = await api(base, "/rest/v1/rpc/rpg_admin_set_rank", {
+      method: "POST", body: JSON.stringify({ p_character: created.json.id, p_rank: 9 }),
+    }, adminTok);
+    assert.equal(rankNine.status, 200, rankNine.text);
+    const dirutAsDirut = await api(base, "/rest/v1/rpc/rpg_enter_room", {
+      method: "POST", body: JSON.stringify({ p_room_id: "dirut" }),
+    }, viewerTok);
+    assert.equal(dirutAsDirut.status, 200, "rank 9 Dirut can enter the Dirut office");
+    const backToPlaza = await api(base, "/rest/v1/rpc/rpg_enter_room", {
+      method: "POST", body: JSON.stringify({ p_room_id: "plaza" }),
+    }, viewerTok);
+    assert.equal(backToPlaza.status, 200, backToPlaza.text);
     const overview = await api(base, "/rest/v1/rpc/rpg_admin_overview", { method: "POST", body: "{}" }, adminTok);
     assert.equal(overview.status, 200, overview.text);
     assert.ok(overview.json.characters >= 1);

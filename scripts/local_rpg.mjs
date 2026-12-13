@@ -78,6 +78,7 @@ export function ensureRpgState(db) {
       titles: [],
       metrics: {},
       visits: [],
+      actionCooldowns: {},
       dailySpins: [],
       dailyBonus: [],
       collisionOverrides: {},
@@ -485,6 +486,18 @@ function trackInternal(state, character, action, target) {
   const completed = [];
   const rewarded = [];
   const achievements = [];
+  state.actionCooldowns = state.actionCooldowns || {};
+  const cooldownMs = action === "chat" ? 10000
+    : action === "emote" ? 5000
+    : action === "visit" ? 3000
+    : action === "interact" ? 4000
+    : (action === "exchange" || action === "stock_trade") ? 1000
+    : 2000;
+  const cooldownKey = `${character.id}|${action}|${target || ""}`;
+  const nowMs = Date.now();
+  const lastTrack = Number(state.actionCooldowns[cooldownKey] || 0);
+  const skipProgress = nowMs - lastTrack < cooldownMs;
+  if (!skipProgress) state.actionCooldowns[cooldownKey] = nowMs;
   if (action === "visit") {
     const room = target || character.room_id;
     character.room_id = room;
@@ -520,7 +533,7 @@ function trackInternal(state, character, action, target) {
     }, 0);
   setMetric(state, character.id, "portfolio_value", Math.floor(portfolioValue));
 
-  for (const q of CONTENT.quests) {
+  if (!skipProgress) for (const q of CONTENT.quests) {
     if (q.active === false) continue;
     const matches = q.goal_key === action || q.goal_key === `${action}:${target || ""}`;
     if (!matches) continue;

@@ -142,8 +142,22 @@
       this.applyViewportZoom();
     }
 
+    isTypingTarget() {
+      const el = document.activeElement;
+      if (!el) return false;
+      return el.tagName === "INPUT" || el.tagName === "TEXTAREA"
+        || el.tagName === "SELECT" || el.isContentEditable === true;
+    }
+
+    syncKeyboardCapture() {
+      const keyboard = this.input?.keyboard;
+      if (keyboard) keyboard.enabled = !this.isTypingTarget();
+    }
+
     buildInput() {
       this.cursors = this.input.keyboard.createCursorKeys();
+      // enableCapture = false: chat/form inputs must never have letters
+      // swallowed by Phaser's global keyboard capture.
       this.keys = this.input.keyboard.addKeys({
         W: Phaser.Input.Keyboard.KeyCodes.W,
         A: Phaser.Input.Keyboard.KeyCodes.A,
@@ -151,10 +165,19 @@
         D: Phaser.Input.Keyboard.KeyCodes.D,
         E: Phaser.Input.Keyboard.KeyCodes.E,
         SHIFT: Phaser.Input.Keyboard.KeyCodes.SHIFT,
+      }, false);
+      // Chat and form inputs must receive every letter, including E/R/WASD.
+      this.keyboardGuard = () => this.syncKeyboardCapture();
+      document.addEventListener("focusin", this.keyboardGuard, true);
+      document.addEventListener("focusout", this.keyboardGuard, true);
+      this.syncKeyboardCapture();
+      this.input.keyboard.on("keydown-E", () => {
+        if (!this.isTypingTarget()) this.callbacks.onInteractKey?.();
       });
-      this.input.keyboard.on("keydown-E", () => this.callbacks.onInteractKey?.());
       this.input.keyboard.on("keydown-ESC", () => this.callbacks.onEscape?.());
-      this.input.keyboard.on("keydown-R", () => this.callbacks.onRespawn?.());
+      this.input.keyboard.on("keydown-R", () => {
+        if (!this.isTypingTarget()) this.callbacks.onRespawn?.();
+      });
     }
 
     applyViewportZoom() {
@@ -1198,6 +1221,15 @@
 
     update(time, delta) {
       if (!this.player || !this.map) return;
+      // Poll focus as well as listening to focusin/focusout: some embedded
+      // browsers do not emit focus events for programmatic focus.
+      this.syncKeyboardCapture();
+      if (this.isTypingTarget()) {
+        this.joystick.active = false;
+        this.joystick.x = 0;
+        this.joystick.y = 0;
+        return;
+      }
       const dt = Math.min(0.05, delta / 1000);
       let vx = 0;
       let vy = 0;
@@ -1535,6 +1567,10 @@
     pause() { this.game?.loop.sleep(); },
     resume() { this.game?.loop.wake(); },
     destroy() {
+      if (this.world?.keyboardGuard) {
+        document.removeEventListener("focusin", this.world.keyboardGuard, true);
+        document.removeEventListener("focusout", this.world.keyboardGuard, true);
+      }
       try { this.game?.destroy(true); } catch (e) {}
       this.game = null;
       this.world = null;

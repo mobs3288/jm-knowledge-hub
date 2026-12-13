@@ -270,7 +270,7 @@ QUESTS = [
          goal_key="interact:hq_info", goal_target=1, reward_xp=30, reward_rupiah=250, reward_jet=1, career_xp=20, auto_approve=True, period="once", sort=20),
     dict(id="main_lobby", title="Masuk ke Lobby", description="Masuk ke lobby Kantor Pusat dan lihat struktur organisasi.", category="main", difficulty="easy",
          goal_key="visit:hq_lobby", goal_target=1, reward_xp=40, reward_rupiah=300, reward_jet=1, career_xp=25, auto_approve=True, period="once", sort=30),
-    dict(id="main_meet_dirut", title="Bertemu Sang Dirut", description="Masuk ke kantor Direktur Utama. Butuh akses eksekutif.", category="main", difficulty="hard",
+    dict(id="main_meet_dirut", title="Bertemu Sang Dirut", description="Masuk ke kantor Direktur Utama. Hanya untuk Dirut (fiktif) atau admin.", category="main", difficulty="hard",
          goal_key="visit:dirut", goal_target=1, reward_xp=100, reward_rupiah=1000, reward_jet=5, career_xp=80, auto_approve=True, period="once", sort=40),
     dict(id="side_learn", title="Belajar di Academy", description="Gunakan terminal atau papan tulis di Training Academy.", category="side", difficulty="easy",
          goal_key="interact:learn", goal_target=1, reward_xp=30, reward_rupiah=200, reward_jet=1, career_xp=15, auto_approve=True, period="once", sort=50),
@@ -1114,7 +1114,7 @@ def generate_maps(manifest: dict, content: dict):
             "ambient": room["ambient"],
             "cameraZoom": room["camera"]["zoom"],
             "intro": room["intro"],
-            "minRank": 8 if key == "dirut" else 5 if key == "executive" else 1,
+            "minRank": 9 if key == "dirut" else 5 if key == "executive" else 1,
             "kind": "executive" if key in ("executive", "dirut") else "public",
             "map": f"environments/maps/{key}.json",
         })

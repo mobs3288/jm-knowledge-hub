@@ -131,6 +131,21 @@ class AssetContractTests(unittest.TestCase):
             sx, sy = data["spawn"]["x"], data["spawn"]["y"]
             self.assertNotIn((sx, sy), blocked, f"{room['id']} spawn under an object")
 
+    def test_dirut_room_is_rank_nine_and_chat_typing_is_guarded(self) -> None:
+        rooms = {room["id"]: room for room in self.content["rooms"]}
+        self.assertEqual(rooms["dirut"].get("minRank"), 9)
+        self.assertEqual(rooms["executive"].get("minRank"), 5)
+        data = json.loads((ASSETS / "environments" / "maps" / "executive.json").read_text(encoding="utf-8"))
+        elevator = next(obj for obj in data["objects"] if obj["id"] == "elevator")
+        self.assertEqual(elevator["interactive"].get("requires_rank"), 9)
+        scene = (ASSETS / "js" / "rpg-scene.js").read_text(encoding="utf-8")
+        self.assertIn("isTypingTarget()", scene)
+        self.assertIn("keyboard.enabled = !this.isTypingTarget()", scene)
+        self.assertIn("}, false);", scene)
+        shell = (ROOT / "src" / "js" / "rpg.js").read_text(encoding="utf-8")
+        self.assertIn("function isTypingInField()", shell)
+        self.assertIn("if (!isTypingInField()) NS.scene.interact()", shell)
+
     def test_portals_use_distinct_exterior_and_interior_sprites(self) -> None:
         for room in self.content["rooms"]:
             data = json.loads((ASSETS / room["map"]).read_text(encoding="utf-8"))
@@ -213,6 +228,16 @@ class DailyMissionContractTests(unittest.TestCase):
         self.assertIn("grant execute on function public.rpg_daily_bonus()", self.sql)
         self.assertIn("dailyClaimed", self.sql)
         self.assertIn("bonusClaimed", self.sql)
+
+    def test_mission_progress_is_cooldown_limited_and_claims_are_locked(self) -> None:
+        guard = (ROOT / "migration" / "45_dirut_and_mission_guards.sql").read_text(encoding="utf-8")
+        self.assertIn("update public.rpg_rooms set min_rank = 9", guard)
+        self.assertIn("create table if not exists public.rpg_action_cooldowns", guard)
+        self.assertIn("if not v_skip then", guard)
+        self.assertIn("for update", guard)
+        self.assertIn("and claimed_at is null", guard)
+        local = (ROOT / "scripts" / "local_rpg.mjs").read_text(encoding="utf-8")
+        self.assertIn("skipProgress", local)
 
     def test_extra_daily_missions_are_seeded(self) -> None:
         self.assertIn("daily_arcade", self.sql)
