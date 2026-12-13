@@ -7,7 +7,7 @@
   const SB_KEY = String(ENV_CFG.supabaseKey || "");
   const AUTH_KEY = "jmhub.auth";
   const TAB_KEY = "jmhub.admin.tab";
-  const TABS = ["overview", "users", "announcements", "points", "changes", "analytics", "whistle", "capsule", "data", "links", "apps"];
+  const TABS = ["overview", "users", "announcements", "points", "changes", "analytics", "whistle", "capsule", "rpg", "data", "links", "apps"];
   const USERS_LIVE_MS = 5000;
   const DASHBOARD_POLL_MS = 15000;
   const POINTS_LIVE_MS = 10000;
@@ -45,6 +45,7 @@
     { key: "jetro_runner", name: "Jetro Runner", desc: "GPS run tracker, rute, event, tantangan, dan komunitas." },
     { key: "whistle_app", name: "Jetro Whistle", desc: "Pesan anonim, moderasi, kampanye penerima, dan foto Supabase." },
     { key: "time_capsule", name: "Jetro Time Capsule", desc: "Arsip kenangan, surat, foto, segel, dan pembukaan terjadwal." },
+    { key: "jetro_rpg", name: "JETRO RPG", desc: "Roadster Chronicles ? ekonomi fiktif, karier, guild, event, moderasi." },
     { key: "admin_app", name: "Jetro Admin", desc: "Akun, role, analitik, audit, dan semua tautan aplikasi. Selalu tersedia untuk owner/admin.", locked: true }
   ];
   function defaultFlag(key) {
@@ -53,6 +54,7 @@
     if (key === "jetro_runner") return { enabled: true, wip: false, roles: ALL_ROLES };
     if (key === "whistle_app") return { enabled: true, wip: false, roles: ALL_ROLES };
     if (key === "time_capsule") return { enabled: true, wip: false, roles: ALL_ROLES };
+    if (key === "jetro_rpg") return { enabled: true, wip: false, roles: ALL_ROLES };
     return { enabled: true, wip: false, roles: ["owner", "admin"] };
   }
   const statusChip = (s) => s === "approved" ? '<span class="chip ok">Disetujui</span>' : s === "rejected" ? '<span class="chip danger">Ditolak</span>' : '<span class="chip warn">Menunggu</span>';
@@ -381,6 +383,7 @@
     renderLinks();
     renderApps();
     window.JetroCapsuleAdmin?.render?.();
+    window.JetroRpgAdmin?.render?.();
     switchTab(state.tab, false);
   }
 
@@ -391,7 +394,7 @@
     persistTab(tab);
     $$("#adminNav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
     $$(".tab-panel").forEach((p) => { p.hidden = p.id !== "tab-" + tab; });
-    const titles = { overview: "Ringkasan", users: "Pengguna", announcements: "Pengumuman", points: "Poin Game", changes: "Modul berubah", analytics: "Analitik", whistle: "Jetro Whistle", capsule: "Time Capsule", data: "Data", links: "Tautan", apps: "Apps" };
+    const titles = { overview: "Ringkasan", users: "Pengguna", announcements: "Pengumuman", points: "Poin Game", changes: "Modul berubah", analytics: "Analitik", whistle: "Jetro Whistle", capsule: "Time Capsule", rpg: "JETRO RPG", data: "Data", links: "Tautan", apps: "Apps" };
     $("#pageTitle").textContent = titles[tab] || "Jetro Admin";
     if (render) renderAll();
     if (tab === "overview") startOverviewLive(); else stopOverviewLive();

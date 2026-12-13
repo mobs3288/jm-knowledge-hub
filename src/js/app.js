@@ -2938,6 +2938,7 @@ function appFlag(key){
     jetro_runner:{enabled:true,wip:false,roles:["owner","admin","maintainer","viewer"]},
     whistle_app:{enabled:true,wip:false,roles:["owner","admin","maintainer","viewer"]},
     time_capsule:{enabled:true,wip:false,roles:["owner","admin","maintainer","viewer"]},
+    jetro_rpg:{enabled:true,wip:false,roles:["owner","admin","maintainer","viewer"]},
     admin_app:{enabled:true,wip:false,roles:["owner","admin"]}
   };
   return {...(defaults[key]||{enabled:true,wip:false,roles:["owner","admin","maintainer","viewer"]}),...(state.flags&&state.flags[key]||{})};
@@ -2953,6 +2954,7 @@ const APP_CATALOG=[
   {key:"jetro_hub",name:"Jetro Hub",desc:"Angkatan, struktur, agenda, games",category:"Komunitas",icon:"JH",tone:"jh",href:"jh.html",keywords:"angkatan struktur divisi leaders agenda games bingo"},
   {key:"time_capsule",name:"Jetro Time Capsule",desc:"Arsip kenangan, surat, dan foto angkatan",category:"Komunitas",icon:"TC",tone:"capsule",href:"capsule.html",keywords:"time capsule kenangan arsip surat foto memori batch kolaboratif event"},
   {key:"jetro_runner",name:"Jetro Runner",desc:"GPS lari, rute, event, komunitas",category:"Komunitas",icon:"RN",tone:"runner",href:"runner.html",keywords:"runner lari gps rute event tantangan feed"},
+  {key:"jetro_rpg",name:"JETRO RPG",desc:"Roadster Chronicles ? dunia sosial pixel-art",category:"Komunitas",icon:"RP",tone:"rpg",href:"rpg.html",keywords:"rpg game pixel dunia sosial roadster jetro city plaza jasa marga avatar quest guild saham rupiah"},
   {key:"whistle_app",name:"Jetro Whistle",desc:"Pesan, moderasi, kampanye",category:"Komunitas",icon:"W",tone:"whistle",href:"whistle-app.html",keywords:"whistle pesan inbox moderasi kampanye anonym"},
   {key:"admin_app",name:"Jetro Admin",desc:"Akun, role, analitik, audit",category:"Admin",icon:"AD",tone:"admin",href:"admin.html",keywords:"admin akun role analitik audit pengguna flags",adminOnly:true}
 ];

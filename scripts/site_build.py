@@ -22,7 +22,7 @@ BASE = Path(__file__).resolve().parent.parent
 SRC = BASE / "src"
 DIST = BASE / "dist"
 
-PAGES = ["index.html", "jh.html", "capsule.html", "runner.html", "runner-share.html", "admin.html", "whistle.html", "whistle-app.html"]
+PAGES = ["index.html", "jh.html", "capsule.html", "runner.html", "runner-share.html", "admin.html", "whistle.html", "whistle-app.html", "rpg.html"]
 
 TOKEN_RE = re.compile(r"\{\{\s*([A-Za-z0-9_]+)\s*(?:\|([^}]*))?\}\}")
 SLOT_RE = re.compile(r'<template\s+data-slot="([^"]+)"\s*>(.*?)</template>', re.S)
@@ -197,6 +197,8 @@ def build_site(cfg: dict) -> Path:
     shutil.copy2(SRC / "js" / "admin.js", DIST / "js" / "admin.js")
     shutil.copy2(SRC / "css" / "capsule.css", DIST / "css" / "capsule.css")
     shutil.copy2(SRC / "js" / "capsule.js", DIST / "js" / "capsule.js")
+    shutil.copy2(SRC / "css" / "rpg.css", DIST / "css" / "rpg.css")
+    shutil.copy2(SRC / "js" / "rpg.js", DIST / "js" / "rpg.js")
 
     env_payload = {
         "env": cfg["env"],

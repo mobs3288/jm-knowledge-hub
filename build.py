@@ -56,7 +56,7 @@ def resolve_config(env_name, environ=None):
         key = env.get("LOCAL_SUPABASE_KEY", DEFAULT_LOCAL_KEY).strip() or DEFAULT_LOCAL_KEY
         if not is_local_url(url) or "supabase.co" in url.lower():
             raise ValueError(f"LOCAL_SUPABASE_URL harus menunjuk ke host lokal, bukan: {url!r}")
-        csp_connect = "'self' http://127.0.0.1:* http://localhost:*"
+        csp_connect = "'self' http://127.0.0.1:* http://localhost:* https://open.er-api.com"
         return {"env": "local", "url": url.rstrip("/"), "key": key, "csp_connect": csp_connect}
 
     # production
@@ -76,7 +76,7 @@ def resolve_config(env_name, environ=None):
     if (service_key and key == service_key) or "service_role" in key.lower():
         raise ValueError("SUPABASE_SERVICE_ROLE_KEY tidak boleh dimasukkan ke build frontend!")
     origin = f"{parsed.scheme}://{parsed.netloc}"
-    csp_connect = f"'self' {origin} https://api.github.com https://api.ipify.org"
+    csp_connect = f"'self' {origin} https://api.github.com https://api.ipify.org https://open.er-api.com"
     return {"env": "production", "url": url.rstrip("/"), "key": key, "csp_connect": csp_connect}
 
 

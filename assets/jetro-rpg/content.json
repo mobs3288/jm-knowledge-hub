@@ -1,0 +1,2705 @@
+{
+  "schemaVersion": 1,
+  "title": "Jetro RPG: Roadster Chronicles",
+  "subtitle": "Your character. Your world. Your Roadster journey.",
+  "config": {
+    "version": 1,
+    "starting_rupiah": 200000,
+    "starting_usd": 0,
+    "starting_jet": 25,
+    "xp_curve": {
+      "level_1": 0,
+      "step_multiplier": 50,
+      "max_level": 50
+    },
+    "career_xp_share": 0.5,
+    "exchange_spread_bps": 150,
+    "trade_fee_bps": 25,
+    "stock_tick_seconds": 45,
+    "fx_refresh_seconds": 300,
+    "daily_chat_limit": 30,
+    "daily_emote_limit": 60,
+    "max_chat_length": 200,
+    "local_chat_radius": 4.2,
+    "max_shares_per_order": 100000,
+    "max_exchange_rupiah": 10000000,
+    "max_exchange_usd": 1000,
+    "town_hall_cooldown_seconds": 900,
+    "career_auto_promote": true
+  },
+  "levels": [
+    {
+      "level": 1,
+      "total_xp": 0
+    },
+    {
+      "level": 2,
+      "total_xp": 100
+    },
+    {
+      "level": 3,
+      "total_xp": 250
+    },
+    {
+      "level": 4,
+      "total_xp": 450
+    },
+    {
+      "level": 5,
+      "total_xp": 700
+    },
+    {
+      "level": 6,
+      "total_xp": 1000
+    },
+    {
+      "level": 7,
+      "total_xp": 1350
+    },
+    {
+      "level": 8,
+      "total_xp": 1750
+    },
+    {
+      "level": 9,
+      "total_xp": 2200
+    },
+    {
+      "level": 10,
+      "total_xp": 2700
+    },
+    {
+      "level": 11,
+      "total_xp": 3250
+    },
+    {
+      "level": 12,
+      "total_xp": 3850
+    },
+    {
+      "level": 13,
+      "total_xp": 4500
+    },
+    {
+      "level": 14,
+      "total_xp": 5200
+    },
+    {
+      "level": 15,
+      "total_xp": 5950
+    },
+    {
+      "level": 16,
+      "total_xp": 6750
+    },
+    {
+      "level": 17,
+      "total_xp": 7600
+    },
+    {
+      "level": 18,
+      "total_xp": 8500
+    },
+    {
+      "level": 19,
+      "total_xp": 9450
+    },
+    {
+      "level": 20,
+      "total_xp": 10450
+    },
+    {
+      "level": 21,
+      "total_xp": 11500
+    },
+    {
+      "level": 22,
+      "total_xp": 12600
+    },
+    {
+      "level": 23,
+      "total_xp": 13750
+    },
+    {
+      "level": 24,
+      "total_xp": 14950
+    },
+    {
+      "level": 25,
+      "total_xp": 16200
+    },
+    {
+      "level": 26,
+      "total_xp": 17500
+    },
+    {
+      "level": 27,
+      "total_xp": 18850
+    },
+    {
+      "level": 28,
+      "total_xp": 20250
+    },
+    {
+      "level": 29,
+      "total_xp": 21700
+    },
+    {
+      "level": 30,
+      "total_xp": 23200
+    },
+    {
+      "level": 31,
+      "total_xp": 24750
+    },
+    {
+      "level": 32,
+      "total_xp": 26350
+    },
+    {
+      "level": 33,
+      "total_xp": 28000
+    },
+    {
+      "level": 34,
+      "total_xp": 29700
+    },
+    {
+      "level": 35,
+      "total_xp": 31450
+    },
+    {
+      "level": 36,
+      "total_xp": 33250
+    },
+    {
+      "level": 37,
+      "total_xp": 35100
+    },
+    {
+      "level": 38,
+      "total_xp": 37000
+    },
+    {
+      "level": 39,
+      "total_xp": 38950
+    },
+    {
+      "level": 40,
+      "total_xp": 40950
+    },
+    {
+      "level": 41,
+      "total_xp": 43000
+    },
+    {
+      "level": 42,
+      "total_xp": 45100
+    },
+    {
+      "level": 43,
+      "total_xp": 47250
+    },
+    {
+      "level": 44,
+      "total_xp": 49450
+    },
+    {
+      "level": 45,
+      "total_xp": 51700
+    },
+    {
+      "level": 46,
+      "total_xp": 54000
+    },
+    {
+      "level": 47,
+      "total_xp": 56350
+    },
+    {
+      "level": 48,
+      "total_xp": 58750
+    },
+    {
+      "level": 49,
+      "total_xp": 61200
+    },
+    {
+      "level": 50,
+      "total_xp": 63700
+    }
+  ],
+  "avatar": {
+    "frameWidth": 32,
+    "frameHeight": 48,
+    "columns": 16,
+    "frames": 256,
+    "anchor": {
+      "x": 16,
+      "y": 45
+    },
+    "directions": [
+      "S",
+      "N",
+      "E",
+      "W"
+    ],
+    "animations": {
+      "idle": {
+        "offset": 0,
+        "frames": 4,
+        "fps": 6
+      },
+      "walk": {
+        "offset": 4,
+        "frames": 8,
+        "fps": 8
+      },
+      "run": {
+        "offset": 12,
+        "frames": 6,
+        "fps": 8
+      },
+      "sit": {
+        "offset": 18,
+        "frames": 2,
+        "fps": 6
+      },
+      "dance": {
+        "offset": 20,
+        "frames": 8,
+        "fps": 8
+      },
+      "wave": {
+        "offset": 28,
+        "frames": 4,
+        "fps": 6
+      },
+      "interact": {
+        "offset": 32,
+        "frames": 4,
+        "fps": 6
+      },
+      "celebrate": {
+        "offset": 36,
+        "frames": 6,
+        "fps": 6
+      },
+      "sad": {
+        "offset": 42,
+        "frames": 4,
+        "fps": 6
+      },
+      "laugh": {
+        "offset": 46,
+        "frames": 4,
+        "fps": 6
+      },
+      "sleep": {
+        "offset": 50,
+        "frames": 2,
+        "fps": 6
+      },
+      "point": {
+        "offset": 52,
+        "frames": 4,
+        "fps": 6
+      },
+      "clap": {
+        "offset": 56,
+        "frames": 4,
+        "fps": 6
+      },
+      "cry": {
+        "offset": 60,
+        "frames": 4,
+        "fps": 6
+      }
+    },
+    "layerOrder": [
+      "back",
+      "base",
+      "bottom",
+      "shoes",
+      "top",
+      "face",
+      "hair",
+      "hat",
+      "face_acc"
+    ],
+    "slots": [
+      "hair",
+      "face",
+      "top",
+      "bottom",
+      "shoes",
+      "hat",
+      "face_acc",
+      "back",
+      "effect"
+    ],
+    "skinTones": [
+      {
+        "id": "porcelain",
+        "name": "Porcelain",
+        "hex": "#F7D9C4"
+      },
+      {
+        "id": "warm",
+        "name": "Warm",
+        "hex": "#EFC3A4"
+      },
+      {
+        "id": "tan",
+        "name": "Tan",
+        "hex": "#DEA07A"
+      },
+      {
+        "id": "bronze",
+        "name": "Bronze",
+        "hex": "#C07B52"
+      },
+      {
+        "id": "deep",
+        "name": "Deep",
+        "hex": "#945B3B"
+      },
+      {
+        "id": "ebony",
+        "name": "Ebony",
+        "hex": "#623B2A"
+      }
+    ],
+    "hairColors": [
+      {
+        "id": "black",
+        "name": "Black",
+        "hex": "#2B2320"
+      },
+      {
+        "id": "dark_brown",
+        "name": "Dark Brown",
+        "hex": "#4A2F23"
+      },
+      {
+        "id": "brown",
+        "name": "Brown",
+        "hex": "#7A4A2A"
+      },
+      {
+        "id": "auburn",
+        "name": "Auburn",
+        "hex": "#A86032"
+      },
+      {
+        "id": "blonde",
+        "name": "Blonde",
+        "hex": "#D9A441"
+      },
+      {
+        "id": "silver",
+        "name": "Silver",
+        "hex": "#C9C9CE"
+      },
+      {
+        "id": "blue",
+        "name": "Blue",
+        "hex": "#3E5FA8"
+      },
+      {
+        "id": "pink",
+        "name": "Pink",
+        "hex": "#C05A8A"
+      }
+    ],
+    "clothColors": [
+      {
+        "id": "white",
+        "name": "White",
+        "hex": "#F4F4F0"
+      },
+      {
+        "id": "navy",
+        "name": "Navy",
+        "hex": "#22324C"
+      },
+      {
+        "id": "blue",
+        "name": "Jetro Blue",
+        "hex": "#2D6BA8"
+      },
+      {
+        "id": "gold",
+        "name": "Gold",
+        "hex": "#C9A227"
+      },
+      {
+        "id": "red",
+        "name": "Red",
+        "hex": "#A33A3A"
+      },
+      {
+        "id": "green",
+        "name": "Green",
+        "hex": "#3F7A5A"
+      },
+      {
+        "id": "purple",
+        "name": "Purple",
+        "hex": "#6B4A8A"
+      },
+      {
+        "id": "black",
+        "name": "Black",
+        "hex": "#2A2A2E"
+      }
+    ],
+    "shoeColors": [
+      {
+        "id": "white",
+        "name": "White",
+        "hex": "#F4F4F0"
+      },
+      {
+        "id": "navy",
+        "name": "Navy",
+        "hex": "#22324C"
+      },
+      {
+        "id": "blue",
+        "name": "Jetro Blue",
+        "hex": "#2D6BA8"
+      },
+      {
+        "id": "gold",
+        "name": "Gold",
+        "hex": "#C9A227"
+      },
+      {
+        "id": "red",
+        "name": "Red",
+        "hex": "#A33A3A"
+      },
+      {
+        "id": "green",
+        "name": "Green",
+        "hex": "#3F7A5A"
+      },
+      {
+        "id": "purple",
+        "name": "Purple",
+        "hex": "#6B4A8A"
+      },
+      {
+        "id": "black",
+        "name": "Black",
+        "hex": "#2A2A2E"
+      }
+    ],
+    "hatColors": [
+      {
+        "id": "white",
+        "name": "White",
+        "hex": "#F4F4F0"
+      },
+      {
+        "id": "navy",
+        "name": "Navy",
+        "hex": "#22324C"
+      },
+      {
+        "id": "blue",
+        "name": "Jetro Blue",
+        "hex": "#2D6BA8"
+      },
+      {
+        "id": "gold",
+        "name": "Gold",
+        "hex": "#C9A227"
+      },
+      {
+        "id": "red",
+        "name": "Red",
+        "hex": "#A33A3A"
+      },
+      {
+        "id": "green",
+        "name": "Green",
+        "hex": "#3F7A5A"
+      },
+      {
+        "id": "purple",
+        "name": "Purple",
+        "hex": "#6B4A8A"
+      },
+      {
+        "id": "black",
+        "name": "Black",
+        "hex": "#2A2A2E"
+      }
+    ]
+  },
+  "items": [
+    {
+      "id": "face_classic",
+      "name": "Classic Face",
+      "description": "Mata dan senyum yang ramah.",
+      "slot": "face",
+      "sheet": "face_classic",
+      "tintable": false,
+      "defaultColor": "",
+      "colors": [],
+      "rarity": "common",
+      "price": 0,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "starter",
+      "active": true
+    },
+    {
+      "id": "face_round",
+      "name": "Round Eyes",
+      "description": "Tatapan bulat yang penuh rasa ingin tahu.",
+      "slot": "face",
+      "sheet": "face_round",
+      "tintable": false,
+      "defaultColor": "",
+      "colors": [],
+      "rarity": "common",
+      "price": 12000,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "basic",
+      "active": true
+    },
+    {
+      "id": "face_sleepy",
+      "name": "Sleepy Eyes",
+      "description": "Untuk yang baru bangun tapi tetap rapi.",
+      "slot": "face",
+      "sheet": "face_sleepy",
+      "tintable": false,
+      "defaultColor": "",
+      "colors": [],
+      "rarity": "uncommon",
+      "price": 14000,
+      "currency": "IDR",
+      "unlockLevel": 2,
+      "careerRank": 1,
+      "collection": "basic",
+      "active": true
+    },
+    {
+      "id": "face_sharp",
+      "name": "Sharp Eyes",
+      "description": "Fokus, tajam, siap rapat.",
+      "slot": "face",
+      "sheet": "face_sharp",
+      "tintable": false,
+      "defaultColor": "",
+      "colors": [],
+      "rarity": "uncommon",
+      "price": 16000,
+      "currency": "IDR",
+      "unlockLevel": 3,
+      "careerRank": 2,
+      "collection": "basic",
+      "active": true
+    },
+    {
+      "id": "face_friendly",
+      "name": "Friendly Face",
+      "description": "Senyum hangat khas Roadster.",
+      "slot": "face",
+      "sheet": "face_friendly",
+      "tintable": false,
+      "defaultColor": "",
+      "colors": [],
+      "rarity": "common",
+      "price": 12000,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "basic",
+      "active": true
+    },
+    {
+      "id": "face_freckles",
+      "name": "Freckles",
+      "description": "Bintik kecil yang bikin unik.",
+      "slot": "face",
+      "sheet": "face_freckles",
+      "tintable": false,
+      "defaultColor": "",
+      "colors": [],
+      "rarity": "rare",
+      "price": 18000,
+      "currency": "IDR",
+      "unlockLevel": 4,
+      "careerRank": 2,
+      "collection": "basic",
+      "active": true
+    },
+    {
+      "id": "hair_short",
+      "name": "Short Crop",
+      "description": "Potongan pendek sederhana.",
+      "slot": "hair",
+      "sheet": "hair_short",
+      "tintable": true,
+      "defaultColor": "dark_brown",
+      "colors": [
+        "black",
+        "dark_brown",
+        "brown",
+        "auburn",
+        "blonde",
+        "silver",
+        "blue",
+        "pink"
+      ],
+      "rarity": "common",
+      "price": 0,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "starter",
+      "active": true
+    },
+    {
+      "id": "hair_long",
+      "name": "Long Hair",
+      "description": "Rambut panjang yang jatuh di bahu.",
+      "slot": "hair",
+      "sheet": "hair_long",
+      "tintable": true,
+      "defaultColor": "brown",
+      "colors": [
+        "black",
+        "dark_brown",
+        "brown",
+        "auburn",
+        "blonde",
+        "silver",
+        "blue",
+        "pink"
+      ],
+      "rarity": "common",
+      "price": 25000,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "basic",
+      "active": true
+    },
+    {
+      "id": "hair_curly",
+      "name": "Curly",
+      "description": "Keriting lembut dengan volume.",
+      "slot": "hair",
+      "sheet": "hair_curly",
+      "tintable": true,
+      "defaultColor": "black",
+      "colors": [
+        "black",
+        "dark_brown",
+        "brown",
+        "auburn",
+        "blonde",
+        "silver",
+        "blue",
+        "pink"
+      ],
+      "rarity": "uncommon",
+      "price": 30000,
+      "currency": "IDR",
+      "unlockLevel": 2,
+      "careerRank": 1,
+      "collection": "basic",
+      "active": true
+    },
+    {
+      "id": "hair_wavy",
+      "name": "Wavy",
+      "description": "Gelombang santai di ujung.",
+      "slot": "hair",
+      "sheet": "hair_wavy",
+      "tintable": true,
+      "defaultColor": "auburn",
+      "colors": [
+        "black",
+        "dark_brown",
+        "brown",
+        "auburn",
+        "blonde",
+        "silver",
+        "blue",
+        "pink"
+      ],
+      "rarity": "uncommon",
+      "price": 28000,
+      "currency": "IDR",
+      "unlockLevel": 2,
+      "careerRank": 1,
+      "collection": "basic",
+      "active": true
+    },
+    {
+      "id": "hair_ponytail",
+      "name": "Ponytail",
+      "description": "Ekor kuda rapi untuk hari sibuk.",
+      "slot": "hair",
+      "sheet": "hair_ponytail",
+      "tintable": true,
+      "defaultColor": "dark_brown",
+      "colors": [
+        "black",
+        "dark_brown",
+        "brown",
+        "auburn",
+        "blonde",
+        "silver",
+        "blue",
+        "pink"
+      ],
+      "rarity": "rare",
+      "price": 35000,
+      "currency": "IDR",
+      "unlockLevel": 3,
+      "careerRank": 2,
+      "collection": "basic",
+      "active": true
+    },
+    {
+      "id": "hair_bob",
+      "name": "Bob Cut",
+      "description": "Rapi dan modern.",
+      "slot": "hair",
+      "sheet": "hair_bob",
+      "tintable": true,
+      "defaultColor": "black",
+      "colors": [
+        "black",
+        "dark_brown",
+        "brown",
+        "auburn",
+        "blonde",
+        "silver",
+        "blue",
+        "pink"
+      ],
+      "rarity": "uncommon",
+      "price": 30000,
+      "currency": "IDR",
+      "unlockLevel": 2,
+      "careerRank": 1,
+      "collection": "basic",
+      "active": true
+    },
+    {
+      "id": "hair_spiky",
+      "name": "Spiky",
+      "description": "Sedikit rebel, tetap sopan.",
+      "slot": "hair",
+      "sheet": "hair_spiky",
+      "tintable": true,
+      "defaultColor": "brown",
+      "colors": [
+        "black",
+        "dark_brown",
+        "brown",
+        "auburn",
+        "blonde",
+        "silver",
+        "blue",
+        "pink"
+      ],
+      "rarity": "rare",
+      "price": 32000,
+      "currency": "IDR",
+      "unlockLevel": 3,
+      "careerRank": 2,
+      "collection": "basic",
+      "active": true
+    },
+    {
+      "id": "hair_buzz",
+      "name": "Buzz Cut",
+      "description": "Praktis dan cuaca-friendly.",
+      "slot": "hair",
+      "sheet": "hair_buzz",
+      "tintable": true,
+      "defaultColor": "black",
+      "colors": [
+        "black",
+        "dark_brown",
+        "brown",
+        "auburn",
+        "blonde",
+        "silver",
+        "blue",
+        "pink"
+      ],
+      "rarity": "common",
+      "price": 15000,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "basic",
+      "active": true
+    },
+    {
+      "id": "top_tshirt",
+      "name": "Daily Tee",
+      "description": "Kaos katun untuk hari santai.",
+      "slot": "top",
+      "sheet": "top_tshirt",
+      "tintable": true,
+      "defaultColor": "white",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "common",
+      "price": 0,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "starter",
+      "active": true
+    },
+    {
+      "id": "top_hoodie",
+      "name": "Hoodie",
+      "description": "Nyaman, hangat, dan sedikit misterius.",
+      "slot": "top",
+      "sheet": "top_hoodie",
+      "tintable": true,
+      "defaultColor": "navy",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "common",
+      "price": 45000,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "casual",
+      "active": true
+    },
+    {
+      "id": "top_jacket",
+      "name": "Bomber Jacket",
+      "description": "Jaket ringan untuk jalan sore.",
+      "slot": "top",
+      "sheet": "top_jacket",
+      "tintable": true,
+      "defaultColor": "black",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "uncommon",
+      "price": 70000,
+      "currency": "IDR",
+      "unlockLevel": 3,
+      "careerRank": 2,
+      "collection": "casual",
+      "active": true
+    },
+    {
+      "id": "top_formal",
+      "name": "Formal Shirt",
+      "description": "Kemeja rapi dengan kancing.",
+      "slot": "top",
+      "sheet": "top_formal",
+      "tintable": true,
+      "defaultColor": "white",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "uncommon",
+      "price": 60000,
+      "currency": "IDR",
+      "unlockLevel": 2,
+      "careerRank": 2,
+      "collection": "corporate",
+      "active": true
+    },
+    {
+      "id": "top_sweater",
+      "name": "Sweater",
+      "description": "Rajutan nyaman untuk ruang ber-AC.",
+      "slot": "top",
+      "sheet": "top_sweater",
+      "tintable": true,
+      "defaultColor": "green",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "uncommon",
+      "price": 55000,
+      "currency": "IDR",
+      "unlockLevel": 2,
+      "careerRank": 2,
+      "collection": "casual",
+      "active": true
+    },
+    {
+      "id": "top_sport",
+      "name": "Sport Jersey",
+      "description": "Untuk yang semangat bergerak.",
+      "slot": "top",
+      "sheet": "top_sport",
+      "tintable": true,
+      "defaultColor": "blue",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "common",
+      "price": 40000,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "casual",
+      "active": true
+    },
+    {
+      "id": "top_polo",
+      "name": "Polo Shirt",
+      "description": "Sopan tapi tidak kaku.",
+      "slot": "top",
+      "sheet": "top_polo",
+      "tintable": true,
+      "defaultColor": "green",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "common",
+      "price": 50000,
+      "currency": "IDR",
+      "unlockLevel": 2,
+      "careerRank": 2,
+      "collection": "corporate",
+      "active": true
+    },
+    {
+      "id": "top_uniform",
+      "name": "Roadster Uniform",
+      "description": "Seragam biru-kuning JETRO Roadster.",
+      "slot": "top",
+      "sheet": "top_uniform",
+      "tintable": false,
+      "defaultColor": "",
+      "colors": [],
+      "rarity": "rare",
+      "price": 0,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "starter",
+      "active": true
+    },
+    {
+      "id": "top_executive",
+      "name": "Executive Suit",
+      "description": "Jas direksi dengan pin emas. Hanya untuk jenjang eksekutif.",
+      "slot": "top",
+      "sheet": "top_executive",
+      "tintable": false,
+      "defaultColor": "",
+      "colors": [],
+      "rarity": "legendary",
+      "price": 0,
+      "currency": "IDR",
+      "unlockLevel": 30,
+      "careerRank": 8,
+      "collection": "executive",
+      "active": true
+    },
+    {
+      "id": "bottom_jeans",
+      "name": "Denim Jeans",
+      "description": "Klasik, kuat, dan serbaguna.",
+      "slot": "bottom",
+      "sheet": "bottom_jeans",
+      "tintable": true,
+      "defaultColor": "navy",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "common",
+      "price": 0,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "starter",
+      "active": true
+    },
+    {
+      "id": "bottom_trousers",
+      "name": "Trousers",
+      "description": "Celana rapi untuk kerja.",
+      "slot": "bottom",
+      "sheet": "bottom_trousers",
+      "tintable": true,
+      "defaultColor": "black",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "common",
+      "price": 32000,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "corporate",
+      "active": true
+    },
+    {
+      "id": "bottom_shorts",
+      "name": "Shorts",
+      "description": "Santai untuk hari panas.",
+      "slot": "bottom",
+      "sheet": "bottom_shorts",
+      "tintable": true,
+      "defaultColor": "green",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "common",
+      "price": 25000,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "casual",
+      "active": true
+    },
+    {
+      "id": "bottom_skirt",
+      "name": "Pleated Skirt",
+      "description": "Lipit rapi dan nyaman.",
+      "slot": "bottom",
+      "sheet": "bottom_skirt",
+      "tintable": true,
+      "defaultColor": "navy",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "uncommon",
+      "price": 34000,
+      "currency": "IDR",
+      "unlockLevel": 2,
+      "careerRank": 1,
+      "collection": "casual",
+      "active": true
+    },
+    {
+      "id": "bottom_formal",
+      "name": "Formal Pants",
+      "description": "Untuk rapat yang tidak terlalu formal.",
+      "slot": "bottom",
+      "sheet": "bottom_formal",
+      "tintable": true,
+      "defaultColor": "black",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "uncommon",
+      "price": 45000,
+      "currency": "IDR",
+      "unlockLevel": 3,
+      "careerRank": 2,
+      "collection": "corporate",
+      "active": true
+    },
+    {
+      "id": "shoes_sneakers",
+      "name": "Sneakers",
+      "description": "Untuk jalan jauh di plaza.",
+      "slot": "shoes",
+      "sheet": "shoes_sneakers",
+      "tintable": true,
+      "defaultColor": "white",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "common",
+      "price": 0,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "starter",
+      "active": true
+    },
+    {
+      "id": "shoes_formal",
+      "name": "Formal Shoes",
+      "description": "Kilau sopan untuk lobby eksekutif.",
+      "slot": "shoes",
+      "sheet": "shoes_formal",
+      "tintable": true,
+      "defaultColor": "black",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "uncommon",
+      "price": 36000,
+      "currency": "IDR",
+      "unlockLevel": 2,
+      "careerRank": 2,
+      "collection": "corporate",
+      "active": true
+    },
+    {
+      "id": "shoes_boots",
+      "name": "Boots",
+      "description": "Tahan cuaca dan sedikit bergaya.",
+      "slot": "shoes",
+      "sheet": "shoes_boots",
+      "tintable": true,
+      "defaultColor": "brown",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "rare",
+      "price": 48000,
+      "currency": "IDR",
+      "unlockLevel": 3,
+      "careerRank": 2,
+      "collection": "casual",
+      "active": true
+    },
+    {
+      "id": "shoes_sandals",
+      "name": "Sandals",
+      "description": "Santai maksimal.",
+      "slot": "shoes",
+      "sheet": "shoes_sandals",
+      "tintable": true,
+      "defaultColor": "tan",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "common",
+      "price": 18000,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "casual",
+      "active": true
+    },
+    {
+      "id": "hat_cap",
+      "name": "Roadster Cap",
+      "description": "Topi biru dengan semangat jalan tol.",
+      "slot": "hat",
+      "sheet": "hat_cap",
+      "tintable": true,
+      "defaultColor": "blue",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "common",
+      "price": 25000,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "accessory",
+      "active": true
+    },
+    {
+      "id": "hat_beanie",
+      "name": "Beanie",
+      "description": "Hangat di ruang meeting yang dingin.",
+      "slot": "hat",
+      "sheet": "hat_beanie",
+      "tintable": true,
+      "defaultColor": "red",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "common",
+      "price": 28000,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "accessory",
+      "active": true
+    },
+    {
+      "id": "hat_bucket",
+      "name": "Bucket Hat",
+      "description": "Untuk hari santai di plaza.",
+      "slot": "hat",
+      "sheet": "hat_bucket",
+      "tintable": true,
+      "defaultColor": "green",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "uncommon",
+      "price": 30000,
+      "currency": "IDR",
+      "unlockLevel": 2,
+      "careerRank": 1,
+      "collection": "accessory",
+      "active": true
+    },
+    {
+      "id": "hat_visor",
+      "name": "Visor",
+      "description": "Ringan dan sporty.",
+      "slot": "hat",
+      "sheet": "hat_visor",
+      "tintable": true,
+      "defaultColor": "white",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "common",
+      "price": 22000,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "accessory",
+      "active": true
+    },
+    {
+      "id": "face_acc_glasses",
+      "name": "Round Glasses",
+      "description": "Intelektual dan ramah.",
+      "slot": "face_acc",
+      "sheet": "face_acc_glasses",
+      "tintable": false,
+      "defaultColor": "",
+      "colors": [],
+      "rarity": "common",
+      "price": 18000,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "accessory",
+      "active": true
+    },
+    {
+      "id": "face_acc_sunglasses",
+      "name": "Sunglasses",
+      "description": "Untuk tampil tanpa banyak bicara.",
+      "slot": "face_acc",
+      "sheet": "face_acc_sunglasses",
+      "tintable": false,
+      "defaultColor": "",
+      "colors": [],
+      "rarity": "rare",
+      "price": 26000,
+      "currency": "IDR",
+      "unlockLevel": 3,
+      "careerRank": 2,
+      "collection": "accessory",
+      "active": true
+    },
+    {
+      "id": "face_acc_mask",
+      "name": "Face Mask",
+      "description": "Tetap sopan dan sedikit misterius.",
+      "slot": "face_acc",
+      "sheet": "face_acc_mask",
+      "tintable": false,
+      "defaultColor": "",
+      "colors": [],
+      "rarity": "common",
+      "price": 15000,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "accessory",
+      "active": true
+    },
+    {
+      "id": "back_backpack",
+      "name": "Commuter Backpack",
+      "description": "Muat laptop, botol, dan harapan.",
+      "slot": "back",
+      "sheet": "back_backpack",
+      "tintable": true,
+      "defaultColor": "black",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "common",
+      "price": 42000,
+      "currency": "IDR",
+      "unlockLevel": 1,
+      "careerRank": 1,
+      "collection": "accessory",
+      "active": true
+    },
+    {
+      "id": "back_satchel",
+      "name": "Toll-Road Satchel",
+      "description": "Tas kecil untuk perjalanan singkat.",
+      "slot": "back",
+      "sheet": "back_satchel",
+      "tintable": true,
+      "defaultColor": "brown",
+      "colors": [
+        "white",
+        "navy",
+        "blue",
+        "gold",
+        "red",
+        "green",
+        "purple",
+        "black"
+      ],
+      "rarity": "uncommon",
+      "price": 38000,
+      "currency": "IDR",
+      "unlockLevel": 2,
+      "careerRank": 2,
+      "collection": "accessory",
+      "active": true
+    },
+    {
+      "id": "back_jetpack",
+      "name": "Jetro Jetpack",
+      "description": "Efek roket kosmetik. Tidak untuk terbang beneran.",
+      "slot": "back",
+      "sheet": "back_jetpack",
+      "tintable": false,
+      "defaultColor": "",
+      "colors": [],
+      "rarity": "epic",
+      "price": 150,
+      "currency": "JET",
+      "unlockLevel": 5,
+      "careerRank": 3,
+      "collection": "special",
+      "active": true
+    },
+    {
+      "id": "effect_sparkle",
+      "name": "Sparkle Aura",
+      "description": "Partikel bintang di sekitar karakter.",
+      "slot": "effect",
+      "sheet": null,
+      "tintable": false,
+      "defaultColor": "",
+      "colors": [],
+      "rarity": "rare",
+      "price": 250000,
+      "currency": "IDR",
+      "unlockLevel": 4,
+      "careerRank": 2,
+      "collection": "special",
+      "active": true
+    },
+    {
+      "id": "effect_levelup",
+      "name": "Level Up Halo",
+      "description": "Halo emas saat kamu naik level.",
+      "slot": "effect",
+      "sheet": null,
+      "tintable": false,
+      "defaultColor": "",
+      "colors": [],
+      "rarity": "epic",
+      "price": 400000,
+      "currency": "IDR",
+      "unlockLevel": 8,
+      "careerRank": 4,
+      "collection": "special",
+      "active": true
+    }
+  ],
+  "starterItems": [
+    "face_classic",
+    "hair_short",
+    "top_tshirt",
+    "top_uniform",
+    "bottom_jeans",
+    "shoes_sneakers"
+  ],
+  "quests": [
+    {
+      "id": "main_first_steps",
+      "title": "Langkah Pertama",
+      "description": "Masuk ke JETRO CITY dan hadir di Jetro Plaza.",
+      "category": "main",
+      "difficulty": "easy",
+      "goal_key": "visit:plaza",
+      "goal_target": 1,
+      "reward_xp": 50,
+      "reward_rupiah": 300,
+      "reward_jet": 2,
+      "career_xp": 25,
+      "auto_approve": true,
+      "period": "once",
+      "sort": 10
+    },
+    {
+      "id": "main_hq_info",
+      "title": "Mengenal Jasa Marga",
+      "description": "Baca informasi di Kantor Pusat Jasa Marga.",
+      "category": "main",
+      "difficulty": "easy",
+      "goal_key": "interact:hq_info",
+      "goal_target": 1,
+      "reward_xp": 30,
+      "reward_rupiah": 250,
+      "reward_jet": 1,
+      "career_xp": 20,
+      "auto_approve": true,
+      "period": "once",
+      "sort": 20
+    },
+    {
+      "id": "main_lobby",
+      "title": "Masuk ke Lobby",
+      "description": "Masuk ke lobby Kantor Pusat dan lihat struktur organisasi.",
+      "category": "main",
+      "difficulty": "easy",
+      "goal_key": "visit:hq_lobby",
+      "goal_target": 1,
+      "reward_xp": 40,
+      "reward_rupiah": 300,
+      "reward_jet": 1,
+      "career_xp": 25,
+      "auto_approve": true,
+      "period": "once",
+      "sort": 30
+    },
+    {
+      "id": "main_meet_dirut",
+      "title": "Bertemu Sang Dirut",
+      "description": "Masuk ke kantor Direktur Utama. Butuh akses eksekutif.",
+      "category": "main",
+      "difficulty": "hard",
+      "goal_key": "visit:dirut",
+      "goal_target": 1,
+      "reward_xp": 100,
+      "reward_rupiah": 1000,
+      "reward_jet": 5,
+      "career_xp": 80,
+      "auto_approve": true,
+      "period": "once",
+      "sort": 40
+    },
+    {
+      "id": "side_learn",
+      "title": "Belajar di Academy",
+      "description": "Gunakan terminal atau papan tulis di Training Academy.",
+      "category": "side",
+      "difficulty": "easy",
+      "goal_key": "interact:learn",
+      "goal_target": 1,
+      "reward_xp": 30,
+      "reward_rupiah": 200,
+      "reward_jet": 1,
+      "career_xp": 15,
+      "auto_approve": true,
+      "period": "once",
+      "sort": 50
+    },
+    {
+      "id": "side_guild",
+      "title": "Kunjungi Guild Hall",
+      "description": "Datang ke Guild Hall divisi Roadster.",
+      "category": "side",
+      "difficulty": "easy",
+      "goal_key": "visit:guild",
+      "goal_target": 1,
+      "reward_xp": 30,
+      "reward_rupiah": 250,
+      "reward_jet": 1,
+      "career_xp": 20,
+      "auto_approve": true,
+      "period": "once",
+      "sort": 60
+    },
+    {
+      "id": "side_shopping",
+      "title": "Jelajah Butik",
+      "description": "Kunjungi Shopping District.",
+      "category": "side",
+      "difficulty": "easy",
+      "goal_key": "visit:shopping",
+      "goal_target": 1,
+      "reward_xp": 25,
+      "reward_rupiah": 200,
+      "reward_jet": 1,
+      "career_xp": 15,
+      "auto_approve": true,
+      "period": "once",
+      "sort": 70
+    },
+    {
+      "id": "side_arcade",
+      "title": "Mampir Arcade",
+      "description": "Kunjungi Arcade dan lihat papan skor.",
+      "category": "side",
+      "difficulty": "easy",
+      "goal_key": "visit:arcade",
+      "goal_target": 1,
+      "reward_xp": 25,
+      "reward_rupiah": 200,
+      "reward_jet": 1,
+      "career_xp": 15,
+      "auto_approve": true,
+      "period": "once",
+      "sort": 80
+    },
+    {
+      "id": "side_fashion",
+      "title": "Fashion Pertama",
+      "description": "Beli satu item kosmetik dari butik.",
+      "category": "side",
+      "difficulty": "easy",
+      "goal_key": "buy_item",
+      "goal_target": 1,
+      "reward_xp": 40,
+      "reward_rupiah": 250,
+      "reward_jet": 2,
+      "career_xp": 20,
+      "auto_approve": true,
+      "period": "once",
+      "sort": 90
+    },
+    {
+      "id": "side_exchange",
+      "title": "Kenali Kurs",
+      "description": "Tukar Rupiah ke USD di Jetro Exchange.",
+      "category": "side",
+      "difficulty": "easy",
+      "goal_key": "exchange",
+      "goal_target": 1,
+      "reward_xp": 35,
+      "reward_rupiah": 200,
+      "reward_jet": 1,
+      "career_xp": 20,
+      "auto_approve": true,
+      "period": "once",
+      "sort": 100
+    },
+    {
+      "id": "side_market",
+      "title": "Saham Pertama",
+      "description": "Beli satu saham fiktif di Jetro Exchange.",
+      "category": "side",
+      "difficulty": "easy",
+      "goal_key": "stock_trade",
+      "goal_target": 1,
+      "reward_xp": 45,
+      "reward_rupiah": 300,
+      "reward_jet": 2,
+      "career_xp": 25,
+      "auto_approve": true,
+      "period": "once",
+      "sort": 110
+    },
+    {
+      "id": "corp_boardroom",
+      "title": "Rapat Perdana",
+      "description": "Ikuti simulasi rapat di Executive Boardroom.",
+      "category": "group",
+      "difficulty": "normal",
+      "goal_key": "interact:boardroom",
+      "goal_target": 1,
+      "reward_xp": 60,
+      "reward_rupiah": 500,
+      "reward_jet": 3,
+      "career_xp": 60,
+      "auto_approve": true,
+      "period": "once",
+      "sort": 120
+    },
+    {
+      "id": "corp_review",
+      "title": "Tinjau Performa",
+      "description": "Lihat laporan performa fiktif di lantai eksekutif.",
+      "category": "group",
+      "difficulty": "easy",
+      "goal_key": "interact:report",
+      "goal_target": 1,
+      "reward_xp": 35,
+      "reward_rupiah": 300,
+      "reward_jet": 1,
+      "career_xp": 35,
+      "auto_approve": true,
+      "period": "once",
+      "sort": 130
+    },
+    {
+      "id": "secret_chair",
+      "title": "Kursi Sang Bos",
+      "description": "Duduk di kursi Direktur Utama. Hanya legenda yang berani.",
+      "category": "secret",
+      "difficulty": "hard",
+      "goal_key": "sit_chair",
+      "goal_target": 1,
+      "reward_xp": 150,
+      "reward_rupiah": 1500,
+      "reward_jet": 10,
+      "career_xp": 120,
+      "auto_approve": true,
+      "period": "once",
+      "sort": 140
+    },
+    {
+      "id": "daily_checkin",
+      "title": "Check-in Plaza",
+      "description": "Hadir di Jetro Plaza hari ini.",
+      "category": "daily",
+      "difficulty": "easy",
+      "goal_key": "visit:plaza",
+      "goal_target": 1,
+      "reward_xp": 20,
+      "reward_rupiah": 150,
+      "reward_jet": 1,
+      "career_xp": 10,
+      "auto_approve": true,
+      "period": "daily",
+      "sort": 200
+    },
+    {
+      "id": "daily_social",
+      "title": "Sapa Roadster",
+      "description": "Kirim satu pesan di chat lokal.",
+      "category": "daily",
+      "difficulty": "easy",
+      "goal_key": "chat",
+      "goal_target": 1,
+      "reward_xp": 20,
+      "reward_rupiah": 100,
+      "reward_jet": 1,
+      "career_xp": 10,
+      "auto_approve": true,
+      "period": "daily",
+      "sort": 210
+    },
+    {
+      "id": "daily_emote",
+      "title": "Ekspresikan Diri",
+      "description": "Gunakan emote tiga kali.",
+      "category": "daily",
+      "difficulty": "easy",
+      "goal_key": "emote",
+      "goal_target": 3,
+      "reward_xp": 20,
+      "reward_rupiah": 120,
+      "reward_jet": 1,
+      "career_xp": 10,
+      "auto_approve": true,
+      "period": "daily",
+      "sort": 220
+    },
+    {
+      "id": "daily_explore",
+      "title": "Jalan-Jalan",
+      "description": "Kunjungi dua ruangan berbeda hari ini.",
+      "category": "daily",
+      "difficulty": "normal",
+      "goal_key": "visit_rooms",
+      "goal_target": 2,
+      "reward_xp": 30,
+      "reward_rupiah": 200,
+      "reward_jet": 1,
+      "career_xp": 15,
+      "auto_approve": true,
+      "period": "daily",
+      "sort": 230
+    },
+    {
+      "id": "daily_learn",
+      "title": "Belajar Hari Ini",
+      "description": "Interaksi dengan materi di Training Academy.",
+      "category": "daily",
+      "difficulty": "easy",
+      "goal_key": "interact:learn",
+      "goal_target": 1,
+      "reward_xp": 25,
+      "reward_rupiah": 180,
+      "reward_jet": 1,
+      "career_xp": 10,
+      "auto_approve": true,
+      "period": "daily",
+      "sort": 240
+    },
+    {
+      "id": "daily_spin",
+      "title": "Putar Roda Harian",
+      "description": "Klaim spin harian dan menangkan hadiah acak.",
+      "category": "daily",
+      "difficulty": "easy",
+      "goal_key": "daily_spin",
+      "goal_target": 1,
+      "reward_xp": 20,
+      "reward_rupiah": 150,
+      "reward_jet": 1,
+      "career_xp": 10,
+      "auto_approve": true,
+      "period": "daily",
+      "sort": 250
+    },
+    {
+      "id": "weekly_explorer",
+      "title": "Penjelajah Kota",
+      "description": "Kunjungi keenam area utama JETRO CITY minggu ini.",
+      "category": "weekly",
+      "difficulty": "hard",
+      "goal_key": "visit_rooms",
+      "goal_target": 6,
+      "reward_xp": 120,
+      "reward_rupiah": 1200,
+      "reward_jet": 8,
+      "career_xp": 80,
+      "auto_approve": true,
+      "period": "weekly",
+      "sort": 300
+    },
+    {
+      "id": "weekly_social",
+      "title": "Social Butterfly",
+      "description": "Kirim sepuluh pesan chat minggu ini.",
+      "category": "weekly",
+      "difficulty": "normal",
+      "goal_key": "chat",
+      "goal_target": 10,
+      "reward_xp": 80,
+      "reward_rupiah": 700,
+      "reward_jet": 5,
+      "career_xp": 50,
+      "auto_approve": true,
+      "period": "weekly",
+      "sort": 310
+    },
+    {
+      "id": "weekly_quests",
+      "title": "Quest Hunter",
+      "description": "Selesaikan lima quest minggu ini.",
+      "category": "weekly",
+      "difficulty": "normal",
+      "goal_key": "quest_complete",
+      "goal_target": 5,
+      "reward_xp": 100,
+      "reward_rupiah": 1000,
+      "reward_jet": 6,
+      "career_xp": 60,
+      "auto_approve": true,
+      "period": "weekly",
+      "sort": 320
+    },
+    {
+      "id": "weekly_style",
+      "title": "Koleksi Gaya",
+      "description": "Miliki tiga item kosmetik minggu ini.",
+      "category": "weekly",
+      "difficulty": "normal",
+      "goal_key": "outfit",
+      "goal_target": 3,
+      "reward_xp": 70,
+      "reward_rupiah": 600,
+      "reward_jet": 4,
+      "career_xp": 40,
+      "auto_approve": true,
+      "period": "weekly",
+      "sort": 330
+    },
+    {
+      "id": "event_roadster_day",
+      "title": "Roadster Day",
+      "description": "Ikuti event komunitas Roadster yang sedang berlangsung.",
+      "category": "event",
+      "difficulty": "normal",
+      "goal_key": "event",
+      "goal_target": 1,
+      "reward_xp": 50,
+      "reward_rupiah": 500,
+      "reward_jet": 3,
+      "career_xp": 30,
+      "auto_approve": true,
+      "period": "once",
+      "sort": 400
+    }
+  ],
+  "achievements": [
+    {
+      "id": "first_steps",
+      "title": "First Steps",
+      "description": "Pertama kali masuk ke JETRO CITY.",
+      "metric": "visit_count",
+      "threshold": 1,
+      "reward_xp": 20,
+      "reward_rupiah": 200,
+      "reward_jet": 1,
+      "icon": "location"
+    },
+    {
+      "id": "social_butterfly",
+      "title": "Social Butterfly",
+      "description": "Kirim 10 pesan chat.",
+      "metric": "chat_count",
+      "threshold": 10,
+      "reward_xp": 50,
+      "reward_rupiah": 400,
+      "reward_jet": 2,
+      "icon": "chat"
+    },
+    {
+      "id": "explorer",
+      "title": "Explorer",
+      "description": "Kunjungi semua area utama JETRO CITY.",
+      "metric": "rooms_visited",
+      "threshold": 6,
+      "reward_xp": 80,
+      "reward_rupiah": 600,
+      "reward_jet": 3,
+      "icon": "star"
+    },
+    {
+      "id": "fashion_icon",
+      "title": "Fashion Icon",
+      "description": "Miliki 5 item kosmetik.",
+      "metric": "items_owned",
+      "threshold": 5,
+      "reward_xp": 60,
+      "reward_rupiah": 500,
+      "reward_jet": 3,
+      "icon": "inventory"
+    },
+    {
+      "id": "quest_hunter",
+      "title": "Quest Hunter",
+      "description": "Selesaikan 10 quest.",
+      "metric": "quests_completed",
+      "threshold": 10,
+      "reward_xp": 100,
+      "reward_rupiah": 900,
+      "reward_jet": 5,
+      "icon": "quest"
+    },
+    {
+      "id": "veteran",
+      "title": "Veteran",
+      "description": "Capai level 10.",
+      "metric": "level",
+      "threshold": 10,
+      "reward_xp": 0,
+      "reward_rupiah": 1000,
+      "reward_jet": 5,
+      "icon": "exp"
+    },
+    {
+      "id": "team_player",
+      "title": "Team Player",
+      "description": "Selesaikan 3 quest grup atau corporate.",
+      "metric": "group_quests",
+      "threshold": 3,
+      "reward_xp": 80,
+      "reward_rupiah": 700,
+      "reward_jet": 4,
+      "icon": "guild"
+    },
+    {
+      "id": "legendary_roadster",
+      "title": "Legendary Roadster",
+      "description": "Capai level 30.",
+      "metric": "level",
+      "threshold": 30,
+      "reward_xp": 0,
+      "reward_rupiah": 5000,
+      "reward_jet": 20,
+      "icon": "achievement"
+    },
+    {
+      "id": "market_wolf",
+      "title": "Market Wolf",
+      "description": "Lakukan 10 transaksi saham fiktif.",
+      "metric": "stock_trades",
+      "threshold": 10,
+      "reward_xp": 80,
+      "reward_rupiah": 800,
+      "reward_jet": 5,
+      "icon": "coin"
+    },
+    {
+      "id": "career_climber",
+      "title": "Career Climber",
+      "description": "Capai jabatan Manager.",
+      "metric": "career_rank",
+      "threshold": 5,
+      "reward_xp": 60,
+      "reward_rupiah": 600,
+      "reward_jet": 3,
+      "icon": "guild"
+    },
+    {
+      "id": "dirut_chair",
+      "title": "The Final Boss",
+      "description": "Duduk di kursi Direktur Utama.",
+      "metric": "sat_dirut_chair",
+      "threshold": 1,
+      "reward_xp": 120,
+      "reward_rupiah": 1200,
+      "reward_jet": 8,
+      "icon": "star"
+    },
+    {
+      "id": "jet_tycoon",
+      "title": "Jetro Tycoon",
+      "description": "Portofolio saham mencapai Rp 1.000.000.",
+      "metric": "portfolio_value",
+      "threshold": 1000000,
+      "reward_xp": 150,
+      "reward_rupiah": 2000,
+      "reward_jet": 10,
+      "icon": "coin"
+    }
+  ],
+  "divisions": [
+    {
+      "key": "bisnis",
+      "name": "Bisnis",
+      "color": "#2f6fb0",
+      "description": "Strategi bisnis dan pertumbuhan Roadster."
+    },
+    {
+      "key": "bisnis-support",
+      "name": "Bisnis Support",
+      "color": "#3f7a9a",
+      "description": "Dukungan operasional dan layanan internal."
+    },
+    {
+      "key": "finance",
+      "name": "Finance",
+      "color": "#4b8a5a",
+      "description": "Keuangan, anggaran, dan analisis."
+    },
+    {
+      "key": "risk",
+      "name": "RISK",
+      "color": "#a4633f",
+      "description": "Risiko, kepatuhan, dan tata kelola."
+    },
+    {
+      "key": "it",
+      "name": "IT",
+      "color": "#5a5aa8",
+      "description": "Teknologi, data, dan sistem digital."
+    },
+    {
+      "key": "operation",
+      "name": "Operation",
+      "color": "#b08a2f",
+      "description": "Operasi jalan tol dan layanan."
+    },
+    {
+      "key": "engineering",
+      "name": "Engineering",
+      "color": "#7a5a3f",
+      "description": "Teknik, konstruksi, dan pemeliharaan."
+    },
+    {
+      "key": "hukum",
+      "name": "Hukum",
+      "color": "#8a4a5a",
+      "description": "Legal, kontrak, dan kepatuhan."
+    },
+    {
+      "key": "marcomm",
+      "name": "Marcomm",
+      "color": "#b05a7a",
+      "description": "Komunikasi, brand, dan hubungan masyarakat."
+    },
+    {
+      "key": "central",
+      "name": "Roadster Central",
+      "color": "#2d6ba8",
+      "description": "Rumah bagi Roadster yang belum terhubung ke divisi."
+    }
+  ],
+  "careerLevels": [
+    {
+      "rank": 1,
+      "key": "intern",
+      "title": "Intern / Roadster Trainee",
+      "career_xp": 0,
+      "perks": [
+        "Akses plaza",
+        "Emote dasar"
+      ]
+    },
+    {
+      "rank": 2,
+      "key": "staff",
+      "title": "Staff",
+      "career_xp": 100,
+      "perks": [
+        "Akses guild hall",
+        "Seragam staff"
+      ]
+    },
+    {
+      "rank": 3,
+      "key": "section_head",
+      "title": "Section Head / Kepala Bagian",
+      "career_xp": 300,
+      "perks": [
+        "Badge divisi",
+        "Quest divisi"
+      ]
+    },
+    {
+      "rank": 4,
+      "key": "assistant_manager",
+      "title": "Assistant Manager",
+      "career_xp": 700,
+      "perks": [
+        "Akses lounge eksekutif"
+      ]
+    },
+    {
+      "rank": 5,
+      "key": "manager",
+      "title": "Manager",
+      "career_xp": 1500,
+      "perks": [
+        "Akses Executive Floor",
+        "Rapat direksi"
+      ]
+    },
+    {
+      "rank": 6,
+      "key": "general_manager",
+      "title": "General Manager",
+      "career_xp": 3000,
+      "perks": [
+        "Podium town hall (undangan)"
+      ]
+    },
+    {
+      "rank": 7,
+      "key": "senior_general_manager",
+      "title": "Senior General Manager",
+      "career_xp": 6000,
+      "perks": [
+        "Badge eksekutif"
+      ]
+    },
+    {
+      "rank": 8,
+      "key": "director",
+      "title": "Direktur",
+      "career_xp": 10000,
+      "perks": [
+        "Akses kantor Dirut",
+        "Executive Suit"
+      ]
+    },
+    {
+      "rank": 9,
+      "key": "dirut",
+      "title": "Direktur Utama",
+      "career_xp": 20000,
+      "perks": [
+        "Kursi Dirut",
+        "Town hall",
+        "Entrance effect"
+      ]
+    }
+  ],
+  "titles": [
+    {
+      "key": "fresh_grad",
+      "name": "Fresh Grad",
+      "description": "Baru saja masuk JETRO CITY.",
+      "requirement": {
+        "rank": 1
+      }
+    },
+    {
+      "key": "roadster",
+      "name": "Roadster",
+      "description": "Sudah menemukan jalan pulang.",
+      "requirement": {
+        "rank": 2
+      }
+    },
+    {
+      "key": "team_player",
+      "name": "Team Player",
+      "description": "Tiga quest kolaboratif selesai.",
+      "requirement": {
+        "metric": "group_quests",
+        "value": 3
+      }
+    },
+    {
+      "key": "market_wolf",
+      "name": "Market Wolf",
+      "description": "Sepuluh transaksi pasar fiktif.",
+      "requirement": {
+        "metric": "stock_trades",
+        "value": 10
+      }
+    },
+    {
+      "key": "career_climber",
+      "name": "Career Climber",
+      "description": "Mencapai jabatan Manager fiktif.",
+      "requirement": {
+        "rank": 5
+      }
+    },
+    {
+      "key": "the_final_boss",
+      "name": "The Final Boss",
+      "description": "Duduk di kursi Direktur Utama.",
+      "requirement": {
+        "metric": "sat_dirut_chair",
+        "value": 1
+      }
+    },
+    {
+      "key": "corporate_legend",
+      "name": "Corporate Legend",
+      "description": "Mencapai jenjang Direktur Utama.",
+      "requirement": {
+        "rank": 9
+      }
+    },
+    {
+      "key": "jackpot_roadster",
+      "name": "Jackpot Roadster",
+      "description": "Menang jackpot 1% di roda harian.",
+      "requirement": {
+        "daily_jackpot": 1
+      }
+    }
+  ],
+  "stocks": [
+    {
+      "ticker": "RDSR",
+      "name": "Roadster Mobility",
+      "currency": "IDR",
+      "base_price": 1250,
+      "volatility": 0.022,
+      "sector": "Transportasi"
+    },
+    {
+      "ticker": "JMTR",
+      "name": "Jasa Marga Tollways",
+      "currency": "IDR",
+      "base_price": 4800,
+      "volatility": 0.012,
+      "sector": "Infrastruktur"
+    },
+    {
+      "ticker": "TRLB",
+      "name": "TollRail Nusantara",
+      "currency": "IDR",
+      "base_price": 920,
+      "volatility": 0.028,
+      "sector": "Infrastruktur"
+    },
+    {
+      "ticker": "NUSA",
+      "name": "Nusantara Infra",
+      "currency": "IDR",
+      "base_price": 2100,
+      "volatility": 0.018,
+      "sector": "Konstruksi"
+    },
+    {
+      "ticker": "ARCD",
+      "name": "ArcadeWorks",
+      "currency": "USD",
+      "base_price": 12.5,
+      "volatility": 0.035,
+      "sector": "Hiburan"
+    },
+    {
+      "ticker": "KOPI",
+      "name": "Roadster Coffee Co.",
+      "currency": "USD",
+      "base_price": 8.4,
+      "volatility": 0.028,
+      "sector": "Konsumen"
+    },
+    {
+      "ticker": "PIXL",
+      "name": "PixelForge Studio",
+      "currency": "USD",
+      "base_price": 24.0,
+      "volatility": 0.04,
+      "sector": "Teknologi"
+    },
+    {
+      "ticker": "EVNT",
+      "name": "EventSphere",
+      "currency": "USD",
+      "base_price": 5.6,
+      "volatility": 0.05,
+      "sector": "Event"
+    }
+  ],
+  "dailyPrizes": [
+    {
+      "key": "idr_5k",
+      "label": "Rp 5.000",
+      "weight": 3200,
+      "rewards": {
+        "rupiah": 5000
+      }
+    },
+    {
+      "key": "idr_15k",
+      "label": "Rp 15.000",
+      "weight": 2200,
+      "rewards": {
+        "rupiah": 15000
+      }
+    },
+    {
+      "key": "idr_50k",
+      "label": "Rp 50.000",
+      "weight": 1500,
+      "rewards": {
+        "rupiah": 50000
+      }
+    },
+    {
+      "key": "jet_2",
+      "label": "2 JET",
+      "weight": 1000,
+      "rewards": {
+        "jet": 2
+      }
+    },
+    {
+      "key": "jet_5",
+      "label": "5 JET",
+      "weight": 700,
+      "rewards": {
+        "jet": 5
+      }
+    },
+    {
+      "key": "usd_1",
+      "label": "$1",
+      "weight": 500,
+      "rewards": {
+        "usd": 1
+      }
+    },
+    {
+      "key": "usd_5",
+      "label": "$5",
+      "weight": 300,
+      "rewards": {
+        "usd": 5
+      }
+    },
+    {
+      "key": "xp_100",
+      "label": "100 XP",
+      "weight": 500,
+      "rewards": {
+        "xp": 100,
+        "career_xp": 25
+      }
+    },
+    {
+      "key": "jackpot",
+      "label": "JACKPOT",
+      "weight": 100,
+      "rewards": {
+        "rupiah": 1000000,
+        "jet": 100,
+        "career_xp": 250,
+        "title": "jackpot_roadster",
+        "item": "hat_cap",
+        "color": "gold"
+      }
+    }
+  ],
+  "corporateEvents": [
+    {
+      "key": "town_hall",
+      "name": "Town Hall Roadster",
+      "description": "Seluruh Roadster berkumpul mendengar arahan fiktif Dirut.",
+      "reward_xp": 50,
+      "reward_rupiah": 500,
+      "career_xp": 40,
+      "room": "executive",
+      "cadence": "weekly"
+    },
+    {
+      "key": "board_meeting",
+      "name": "Executive Board Meeting",
+      "description": "Rapat direksi membahas proyek fiktif dan jalan tol imajiner.",
+      "reward_xp": 40,
+      "reward_rupiah": 400,
+      "career_xp": 60,
+      "room": "executive",
+      "cadence": "weekly"
+    },
+    {
+      "key": "monthly_review",
+      "name": "Monthly Performance Review",
+      "description": "Tinjau KPI fiktif divisi. Tidak ada angka nyata di sini.",
+      "reward_xp": 30,
+      "reward_rupiah": 300,
+      "career_xp": 35,
+      "room": "executive",
+      "cadence": "monthly"
+    },
+    {
+      "key": "emergency",
+      "name": "Emergency Coordination Challenge",
+      "description": "Simulasi koordinasi darurat. Semua keputusan hanya permainan.",
+      "reward_xp": 60,
+      "reward_rupiah": 600,
+      "career_xp": 50,
+      "room": "executive",
+      "cadence": "event"
+    },
+    {
+      "key": "project_approval",
+      "name": "Project Approval Simulation",
+      "description": "Setujui proyek jalan tol fiktif dengan anggaran imajiner.",
+      "reward_xp": 35,
+      "reward_rupiah": 350,
+      "career_xp": 30,
+      "room": "dirut",
+      "cadence": "daily"
+    },
+    {
+      "key": "corporate_training",
+      "name": "Corporate Training",
+      "description": "Pelatihan korporat ringan di Training Academy.",
+      "reward_xp": 40,
+      "reward_rupiah": 300,
+      "career_xp": 25,
+      "room": "academy",
+      "cadence": "weekly"
+    }
+  ],
+  "rooms": [
+    {
+      "id": "plaza",
+      "name": "Jetro Plaza",
+      "subtitle": "Jasa Marga Headquarters",
+      "width": 44,
+      "height": 36,
+      "spawn": {
+        "x": 21,
+        "y": 25,
+        "direction": "S"
+      },
+      "ambient": "city",
+      "cameraZoom": 2.0,
+      "intro": "Plaza utama Roadster. Markas besar Jasa Marga, monumen, dan titik kumpul angkatan.",
+      "minRank": 1,
+      "kind": "public",
+      "map": "environments/maps/plaza.json"
+    },
+    {
+      "id": "academy",
+      "name": "Training Academy",
+      "subtitle": "Roadster Learning Center",
+      "width": 30,
+      "height": 24,
+      "spawn": {
+        "x": 15,
+        "y": 16,
+        "direction": "N"
+      },
+      "ambient": "academy",
+      "cameraZoom": 2.2,
+      "intro": "Ruang belajar Roadster. Materi, terminal, dan tantangan pengetahuan.",
+      "minRank": 1,
+      "kind": "public",
+      "map": "environments/maps/academy.json"
+    },
+    {
+      "id": "guild",
+      "name": "Guild Hall",
+      "subtitle": "Divisi Roadster",
+      "width": 30,
+      "height": 24,
+      "spawn": {
+        "x": 15,
+        "y": 16,
+        "direction": "N"
+      },
+      "ambient": "guild",
+      "cameraZoom": 2.2,
+      "intro": "Balai guild divisi. Tempat koordinasi, tantangan, dan kebanggaan divisi.",
+      "minRank": 1,
+      "kind": "public",
+      "map": "environments/maps/guild.json"
+    },
+    {
+      "id": "shopping",
+      "name": "Shopping District",
+      "subtitle": "Roadster Boutique",
+      "width": 30,
+      "height": 24,
+      "spawn": {
+        "x": 15,
+        "y": 16,
+        "direction": "N"
+      },
+      "ambient": "shopping",
+      "cameraZoom": 2.2,
+      "intro": "Butik Roadster. Koleksi outfit, aksesori, dan kosmetik musiman.",
+      "minRank": 1,
+      "kind": "public",
+      "map": "environments/maps/shopping.json"
+    },
+    {
+      "id": "arcade",
+      "name": "Arcade",
+      "subtitle": "Roadster Game Corner",
+      "width": 26,
+      "height": 22,
+      "spawn": {
+        "x": 13,
+        "y": 14,
+        "direction": "N"
+      },
+      "ambient": "arcade",
+      "cameraZoom": 2.2,
+      "intro": "Sudut permainan Roadster. Cabinet arcade, skor, dan tantangan santai.",
+      "minRank": 1,
+      "kind": "public",
+      "map": "environments/maps/arcade.json"
+    },
+    {
+      "id": "legends",
+      "name": "Hall of Legends",
+      "subtitle": "Roadster Memory Archive",
+      "width": 26,
+      "height": 22,
+      "spawn": {
+        "x": 13,
+        "y": 14,
+        "direction": "N"
+      },
+      "ambient": "legends",
+      "cameraZoom": 2.2,
+      "intro": "Galeri kenangan dan pencapaian Roadster. Tempat cerita angkatan disimpan.",
+      "minRank": 1,
+      "kind": "public",
+      "map": "environments/maps/legends.json"
+    },
+    {
+      "id": "hq_lobby",
+      "name": "HQ Lobby",
+      "subtitle": "Lantai Dasar Jasa Marga",
+      "width": 30,
+      "height": 24,
+      "spawn": {
+        "x": 15,
+        "y": 16,
+        "direction": "N"
+      },
+      "ambient": "hq_lobby",
+      "cameraZoom": 2.2,
+      "intro": "Lobby Kantor Pusat. Resepsionis, bagan organisasi, dan lift eksekutif.",
+      "minRank": 1,
+      "kind": "public",
+      "map": "environments/maps/hq_lobby.json"
+    },
+    {
+      "id": "executive",
+      "name": "Executive Floor",
+      "subtitle": "Direksi & Boardroom",
+      "width": 32,
+      "height": 26,
+      "spawn": {
+        "x": 16,
+        "y": 15,
+        "direction": "N"
+      },
+      "ambient": "executive",
+      "cameraZoom": 2.2,
+      "intro": "Lantai eksekutif: boardroom, lounge, dan lift menuju kantor Dirut.",
+      "minRank": 5,
+      "kind": "executive",
+      "map": "environments/maps/executive.json"
+    },
+    {
+      "id": "dirut",
+      "name": "Dirut Office",
+      "subtitle": "The Final Boss Room",
+      "width": 28,
+      "height": 22,
+      "spawn": {
+        "x": 14,
+        "y": 14,
+        "direction": "N"
+      },
+      "ambient": "dirut",
+      "cameraZoom": 2.2,
+      "intro": "Kantor Direktur Utama. Kursi legendaris, laporan fiktif, dan kesempatan memimpin town hall.",
+      "minRank": 8,
+      "kind": "executive",
+      "map": "environments/maps/dirut.json"
+    }
+  ],
+  "disclaimer": "JETRO RPG adalah permainan sosial fiktif. Rupiah, USD, JET Coins, saham, jabatan, dan laporan di dalam game bukan uang, investasi, atau jabatan nyata. Tidak ada transaksi uang sungguhan dan tidak ada judi.",
+  "brand": {
+    "emblem": "brand/jasa-marga-emblem-original.png",
+    "source": "Official Jasa Marga emblem supplied by the project owner. Never recreated or recoloured."
+  },
+  "generatedAt": "2026-12-13"
+}

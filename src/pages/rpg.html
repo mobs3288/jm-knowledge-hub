@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src {{CSP_CONNECT}}; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<title>JETRO RPG — Roadster Chronicles</title>
+<meta name="description" content="JETRO RPG: Roadster Chronicles — dunia sosial pixel-art JETRO Roadster di Jetro City. Jelajahi Plaza, Kantor Pusat Jasa Marga, Academy, Guild, dan Executive Floor.">
+<link rel="icon" href="assets/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+<link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="preload" href="assets/jetro-rpg/fonts/silkscreen-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/jetro-rpg/fonts/silkscreen-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/rpg.css">
+</head>
+<body class="rpg-locked">
+
+<!-- ===================================================================== -->
+<!-- Authentication gate                                                   -->
+<!-- ===================================================================== -->
+<div class="rpg-gate" id="rpgGate">
+  <section class="rpg-gate-card" id="rpgLoginCard">
+    <div class="rpg-gate-brand">
+      <img src="assets/logo.png" alt="Jetro">
+      <span>JETRO RPG</span>
+    </div>
+    <div class="rpg-eyebrow">ROADSTER CHRONICLES</div>
+    <h1>Masuk ke Jetro City</h1>
+    <p>Gunakan akun Jetro Hub yang sudah disetujui admin. Satu karakter per anggota, terhubung ke profil JMKH kamu.</p>
+    <form id="rpgLoginForm" autocomplete="on">
+      <label for="rpgEmail">Email</label>
+      <input id="rpgEmail" name="email" type="email" autocomplete="username" placeholder="nama@email.com" required>
+      <label for="rpgPass">Password</label>
+      <input id="rpgPass" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required>
+      <button type="submit" id="rpgLoginBtn">Masuk</button>
+      <div class="rpg-gate-msg" id="rpgGateMsg" role="alert"></div>
+    </form>
+    <div class="rpg-gate-links">
+      <a href="index.html?apps=1">Pilih aplikasi</a>
+      <a href="jh.html">Jetro Hub</a>
+    </div>
+  </section>
+
+  <section class="rpg-gate-card" id="rpgPendingCard" hidden>
+    <div class="rpg-gate-brand">
+      <img src="assets/logo.png" alt="Jetro">
+      <span>JETRO RPG</span>
+    </div>
+    <div class="rpg-eyebrow" id="rpgPendingEyebrow">AKSES DIBATASI</div>
+    <h1 id="rpgPendingTitle">Menunggu persetujuan</h1>
+    <p id="rpgPendingText">Akunmu sudah terdaftar. Admin perlu menyetujui sebelum Jetro City bisa dibuka.</p>
+    <div class="rpg-gate-actions">
+      <button type="button" id="rpgPendingRetry">Coba lagi</button>
+      <button type="button" id="rpgPendingLogout" class="ghost">Keluar</button>
+    </div>
+    <div class="rpg-gate-links">
+      <a href="index.html?apps=1">Pilih aplikasi</a>
+    </div>
+  </section>
+</div>
+
+<!-- ===================================================================== -->
+<!-- Loading                                                               -->
+<!-- ===================================================================== -->
+<div class="rpg-loading" id="rpgLoading" hidden>
+  <div class="rpg-loading-card">
+    <div class="rpg-loading-mark">JETRO</div>
+    <div class="rpg-loading-bar"><i id="rpgLoadingBar"></i></div>
+    <p id="rpgLoadingText">Menyiapkan Jetro City…</p>
+  </div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- Game shell                                                            -->
+<!-- ===================================================================== -->
+<div class="rpg-app" id="rpgApp" hidden>
+  <div class="rpg-stage" id="rpgStage">
+    <div id="rpgCanvas" aria-label="Dunia JETRO RPG" role="application"></div>
+    <div class="rpg-vignette" aria-hidden="true"></div>
+
+    <!-- room intro -->
+    <div class="rpg-room-intro" id="rpgRoomIntro" hidden>
+      <small id="rpgRoomIntroSub">JETRO CITY</small>
+      <strong id="rpgRoomIntroName">Jetro Plaza</strong>
+      <span id="rpgRoomIntroText"></span>
+    </div>
+
+    <!-- top HUD -->
+    <header class="rpg-hud-top">
+      <div class="rpg-hud-room">
+        <button type="button" class="rpg-icon-btn" id="rpgMenuBtn" aria-label="Buka menu" aria-controls="rpgDrawer" aria-expanded="false">☰</button>
+        <div class="rpg-room-copy">
+          <span class="rpg-room-name" id="hudRoomName">Jetro Plaza</span>
+          <span class="rpg-room-sub" id="hudRoomSub">Jasa Marga Headquarters</span>
+        </div>
+        <span class="rpg-online-pill" id="hudOnline" title="Roadster online di ruangan ini"><i></i><b>1</b> online</span>
+      </div>
+      <div class="rpg-hud-money">
+        <button type="button" class="rpg-money-chip" data-panel="market" title="Buka Jetro Exchange">
+          <span class="rpg-money-icon idr">Rp</span><b id="hudRupiah">0</b>
+        </button>
+        <button type="button" class="rpg-money-chip" data-panel="market" title="Buka Jetro Exchange">
+          <span class="rpg-money-icon usd">$</span><b id="hudUsd">0.00</b>
+        </button>
+        <button type="button" class="rpg-money-chip jet" data-panel="inventory" title="JET Coins">
+          <span class="rpg-money-icon jet">J</span><b id="hudJet">0</b>
+        </button>
+        <button type="button" class="rpg-icon-btn" id="hudAudioBtn" aria-label="Pengaturan suara" title="Suara" aria-controls="rpgAudioPop" aria-expanded="false">🔊</button>
+        <button type="button" class="rpg-icon-btn" id="hudSettingsBtn" aria-label="Pengaturan" title="Pengaturan">⚙</button>
+      </div>
+    </header>
+
+    <!-- player card -->
+    <button type="button" class="rpg-player-card" id="hudPlayerCard" aria-label="Buka profil karakter">
+      <canvas id="hudPortrait" width="64" height="96" aria-hidden="true"></canvas>
+      <span class="rpg-player-copy">
+        <strong id="hudCharName">Roadster</strong>
+        <small><span id="hudDivision">Central</span> · <span id="hudRank">Intern</span></small>
+        <span class="rpg-xp"><i id="hudXpBar"></i></span>
+        <em id="hudTitle">Fresh Grad</em>
+      </span>
+      <span class="rpg-level-badge" id="hudLevel">1</span>
+    </button>
+
+    <!-- announcements ticker -->
+    <div class="rpg-ticker" id="rpgTicker" hidden>
+      <span class="rpg-ticker-label">INFO</span>
+      <span class="rpg-ticker-text" id="rpgTickerText"></span>
+      <button type="button" class="rpg-ticker-close" id="rpgTickerClose" aria-label="Tutup pengumuman">×</button>
+    </div>
+
+    <!-- quick audio controls -->
+    <aside class="rpg-audio-pop" id="rpgAudioPop" aria-label="Pengaturan suara" hidden>
+      <div class="rpg-audio-head"><strong>Audio</strong><button type="button" class="rpg-icon-btn" id="rpgAudioClose" aria-label="Tutup pengaturan suara">&#215;</button></div>
+      <label class="rpg-audio-field"><span>Musik <output id="audioMusicOut">35%</output></span><input id="audioMusic" type="range" min="0" max="100" step="5" value="35"></label>
+      <label class="rpg-audio-field"><span>Efek suara <output id="audioSfxOut">60%</output></span><input id="audioSfx" type="range" min="0" max="100" step="5" value="60"></label>
+      <div class="rpg-audio-inline">
+        <label class="rpg-check"><input type="checkbox" id="audioBgm" checked> Musik latar</label>
+        <label class="rpg-check"><input type="checkbox" id="audioMute"> Bisu</label>
+      </div>
+      <div class="rpg-audio-foot">
+        <button type="button" class="rpg-btn ghost sm" id="audioTest">Tes efek</button>
+        <button type="button" class="rpg-btn sm" id="audioFullSettings">Pengaturan lengkap</button>
+      </div>
+      <p class="rpg-muted">Tema 8-bit dari komposisi custom kamu. Tanpa vokal.</p>
+    </aside>
+
+    <!-- desktop toolbar -->
+    <nav class="rpg-toolbar" id="rpgToolbar" aria-label="Menu JETRO RPG">
+      <button type="button" data-panel="character"><i>◈</i><span>Karakter</span></button>
+      <button type="button" data-panel="inventory"><i>▦</i><span>Inventory</span></button>
+      <button type="button" data-panel="quests"><i>✦</i><span>Quest</span><b class="rpg-badge" id="toolbarQuestBadge" hidden>0</b></button>
+      <button type="button" data-panel="daily"><i>◉</i><span>Daily</span><b class="rpg-badge" id="toolbarDailyBadge" hidden>!</b></button>
+      <button type="button" data-panel="career"><i>⌂</i><span>Karier</span></button>
+      <button type="button" data-panel="guild"><i>⚑</i><span>Guild</span></button>
+      <button type="button" data-panel="market"><i>↕</i><span>Market</span></button>
+      <button type="button" data-panel="leaderboard"><i>★</i><span>Ranking</span></button>
+      <button type="button" data-panel="achievements"><i>◎</i><span>Badge</span></button>
+      <button type="button" data-panel="map"><i>▣</i><span>Peta</span></button>
+      <button type="button" data-panel="admin" id="toolbarAdmin" hidden><i>⚙</i><span>Admin</span></button>
+    </nav>
+
+    <!-- chat dock (desktop) -->
+    <aside class="rpg-chat-dock" id="rpgChatDock" aria-label="Obrolan ruangan">
+      <div class="rpg-chat-head">
+        <span><i></i> Obrolan <b id="chatRoomLabel">Plaza</b></span>
+        <button type="button" id="chatExpandBtn" aria-label="Buka panel chat">⤢</button>
+      </div>
+      <div class="rpg-chat-list" id="chatList" role="log" aria-live="polite"></div>
+      <form class="rpg-chat-form" id="chatForm">
+        <input id="chatInput" type="text" maxlength="200" placeholder="Sapa Roadster…" autocomplete="off" aria-label="Tulis pesan">
+        <button type="submit" aria-label="Kirim pesan">➤</button>
+      </form>
+    </aside>
+
+    <!-- interaction prompt -->
+    <button type="button" class="rpg-action-prompt" id="rpgActionPrompt" hidden>
+      <kbd>E</kbd><span id="rpgActionLabel">Interaksi</span>
+    </button>
+
+    <!-- touch controls -->
+    <div class="rpg-touch" id="rpgTouch" aria-hidden="false">
+      <div class="rpg-joystick" id="rpgJoystick" aria-label="Joystick gerak">
+        <span class="rpg-joystick-base"></span>
+        <span class="rpg-joystick-knob" id="rpgJoystickKnob"></span>
+      </div>
+      <div class="rpg-touch-actions">
+        <button type="button" class="rpg-touch-btn small" id="rpgTouchEmote" aria-label="Emote">☺</button>
+        <button type="button" class="rpg-touch-btn small" id="rpgTouchRun" aria-label="Lari" aria-pressed="false">»</button>
+        <button type="button" class="rpg-touch-btn action" id="rpgTouchAction" aria-label="Interaksi">E</button>
+        <button type="button" class="rpg-touch-btn small" id="rpgTouchChat" aria-label="Chat">💬</button>
+        <button type="button" class="rpg-touch-btn small" id="rpgTouchMenu" aria-label="Menu">☰</button>
+      </div>
+    </div>
+
+    <div class="rpg-toast-stack" id="rpgToasts" aria-live="polite"></div>
+    <div class="rpg-fps" id="rpgFps" hidden>60 fps</div>
+  </div>
+
+  <!-- slide-out drawer: navigation + quick actions -->
+  <div class="rpg-drawer-scrim" id="rpgDrawerScrim" hidden></div>
+  <aside class="rpg-drawer" id="rpgDrawer" aria-label="Menu utama" hidden>
+    <div class="rpg-drawer-head">
+      <div>
+        <small>JETRO RPG</small>
+        <strong>Roadster Chronicles</strong>
+      </div>
+      <button type="button" class="rpg-icon-btn" id="rpgDrawerClose" aria-label="Tutup menu">×</button>
+    </div>
+    <div class="rpg-drawer-profile" id="rpgDrawerProfile"></div>
+    <nav class="rpg-drawer-nav" id="rpgDrawerNav">
+      <button type="button" data-panel="character"><i>◈</i> Karakter & Career Profile</button>
+      <button type="button" data-panel="inventory"><i>▦</i> Inventory & Equipment</button>
+      <button type="button" data-panel="quests"><i>✦</i> Quest & Misi</button>
+      <button type="button" data-panel="daily"><i>◉</i> Daily Login & Spin <b class="rpg-drawer-badge" id="drawerDailyBadge" hidden>!</b></button>
+      <button type="button" data-panel="career"><i>⌂</i> Jabatan & Org Chart</button>
+      <button type="button" data-panel="guild"><i>⚑</i> Guild Divisi</button>
+      <button type="button" data-panel="market"><i>↕</i> Rupiah, USD & Saham</button>
+      <button type="button" data-panel="leaderboard"><i>★</i> Leaderboard</button>
+      <button type="button" data-panel="achievements"><i>◎</i> Achievement & Title</button>
+      <button type="button" data-panel="map"><i>▣</i> Peta Jetro City</button>
+      <button type="button" data-panel="chat"><i>✉</i> Chat & Private Message</button>
+      <button type="button" data-panel="settings"><i>⚙</i> Pengaturan & Kontrol</button>
+      <button type="button" data-panel="admin" id="drawerAdmin" hidden><i>🛡</i> Admin Control Center</button>
+    </nav>
+    <div class="rpg-drawer-links">
+      <a href="index.html?apps=1">⇄ Pilih aplikasi</a>
+      <a href="jh.html">Jetro Hub</a>
+      <a href="admin.html" id="drawerAdminLink" hidden>Admin JMKH</a>
+      <button type="button" id="drawerLogout">Keluar</button>
+    </div>
+    <div class="rpg-disclaimer">
+      Rupiah, USD, JET Coins, saham, jabatan, dan laporan di game ini fiktif. Tidak ada uang sungguhan, investasi nyata, atau jabatan perusahaan.
+    </div>
+  </aside>
+
+  <!-- generic panel -->
+  <div class="rpg-panel-scrim" id="rpgPanelScrim" hidden></div>
+  <section class="rpg-panel" id="rpgPanel" role="dialog" aria-modal="true" aria-labelledby="rpgPanelTitle" hidden>
+    <header class="rpg-panel-head">
+      <div>
+        <small id="rpgPanelEyebrow">JETRO RPG</small>
+        <h2 id="rpgPanelTitle">Panel</h2>
+      </div>
+      <button type="button" class="rpg-icon-btn" id="rpgPanelClose" aria-label="Tutup panel">×</button>
+    </header>
+    <div class="rpg-panel-tabs" id="rpgPanelTabs" hidden></div>
+    <div class="rpg-panel-body" id="rpgPanelBody"></div>
+  </section>
+
+  <!-- generic dialog (confirmation, trade, emote picker) -->
+  <div class="rpg-dialog-scrim" id="rpgDialogScrim" hidden></div>
+  <section class="rpg-dialog" id="rpgDialog" role="dialog" aria-modal="true" aria-labelledby="rpgDialogTitle" hidden>
+    <header>
+      <h2 id="rpgDialogTitle">Konfirmasi</h2>
+      <button type="button" class="rpg-icon-btn" id="rpgDialogClose" aria-label="Tutup">×</button>
+    </header>
+    <div id="rpgDialogBody"></div>
+    <footer id="rpgDialogFoot"></footer>
+  </section>
+
+  <!-- emote tray -->
+  <div class="rpg-emote-tray" id="rpgEmoteTray" hidden>
+    <button type="button" data-emote="wave">👋<span>Wave</span></button>
+    <button type="button" data-emote="dance">🕺<span>Dance</span></button>
+    <button type="button" data-emote="laugh">😄<span>Laugh</span></button>
+    <button type="button" data-emote="celebrate">🎉<span>Celebrate</span></button>
+    <button type="button" data-emote="sit">🪑<span>Sit</span></button>
+    <button type="button" data-emote="point">👉<span>Point</span></button>
+    <button type="button" data-emote="sad">😢<span>Sad</span></button>
+    <button type="button" data-emote="sleep">💤<span>Sleep</span></button>
+  </div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- Character creator                                                     -->
+<!-- ===================================================================== -->
+<div class="rpg-creator" id="rpgCreator" hidden>
+  <div class="rpg-creator-card">
+    <header class="rpg-creator-head">
+      <div>
+        <small>CHARACTER CREATOR</small>
+        <h1>Buat Roadster-mu</h1>
+        <p>Semua layer memakai satu skeleton, jadi outfit apa pun tetap rapi di setiap animasi dan arah.</p>
+      </div>
+      <button type="button" class="rpg-icon-btn" id="creatorClose" aria-label="Tutup" hidden>×</button>
+    </header>
+    <div class="rpg-creator-grid">
+      <div class="rpg-creator-preview">
+        <div class="rpg-preview-stage">
+          <canvas id="creatorCanvas" width="256" height="384" aria-label="Pratinjau karakter"></canvas>
+          <div class="rpg-preview-glow"></div>
+        </div>
+        <div class="rpg-preview-controls">
+          <button type="button" data-dir="S" class="active">Depan</button>
+          <button type="button" data-dir="E">Samping</button>
+          <button type="button" data-dir="N">Belakang</button>
+          <button type="button" id="creatorAnimate">Animasi</button>
+        </div>
+        <div class="rpg-preview-name" id="creatorPreviewName">Roadster Baru</div>
+        <div class="rpg-preview-meta" id="creatorPreviewMeta">Intern · Roadster Central</div>
+      </div>
+      <div class="rpg-creator-form">
+        <label class="rpg-field">
+          <span>Nama karakter</span>
+          <input id="creatorName" maxlength="24" minlength="3" placeholder="Nama Roadster" autocomplete="off">
+          <em id="creatorNameHint">3–24 karakter. Nama tampil di dunia dan leaderboard.</em>
+        </label>
+        <div class="rpg-creator-tabs" id="creatorTabs" role="tablist">
+          <button type="button" class="active" data-tab="body">Tubuh</button>
+          <button type="button" data-tab="face">Wajah</button>
+          <button type="button" data-tab="hair">Rambut</button>
+          <button type="button" data-tab="outfit">Outfit</button>
+          <button type="button" data-tab="extras">Ekstra</button>
+        </div>
+        <div class="rpg-creator-options" id="creatorOptions"></div>
+        <div class="rpg-creator-actions">
+          <button type="button" class="ghost" id="creatorRandom">🎲 Acak</button>
+          <button type="button" id="creatorCreate">Masuk Jetro City</button>
+        </div>
+        <p class="rpg-creator-disclaimer">Jabatan, Rupiah, USD, dan saham di JETRO RPG adalah fiksi permainan. Tidak mengubah data karyawan atau jabatan nyata.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===================================================================== -->
+<!-- Scripts                                                               -->
+<!-- ===================================================================== -->
+<script src="env-config.js"></script>
+<script src="assets/jetro-rpg/vendor/phaser.min.js"></script>
+<script src="assets/jetro-rpg/vendor/supabase.js"></script>
+<script src="assets/jetro-rpg/js/rpg-api.js" defer></script>
+<script src="assets/jetro-rpg/js/rpg-avatar.js" defer></script>
+<script src="assets/jetro-rpg/js/rpg-audio.js" defer></script>
+<script src="assets/jetro-rpg/js/rpg-scene.js" defer></script>
+<script src="assets/jetro-rpg/js/rpg-ui.js" defer></script>
+<script src="js/rpg.js" defer></script>
+</body>
+</html>

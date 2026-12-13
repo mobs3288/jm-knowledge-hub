@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import { createInitialDb, createAnnouncementFixtures } from "./local_fixtures.mjs";
 import { createRunnerFixtures } from "./runner_fixtures.mjs";
 import { handleRunnerRpc } from "./local_runner.mjs";
+import { handleRpgRpc } from "./local_rpg.mjs";
 import {
   ensureCapsuleState,
   handleCapsuleRpc,
@@ -639,6 +640,15 @@ export function createLocalServer(options = {}) {
     // All remaining RPCs require an approved, active member
     if (!isApprovedMember(user)) {
       return sendError(res, 403, "Akses ditolak: akun belum disetujui atau belum login.");
+    }
+
+    // JETRO RPG RPCs (local simulation of migration/41_jetro_rpg.sql)
+    if (rpcName.startsWith("rpg_")) {
+      const result = handleRpgRpc(rpcName, body, db, user);
+      if (!result) return sendError(res, 404, "Unknown local RPG RPC: " + rpcName);
+      if (!result.ok) return sendError(res, result.status || 400, result.error || "RPG request gagal.");
+      store.save();
+      return sendJson(res, 200, result.data);
     }
 
     // Jetro Time Capsule RPCs (local simulation of migrations 38-39)

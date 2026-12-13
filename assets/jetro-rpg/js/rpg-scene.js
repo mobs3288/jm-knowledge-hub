@@ -1,0 +1,1023 @@
+/* JETRO RPG — Phaser 3 isometric world.
+ *
+ * Controls (all three work at once):
+ *   PC      : WASD / arrow keys, Shift to run, E to interact, click to walk
+ *   Mobile  : virtual joystick, tap anywhere to walk, big action button
+ *   Both    : pinch / wheel zoom, tap an object to interact
+ */
+(function () {
+  "use strict";
+  const NS = window.JetroRPG = window.JetroRPG || {};
+  const TILE_W = 64;
+  const TILE_H = 32;
+  const HALF_W = TILE_W / 2;
+  const HALF_H = TILE_H / 2;
+  const FRAME_W = 32;
+  const FRAME_H = 48;
+  const AVATAR_SCALE = 1.35;
+  const WALK_SPEED = 2.8;
+  const RUN_SPEED = 5.2;
+  const MAX_PATH = 2400;
+  let BOOT = null;
+
+  const DIRS = ["S", "N", "E", "W"];
+  const ANIM_FPS = { walk: 9, run: 11, dance: 8, idle: 4, sit: 2, sleep: 2, wave: 6 };
+
+  function toWorld(tx, ty) {
+    return { x: (tx - ty) * HALF_W, y: (tx + ty) * HALF_H };
+  }
+  function toTile(wx, wy) {
+    return {
+      x: (wx / HALF_W + wy / HALF_H) / 2,
+      y: (wy / HALF_H - wx / HALF_W) / 2,
+    };
+  }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function hexColor(hex) {
+    try { return Phaser.Display.Color.HexStringToColor(hex).color; } catch (e) { return 0xffffff; }
+  }
+
+  class WorldScene extends Phaser.Scene {
+    constructor() { super({ key: "WorldScene" }); }
+
+    init() {
+      const boot = BOOT || this.game.registry.get("rpgBoot") || {};
+      this.content = boot.content;
+      this.manifest = boot.manifest;
+      this.callbacks = boot.callbacks || {};
+      this.roomId = boot.roomId || "plaza";
+      this.room = null;
+      this.map = null;
+      this.blocked = new Set();
+      this.collision = null;
+      this.interactables = [];
+      this.currentTarget = null;
+      this.remote = new Map();
+      this.player = null;
+      this.playerState = {
+        tx: 21, ty: 25, dir: "S", anim: "idle", moving: false,
+        emoteUntil: 0, emote: "", sit: false,
+      };
+      this.appearance = boot.appearance || {};
+      this.playerName = boot.name || "";
+      this.playerMeta = boot.meta || {};
+      this.playerState.id = boot.playerId || "";
+      this.roomObjects = [];
+      this.roomAvatars = [];
+      this.path = [];
+      this.keys = null;
+      this.joystick = { x: 0, y: 0, active: false };
+      this.zoom = boot.zoom || 1.8;
+      this.pinch = null;
+      this.lastBroadcast = 0;
+      this.lastPromptCheck = 0;
+      this.lastFpsUpdate = 0;
+      this.fps = 60;
+      this.pausedByVisibility = false;
+    }
+
+    preload() {
+      const base = "assets/jetro-rpg/";
+      const content = this.content;
+      const manifest = this.manifest;
+      this.load.setPath(base);
+      // Ground tiles.
+      const tileset = manifest.assets.find((a) => a.key === "ground");
+      if (tileset) this.load.spritesheet("tiles", tileset.file, { frameWidth: TILE_W, frameHeight: TILE_H });
+      // Every environment object.
+      for (const asset of manifest.assets) {
+        if (["environment-object", "effect"].includes(asset.category)) {
+          this.load.image("asset:" + asset.key, asset.file);
+        }
+      }
+      // Character layers.
+      for (const asset of manifest.assets) {
+        if (asset.category === "character-layer") {
+          this.load.spritesheet("layer:" + asset.key, asset.file, {
+            frameWidth: FRAME_W, frameHeight: FRAME_H,
+          });
+        }
+      }
+      // All room maps; they are tiny.
+      for (const room of content.rooms) {
+        this.load.json("map:" + room.id, room.map);
+      }
+      // A loading bar hook.
+      this.load.on("progress", (value) => {
+        this.callbacks.onLoadProgress?.(value);
+      });
+      this.load.on("loaderror", (file) => {
+        console.warn("JETRO RPG asset failed:", file?.src || file);
+      });
+    }
+
+    create() {
+      this.cameras.main.setRoundPixels(true);
+      this.cameras.main.setBackgroundColor("#0b1220");
+      this.cameras.main.setZoom(this.zoom);
+      this.buildInput();
+      this.loadRoom(this.roomId, null, { silent: true });
+      this.callbacks.onReady?.();
+      this.scale.on("resize", () => this.applyViewportZoom());
+      this.input.on("wheel", (pointer, objects, dx, dy) => {
+        this.setZoom(this.zoom - dy * 0.0015);
+      });
+      this.input.on("pointerdown", (pointer) => this.onPointerDown(pointer));
+      this.input.on("pointermove", (pointer) => this.onPointerMove(pointer));
+      this.input.on("pointerup", (pointer) => this.onPointerUp(pointer));
+      document.addEventListener("visibilitychange", () => {
+        this.pausedByVisibility = document.hidden;
+        if (document.hidden) this.game.loop.sleep();
+        else this.game.loop.wake();
+      });
+      this.applyViewportZoom();
+    }
+
+    buildInput() {
+      this.cursors = this.input.keyboard.createCursorKeys();
+      this.keys = this.input.keyboard.addKeys({
+        W: Phaser.Input.Keyboard.KeyCodes.W,
+        A: Phaser.Input.Keyboard.KeyCodes.A,
+        S: Phaser.Input.Keyboard.KeyCodes.S,
+        D: Phaser.Input.Keyboard.KeyCodes.D,
+        E: Phaser.Input.Keyboard.KeyCodes.E,
+        SHIFT: Phaser.Input.Keyboard.KeyCodes.SHIFT,
+      });
+      this.input.keyboard.on("keydown-E", () => this.callbacks.onInteractKey?.());
+      this.input.keyboard.on("keydown-ESC", () => this.callbacks.onEscape?.());
+      this.input.keyboard.on("keydown-R", () => this.callbacks.onRespawn?.());
+    }
+
+    applyViewportZoom() {
+      if (!this.cameras?.main) return;
+      const width = this.scale.width;
+      const base = width < 480 ? 1.35 : width < 820 ? 1.55 : width < 1200 ? 1.8 : 2.0;
+      if (!this.userZoom) this.setZoom(base);
+    }
+
+    setZoom(value) {
+      this.userZoom = true;
+      this.zoom = clamp(Number(value) || 1.8, 1.1, 2.8);
+      this.cameras.main.setZoom(this.zoom);
+    }
+
+    resetZoom() {
+      this.userZoom = false;
+      this.applyViewportZoom();
+    }
+
+    /* ---------------------------------------------------------------------
+       Room building
+       --------------------------------------------------------------------- */
+    loadRoom(roomId, spawn, options = {}) {
+      const contentRoom = this.content.rooms.find((r) => r.id === roomId);
+      const map = this.cache.json.get("map:" + roomId);
+      if (!contentRoom || !map) {
+        console.error("Unknown room", roomId);
+        return;
+      }
+      this.roomId = roomId;
+      this.room = contentRoom;
+      this.map = map;
+      this.currentTarget = null;
+      this.callbacks.onPrompt?.(null);
+      this.clearRoom();
+      this.blocked = new Set();
+      this.collision = map.collision || null;
+      this.collision = null;
+      this.interactables = [];
+      this.path = [];
+
+      const w = map.width;
+      const h = map.height;
+      const minX = -(h - 1) * HALF_W - 160;
+      const maxX = (w - 1) * HALF_W + 160;
+      const minY = -160;
+      const maxY = (w + h - 2) * HALF_H + 220;
+      this.cameras.main.setBounds(minX, minY, maxX - minX, maxY - minY);
+
+      this.groundLayer = this.add.layer().setDepth(0);
+      this.markerLayer = this.add.layer().setDepth(5);
+      this.roomObjects = [];
+      this.roomAvatars = [];
+
+      // Ground tiles + collision.
+      for (let ty = 0; ty < h; ty++) {
+        for (let tx = 0; tx < w; tx++) {
+          const tile = map.ground[ty][tx];
+          const world = toWorld(tx, ty);
+          if (tile && tile > 0) {
+            const image = this.add.image(world.x, world.y, "tiles", tile);
+            image.setOrigin(0.5, 0.5);
+            this.groundLayer.add(image);
+          } else {
+            this.blocked.add(tx + "," + ty);
+          }
+        }
+      }
+
+      // Objects.
+      for (const obj of map.objects || []) {
+        for (const cell of obj.blocked || []) this.blocked.add(cell[0] + "," + cell[1]);
+        const asset = this.manifest.assets.find((a) => a.key === obj.asset);
+        if (!asset || !this.textures.exists("asset:" + asset.key)) continue;
+        const gx = obj.x + (obj.w || 1) / 2;
+        const gy = obj.y + (obj.h || 1) / 2;
+        const world = toWorld(gx, gy);
+        const image = this.add.image(world.x, world.y, "asset:" + asset.key);
+        if (obj.flat) {
+          image.setOrigin(0.5, 0.5);
+          image.setPosition(world.x, world.y);
+          if (obj.scale) image.setScale(obj.scale);
+          image.setDepth(1);
+        } else {
+          const anchor = asset.anchor || { x: image.width / 2, y: image.height - 8 };
+          image.setOrigin(anchor.x / image.width, anchor.y / image.height);
+          image.setScale((asset.renderScale || 1) * (obj.scale || 1));
+          image.setDepth((obj.x + (obj.w || 1) + obj.y + (obj.h || 1)) * 100);
+        }
+        this.roomObjects.push(image);
+        if (obj.interactive) {
+          this.interactables.push({
+            kind: "object",
+            id: obj.id,
+            label: obj.interactive.action || obj.interactive.title || obj.label || "Interaksi",
+            data: obj.interactive,
+            obj,
+            x0: obj.x,
+            y0: obj.y,
+            x1: obj.x + (obj.w || 1) - 0.1,
+            y1: obj.y + (obj.h || 1) - 0.1,
+            radius: clamp(1.5 + Math.max(obj.w || 1, obj.h || 1) * 0.22, 1.7, 4.2),
+          });
+        }
+      }
+
+      // Portals.
+      for (const portal of map.portals || []) {
+        const world = toWorld(portal.x + 0.5, portal.y + 0.5);
+        const g = this.add.graphics();
+        g.fillStyle(0xf5c220, 0.18);
+        g.fillEllipse(world.x, world.y, 54, 26);
+        g.lineStyle(2, 0xffe27a, 0.9);
+        g.strokeEllipse(world.x, world.y, 54, 26);
+        g.lineStyle(1, 0xffffff, 0.55);
+        g.strokeEllipse(world.x, world.y, 34, 16);
+        this.markerLayer.add(g);
+        g.lineStyle(4, 0xffe27a, 0.95);
+        g.beginPath();
+        g.moveTo(world.x - 10, world.y - 8);
+        g.lineTo(world.x, world.y + 1);
+        g.lineTo(world.x + 10, world.y - 8);
+        g.strokePath();
+        g.lineStyle(2, 0xffffff, 0.5);
+        g.beginPath();
+        g.moveTo(world.x - 7, world.y - 13);
+        g.lineTo(world.x, world.y - 7);
+        g.lineTo(world.x + 7, world.y - 13);
+        g.strokePath();
+        this.interactables.push({
+          kind: "portal", id: portal.id, label: "Masuk · " + (portal.label || portal.to),
+          portal, x0: portal.x, y0: portal.y, x1: portal.x + 1, y1: portal.y + 1, radius: 1.35,
+        });
+      }
+
+      // Portals and the spawn must never be buried inside a collision cell.
+      const makeWalkable = (x, y) => {
+        this.blocked.delete(x + "," + y);
+        if (this.collision && this.collision[y]) this.collision[y][x] = 0;
+      };
+      for (const portal of map.portals || []) {
+        for (let yy = portal.y - 1; yy <= portal.y + 1; yy++) {
+          for (let xx = portal.x; xx <= portal.x + 1; xx++) makeWalkable(xx, yy);
+        }
+      }
+      const start = spawn || map.spawn || { x: 1, y: 1, direction: "S" };
+      makeWalkable(Math.round(start.x), Math.round(start.y));
+      makeWalkable(Math.round(start.x) + 1, Math.round(start.y));
+      this.spawnPlayer(start);
+      this.applyViewportZoom();
+      this.callbacks.onRoom?.({ room: contentRoom, map, spawn: start });
+      if (!options.silent) {
+        this.cameras.main.fadeIn(260, 11, 18, 32);
+      }
+    }
+
+    clearRoom() {
+      if (this.groundLayer) this.groundLayer.destroy(true);
+      if (this.markerLayer) this.markerLayer.destroy(true);
+      this.groundLayer = null;
+      this.markerLayer = null;
+      for (const obj of this.roomObjects || []) { try { obj.destroy(); } catch (e) {} }
+      for (const avatar of this.roomAvatars || []) { try { avatar.destroy(true); } catch (e) {} }
+      this.roomObjects = [];
+      this.roomAvatars = [];
+      this.player = null;
+      this.currentTarget = null;
+      for (const remote of this.remote.values()) { try { remote.container?.destroy(true); } catch (e) {} }
+      this.remote.clear();
+    }
+
+    /* ---------------------------------------------------------------------
+       Local player
+       --------------------------------------------------------------------- */
+    spawnPlayer(spawn) {
+      if (this.player) { this.player.destroy(true); this.player = null; }
+      const tx = Number(spawn.x) || 1;
+      const ty = Number(spawn.y) || 1;
+      const world = toWorld(tx, ty);
+      const container = this.add.container(world.x, world.y);
+      container.setDepth((tx + ty) * 100 + 50);
+      const shadow = this.add.ellipse(0, 2, 28, 9, 0x101820, 0.32);
+      container.add(shadow);
+      const layers = this.add.container(0, 0);
+      container.add(layers);
+      const plate = this.add.container(0, -78);
+      const plateBg = this.add.graphics();
+      const name = this.add.text(0, 0, this.playerName || "", {
+        fontFamily: "Segoe UI, Arial, sans-serif", fontSize: "13px", fontStyle: "700", color: "#ffffff",
+      }).setOrigin(0.5, 1);
+      const sub = this.add.text(0, 3, "", {
+        fontFamily: "Segoe UI, Arial, sans-serif", fontSize: "10.5px", fontStyle: "600", color: "#a9c6e8",
+      }).setOrigin(0.5, 0);
+      plate.add([plateBg, name, sub]);
+      container.add(plate);
+      this.updateNameplate({ plate, plateBg, name, sub });
+      const bubble = this.add.container(0, -82);
+      const bubbleBg = this.add.graphics();
+      const bubbleText = this.add.text(0, 0, "", {
+        fontFamily: "Segoe UI, Arial, sans-serif", fontSize: "12px", color: "#101827",
+        wordWrap: { width: 190 }, align: "center",
+      }).setOrigin(0.5, 1);
+      bubble.add([bubbleBg, bubbleText]);
+      bubble.setVisible(false);
+      container.add(bubble);
+      this.roomAvatars.push(container);
+      this.player = {
+        container, layers, name, sub, plate, plateBg, bubble, bubbleBg, bubbleText,
+        tx, ty, targetX: tx, targetY: ty, shadow,
+        anim: "idle", dir: spawn.direction || "S", moving: false,
+        animSince: this.time.now, emoteUntil: 0, emote: "", sit: false,
+      };
+      this.applyAppearance(this.appearance, this.player);
+      this.player.name.setText(this.playerName || "");
+      this.setPlayerMeta(this.playerMeta);
+      this.playerState.tx = tx;
+      this.playerState.ty = ty;
+      this.playerState.dir = this.player.dir;
+      this.path = [];
+      this.cameras.main.startFollow(container, true, 0.12, 0.12);
+      this.cameras.main.centerOn(container.x, container.y);
+    }
+
+    setPlayerName(name) {
+      this.playerName = name;
+      if (this.player) { this.player.name.setText(name); this.updateNameplate(this.player); }
+    }
+
+    setPlayerMeta(meta) {
+      if (!this.player) return;
+      const bits = [meta?.divisionName, meta?.rankTitle].filter(Boolean);
+      this.player.sub.setText(bits.join(" · "));
+      this.updateNameplate(this.player);
+    }
+
+    updateNameplate(target) {
+      if (!target?.plateBg || !target.name) return;
+      const name = target.name;
+      const sub = target.sub || { width: 0, height: 0, text: "" };
+      const width = Math.max(name.width, sub.width) + 18;
+      const top = -name.height - 7;
+      const height = name.height + (sub.text ? sub.height + 5 : 0) + 12;
+      const bg = target.plateBg;
+      bg.clear();
+      bg.fillStyle(0x08111d, 0.78);
+      bg.fillRoundedRect(-width / 2, top, width, height, 6);
+      bg.lineStyle(1, 0x9dc4ee, 0.22);
+      bg.strokeRoundedRect(-width / 2, top, width, height, 6);
+      if (sub.text) sub.setPosition(0, 3);
+    }
+
+    appearanceLayers(appearance) {
+      const content = this.content;
+      const itemBySheet = (sheet) => content.items.find((i) => i.sheet === sheet);
+      const palette = (list) => Object.fromEntries((list || []).map((c) => [c.id, c.hex]));
+      const colors = {
+        skin: palette(content.avatar.skinTones),
+        hair: palette(content.avatar.hairColors),
+        cloth: palette(content.avatar.clothColors),
+        shoes: palette(content.avatar.shoeColors),
+        hat: palette(content.avatar.hatColors),
+      };
+      const a = {
+        skin: "warm", face: "face_classic", hair: "hair_short", hairColor: "black",
+        top: "top_uniform", topColor: "navy", bottom: "bottom_jeans",
+        bottomColor: "navy", shoes: "shoes_sneakers", shoesColor: "white",
+        hat: "", hatColor: "blue", faceAcc: "", back: "",
+        ...(appearance || {}),
+      };
+      const resolve = (kind, id, fallback) => {
+        if (typeof id === "string" && /^#[0-9a-f]{6}$/i.test(id)) return id;
+        return colors[kind][id] || colors[kind][fallback] || "#f4f4f0";
+      };
+      const fixed = (sheet) => {
+        const item = itemBySheet(sheet);
+        return item && !item.tintable;
+      };
+      const rows = [
+        a.back ? { sheet: a.back, color: fixed(a.back) ? null : resolve("cloth", a.backColor || "black", "black") } : null,
+        { sheet: "base", color: resolve("skin", a.skin, "warm") },
+        { sheet: a.bottom, color: fixed(a.bottom) ? null : resolve("cloth", a.bottomColor, "navy") },
+        { sheet: a.shoes, color: fixed(a.shoes) ? null : resolve("shoes", a.shoesColor, "white") },
+        { sheet: a.top, color: fixed(a.top) ? null : resolve("cloth", a.topColor, "navy") },
+        { sheet: a.face, color: null },
+        { sheet: a.hair, color: resolve("hair", a.hairColor, "black") },
+        a.hat ? { sheet: a.hat, color: fixed(a.hat) ? null : resolve("hat", a.hatColor, "blue") } : null,
+        a.faceAcc ? { sheet: a.faceAcc, color: null } : null,
+      ];
+      return rows.filter(Boolean);
+    }
+
+    applyAppearance(appearance, target = this.player) {
+      if (!target) return;
+      this.appearance = appearance;
+      target.layers.removeAll(true);
+      target.layerSprites = [];
+      for (const row of this.appearanceLayers(appearance)) {
+        const key = "layer:" + row.sheet;
+        if (!this.textures.exists(key)) continue;
+        const sprite = this.add.sprite(0, 0, key, 0);
+        sprite.setOrigin(0.5, 45 / FRAME_H);
+        sprite.setScale(AVATAR_SCALE);
+        if (row.color) sprite.setTint(hexColor(row.color));
+        target.layers.add(sprite);
+        target.layerSprites.push({ sprite, sheet: row.sheet });
+      }
+      target.appearanceKey = JSON.stringify(appearance || {});
+      this.updateFrames(target, this.time.now);
+    }
+
+    /* ---------------------------------------------------------------------
+       Remote players
+       --------------------------------------------------------------------- */
+    setRemotePlayers(players) {
+      if (!this.map) return;
+      const seen = new Set();
+      for (const player of players || []) {
+        if (!player?.id) continue;
+        seen.add(player.id);
+        let remote = this.remote.get(player.id);
+        if (!remote) {
+          const world = toWorld(Number(player.x) || 1, Number(player.y) || 1);
+          const container = this.add.container(world.x, world.y);
+          const shadow = this.add.ellipse(0, 2, 26, 8, 0x101820, 0.3);
+          container.add(shadow);
+          const layers = this.add.container(0, 0);
+          container.add(layers);
+          const plate = this.add.container(0, -78);
+          const plateBg = this.add.graphics();
+          const name = this.add.text(0, 0, player.name || "Roadster", {
+            fontFamily: "Segoe UI, Arial, sans-serif", fontSize: "13px", fontStyle: "700", color: "#ffffff",
+          }).setOrigin(0.5, 1);
+          const sub = this.add.text(0, 3, "", {
+            fontFamily: "Segoe UI, Arial, sans-serif", fontSize: "10.5px", fontStyle: "600", color: "#a9c6e8",
+          }).setOrigin(0.5, 0);
+          plate.add([plateBg, name, sub]);
+          container.add(plate);
+          const bubble = this.add.container(0, -82);
+          const bubbleBg = this.add.graphics();
+          const bubbleText = this.add.text(0, 0, "", {
+            fontFamily: "Segoe UI, Arial, sans-serif", fontSize: "12px", color: "#101827",
+            wordWrap: { width: 190 }, align: "center",
+          }).setOrigin(0.5, 1);
+          bubble.add([bubbleBg, bubbleText]);
+          bubble.setVisible(false);
+          container.add(bubble);
+          this.roomAvatars.push(container);
+          remote = {
+            container, layers, name, sub, plate, plateBg, bubble, bubbleBg, bubbleText,
+            tx: Number(player.x) || 1, ty: Number(player.y) || 1,
+            targetX: Number(player.x) || 1, targetY: Number(player.y) || 1,
+            dir: player.dir || "S", anim: player.anim || "idle",
+            appearanceKey: "",
+          };
+          this.remote.set(player.id, remote);
+        }
+        remote.targetX = Number(player.x) || remote.targetX;
+        remote.targetY = Number(player.y) || remote.targetY;
+        remote.dir = player.dir || remote.dir;
+        remote.anim = player.anim || "idle";
+        remote.name.setText(player.name || "Roadster");
+        const div = player.division_key ? player.division_key.toUpperCase() : "ROADSTER";
+        remote.sub.setText(div + (player.level ? " ? Lv " + player.level : ""));
+        this.updateNameplate(remote);
+        const key = JSON.stringify(player.appearance || {});
+        if (key !== remote.appearanceKey) {
+          remote.appearanceKey = key;
+          this.applyAppearance(player.appearance || {}, remote);
+        }
+        remote.container.setDepth((remote.tx + remote.ty) * 100 + 50);
+      }
+      for (const [id, remote] of this.remote) {
+        if (!seen.has(id)) {
+          try { remote.container.destroy(true); } catch (e) {}
+          this.remote.delete(id);
+        }
+      }
+    }
+
+    remoteEmote(id, emote) {
+      const remote = this.remote.get(id);
+      if (remote) {
+        remote.anim = emote === "wave" ? "wave" : emote;
+        remote.emoteUntil = this.time.now + 2400;
+        this.showBubbleFor(remote, emoteLabel(emote));
+      }
+      if (id === this.playerState.id) this.playEmote(emote);
+    }
+
+    showBubbleFor(target, text) {
+      if (!target) return;
+      const bubble = target.bubble;
+      const bg = target.bubbleBg;
+      const txt = target.bubbleText;
+      txt.setText(text);
+      const width = Math.max(36, Math.min(170, txt.width + 16));
+      const height = txt.height + 10;
+      bg.clear();
+      bg.fillStyle(0xf7f4ea, 0.96);
+      bg.fillRoundedRect(-width / 2, -txt.height - 12, width, height, 6);
+      bg.lineStyle(2, 0x101827, 0.9);
+      bg.strokeRoundedRect(-width / 2, -txt.height - 12, width, height, 6);
+      bubble.setVisible(true);
+      target.bubbleUntil = this.time.now + 6000;
+    }
+
+    bubbleFor(id, text) {
+      if (!id || !text) return;
+      if (this.player && id === this.playerState.id) this.showBubbleFor(this.player, text);
+      else {
+        const remote = this.remote.get(id);
+        if (remote) this.showBubbleFor(remote, text);
+      }
+    }
+
+    /* ---------------------------------------------------------------------
+       Frames and animation
+       --------------------------------------------------------------------- */
+    frameFor(anim, dir, local) {
+      const a = this.content.avatar;
+      const d = Math.max(0, (a.directions || DIRS).indexOf(dir));
+      const entry = a.animations[anim] || a.animations.idle;
+      const count = entry.frames || 1;
+      const localFrame = ((local % count) + count) % count;
+      return d * (a.directionStride || 0) + entry.offset + localFrame;
+    }
+
+    updateFrames(target, now) {
+      if (!target?.layerSprites) return;
+      const anim = target.anim || "idle";
+      const fps = ANIM_FPS[anim] || 6;
+      const elapsed = now - (target.animSince || now);
+      const local = Math.floor(elapsed / (1000 / fps));
+      const frame = this.frameFor(anim, target.dir || "S", local);
+      for (const row of target.layerSprites) {
+        row.sprite.setFrame(frame);
+      }
+    }
+
+    playEmote(emote) {
+      if (!this.player) return;
+      this.player.anim = ["wave", "dance", "laugh", "celebrate", "sit", "point", "sad", "sleep"].includes(emote) ? emote : "wave";
+      this.player.emoteUntil = this.time.now + 2600;
+      this.player.emote = emote;
+      this.player.animSince = this.time.now;
+      this.showBubbleFor(this.player, emoteLabel(emote));
+      this.callbacks.onLocalEmote?.(emote);
+    }
+
+    /* ---------------------------------------------------------------------
+       Movement and update
+       --------------------------------------------------------------------- */
+    canStand(tx, ty) {
+      const x = Math.round(tx);
+      const y = Math.round(ty);
+      if (!this.map) return false;
+      if (x < 0 || y < 0 || x >= this.map.width || y >= this.map.height) return false;
+      if (this.collision && this.collision[y] && this.collision[y][x] === 1) return false;
+      if (this.blocked.has(x + "," + y)) return false;
+      return true;
+    }
+
+    nearestWalkable(tx, ty) {
+      const gx = Math.round(tx);
+      const gy = Math.round(ty);
+      if (this.canStand(gx, gy)) return { x: gx, y: gy };
+      for (let r = 1; r <= 6; r++) {
+        for (let dx = -r; dx <= r; dx++) {
+          for (let dy = -r; dy <= r; dy++) {
+            if (Math.abs(dx) !== r && Math.abs(dy) !== r) continue;
+            if (this.canStand(gx + dx, gy + dy)) return { x: gx + dx, y: gy + dy };
+          }
+        }
+      }
+      return null;
+    }
+
+    findPath(sx, sy, gx, gy) {
+      const start = { x: Math.round(sx), y: Math.round(sy) };
+      const goal = this.nearestWalkable(gx, gy);
+      if (!goal) return [];
+      if (start.x === goal.x && start.y === goal.y) return [];
+      const key = (x, y) => x + "," + y;
+      const queue = [start];
+      const prev = new Map([[key(start.x, start.y), null]]);
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      let found = false;
+      let nodes = 0;
+      while (queue.length && nodes < MAX_PATH) {
+        const cur = queue.shift();
+        nodes++;
+        if (cur.x === goal.x && cur.y === goal.y) { found = true; break; }
+        for (const [dx, dy] of dirs) {
+          const nx = cur.x + dx;
+          const ny = cur.y + dy;
+          const k = key(nx, ny);
+          if (prev.has(k)) continue;
+          if (!this.canStand(nx, ny)) continue;
+          prev.set(k, cur);
+          queue.push({ x: nx, y: ny });
+        }
+      }
+      if (!found) return [];
+      const path = [];
+      let cur = goal;
+      while (cur && !(cur.x === start.x && cur.y === start.y)) {
+        path.push(cur);
+        cur = prev.get(key(cur.x, cur.y));
+      }
+      return path.reverse();
+    }
+
+    onPointerDown(pointer) {
+      this.callbacks.onUserGesture?.();
+      if (pointer.pointerType === "touch" && pointer.isDown) {
+        this.pinch = this.pinch || { start: null, pointers: new Set() };
+      }
+      if (!this.player) return;
+      // Two-finger pinch starts zoom.
+      const active = this.input.manager.pointers.filter((p) => p.isDown);
+      if (active.length >= 2) {
+        const [a, b] = active;
+        this.pinch = {
+          distance: Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y),
+          zoom: this.zoom,
+        };
+        return;
+      }
+      if (this.pinch?.distance) return;
+      const world = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+      const tile = toTile(world.x, world.y);
+      // Clicking an interactable is an interaction, not a walk.
+      const hit = this.interactableAt(tile.x, tile.y);
+      if (hit && this.distanceTo(hit, this.player.tx, this.player.ty) <= hit.radius + 0.6) {
+        this.callbacks.onInteract?.(hit);
+        return;
+      }
+      const path = this.findPath(this.player.tx, this.player.ty, tile.x, tile.y);
+      if (path.length) {
+        this.path = path;
+        this.callbacks.onTapMove?.();
+      }
+    }
+
+    onPointerMove(pointer) {
+      if (this.pinch?.distance) {
+        const active = this.input.manager.pointers.filter((p) => p.isDown);
+        if (active.length >= 2) {
+          const [a, b] = active;
+          const distance = Phaser.Math.Distance.Between(a.x, a.y, b.x, b.y);
+          const ratio = distance / Math.max(1, this.pinch.distance);
+          this.setZoom(this.pinch.zoom * ratio);
+        }
+      }
+    }
+
+    onPointerUp() {
+      this.pinch = null;
+    }
+
+    setJoystick(x, y) {
+      this.joystick.x = x;
+      this.joystick.y = y;
+      this.joystick.active = Math.abs(x) + Math.abs(y) > 0.08;
+      if (this.joystick.active) this.path = [];
+    }
+
+    update(time, delta) {
+      if (!this.player || !this.map) return;
+      const dt = Math.min(0.05, delta / 1000);
+      let vx = 0;
+      let vy = 0;
+      let running = false;
+      if (!this.pausedByVisibility) {
+        const left = this.cursors.left.isDown || this.keys.A.isDown;
+        const right = this.cursors.right.isDown || this.keys.D.isDown;
+        const up = this.cursors.up.isDown || this.keys.W.isDown;
+        const down = this.cursors.down.isDown || this.keys.S.isDown;
+        if (left) vx -= 1;
+        if (right) vx += 1;
+        if (up) vy -= 1;
+        if (down) vy += 1;
+        if (this.joystick.active) {
+          vx = this.joystick.x;
+          vy = this.joystick.y;
+        }
+        running = this.keys.SHIFT.isDown || !!this.runningToggle;
+        if (vx || vy) this.path = [];
+      }
+
+      let targetVx = 0;
+      let targetVy = 0;
+      if (vx || vy) {
+        const len = Math.hypot(vx, vy) || 1;
+        targetVx = (vx / len) * (running ? RUN_SPEED : WALK_SPEED);
+        targetVy = (vy / len) * (running ? RUN_SPEED : WALK_SPEED);
+      } else if (this.path.length) {
+        const next = this.path[0];
+        const dx = next.x - this.player.tx;
+        const dy = next.y - this.player.ty;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 0.12) {
+          this.path.shift();
+        } else {
+          const speed = running ? RUN_SPEED : WALK_SPEED;
+          targetVx = (dx / dist) * speed;
+          targetVy = (dy / dist) * speed;
+        }
+      }
+
+      // Smooth acceleration for less twitchy controls.
+      this.player.vx = (this.player.vx || 0) * 0.55 + targetVx * 0.45;
+      this.player.vy = (this.player.vy || 0) * 0.55 + targetVy * 0.45;
+      if (Math.abs(this.player.vx) + Math.abs(this.player.vy) < 0.02) {
+        this.player.vx = 0;
+        this.player.vy = 0;
+      }
+
+      if (!this.canStand(this.player.tx, this.player.ty)) {
+        this.stuckSince = this.stuckSince || time;
+        if (time - this.stuckSince > 1200) this.unstick();
+      } else {
+        this.stuckSince = 0;
+      }
+
+      const moving = !!(this.player.vx || this.player.vy);
+      if (moving) {
+        const nx = this.player.tx + this.player.vx * dt;
+        const ny = this.player.ty + this.player.vy * dt;
+        if (this.canStand(nx, this.player.ty)) this.player.tx = nx;
+        else this.player.vx = 0;
+        if (this.canStand(this.player.tx, ny)) this.player.ty = ny;
+        else this.player.vy = 0;
+      }
+      const world = toWorld(this.player.tx, this.player.ty);
+      this.player.container.setPosition(world.x, world.y);
+      this.player.container.setDepth((this.player.tx + this.player.ty) * 100 + 50);
+
+      // Direction and animation.
+      if (moving) {
+        if (Math.abs(this.player.vx) > Math.abs(this.player.vy)) this.player.dir = this.player.vx > 0 ? "E" : "W";
+        else this.player.dir = this.player.vy > 0 ? "S" : "N";
+      }
+      const emoteActive = this.player.emoteUntil && time < this.player.emoteUntil;
+      const anim = emoteActive ? this.player.anim : moving ? (running ? "run" : "walk") : "idle";
+      if (anim !== this.player.anim || this.player.moving !== moving) {
+        this.player.anim = anim;
+        this.player.moving = moving;
+        this.player.animSince = time;
+      }
+      if (this.player.sit && !emoteActive && !moving) {
+        this.player.anim = "sit";
+      }
+      this.updateFrames(this.player, time);
+
+      // Hide old bubbles.
+      for (const target of [this.player, ...this.remote.values()]) {
+        if (target?.bubbleUntil && time > target.bubbleUntil) target.bubble.setVisible(false);
+      }
+
+      // Remote interpolation.
+      for (const remote of this.remote.values()) {
+        remote.tx += (remote.targetX - remote.tx) * Math.min(1, dt * 10);
+        remote.ty += (remote.targetY - remote.ty) * Math.min(1, dt * 10);
+        const pos = toWorld(remote.tx, remote.ty);
+        remote.container.setPosition(pos.x, pos.y);
+        remote.container.setDepth((remote.tx + remote.ty) * 100 + 50);
+        if (time > (remote.emoteUntil || 0)) remote.anim = remote.anim === "idle" ? "idle" : remote.anim;
+        this.updateFrames(remote, time);
+      }
+
+      // Interaction prompt.
+      if (time - this.lastPromptCheck > 140) {
+        this.lastPromptCheck = time;
+        const target = this.closestInteractable();
+        if ((target?.id || "") !== (this.currentTarget?.id || "")) {
+          this.currentTarget = target;
+          this.callbacks.onPrompt?.(target ? { label: target.label, kind: target.kind, id: target.id } : null);
+        }
+      }
+
+      // Broadcast at ~10 Hz.
+      if (time - this.lastBroadcast > 100 && (moving || time - this.lastBroadcast > 800)) {
+        this.lastBroadcast = time;
+        this.playerState.tx = this.player.tx;
+        this.playerState.ty = this.player.ty;
+        this.playerState.dir = this.player.dir;
+        this.playerState.anim = this.player.anim;
+        this.playerState.moving = moving;
+        this.callbacks.onState?.({
+          id: this.playerState.id,
+          x: Number(this.player.tx.toFixed(3)),
+          y: Number(this.player.ty.toFixed(3)),
+          dir: this.player.dir,
+          anim: this.player.anim,
+          moving,
+        });
+      }
+
+      // FPS readout.
+      if (time - this.lastFpsUpdate > 700) {
+        this.lastFpsUpdate = time;
+        this.fps = Math.round(this.game.loop.actualFps || 60);
+        this.callbacks.onFps?.(this.fps);
+      }
+    }
+
+    interactableAt(x, y) {
+      let best = null;
+      let bestDist = Infinity;
+      for (const row of this.interactables) {
+        const dist = this.distanceTo(row, x, y);
+        if (dist < bestDist) { best = row; bestDist = dist; }
+      }
+      return bestDist <= (best?.radius || 0) + 0.9 ? best : null;
+    }
+
+    distanceTo(row, x, y) {
+      const cx = clamp(x, row.x0, row.x1);
+      const cy = clamp(y, row.y0, row.y1);
+      return Math.hypot(x - cx, y - cy);
+    }
+
+    closestInteractable() {
+      let best = null;
+      let bestDist = Infinity;
+      for (const row of this.interactables) {
+        const dist = this.distanceTo(row, this.player.tx, this.player.ty);
+        if (dist <= row.radius && dist < bestDist) {
+          best = row;
+          bestDist = dist;
+        }
+      }
+      return best;
+    }
+
+    interactCurrent() {
+      if (this.currentTarget) this.callbacks.onInteract?.(this.currentTarget);
+      else this.callbacks.onInteract?.(null);
+    }
+
+    unstick() {
+      if (!this.player) return;
+      const spot = this.nearestWalkable(this.player.tx, this.player.ty);
+      if (!spot) return;
+      this.player.tx = spot.x;
+      this.player.ty = spot.y;
+      this.player.vx = 0;
+      this.player.vy = 0;
+      this.path = [];
+      this.stuckSince = 0;
+      const world = toWorld(spot.x, spot.y);
+      this.player.container.setPosition(world.x, world.y);
+      this.callbacks.onUnstuck?.("Kamu dipindahkan ke jalan terdekat.");
+    }
+
+    respawn() {
+      if (!this.map?.spawn) return;
+      const s = this.map.spawn;
+      this.teleport(s.x, s.y, s.direction || "S");
+      this.stuckSince = 0;
+      this.callbacks.onUnstuck?.("Kembali ke titik spawn ruangan.");
+    }
+
+    getState() {
+      return {
+        x: Number(this.player?.tx.toFixed(3)),
+        y: Number(this.player?.ty.toFixed(3)),
+        dir: this.player?.dir,
+        anim: this.player?.anim,
+      };
+    }
+
+    teleport(tx, ty, dir) {
+      if (!this.player) return;
+      this.player.tx = tx;
+      this.player.ty = ty;
+      this.player.vx = 0;
+      this.player.vy = 0;
+      this.player.dir = dir || this.player.dir;
+      this.player.anim = "idle";
+      this.player.animSince = this.time.now;
+      this.path = [];
+      const world = toWorld(tx, ty);
+      this.player.container.setPosition(world.x, world.y);
+      this.cameras.main.centerOn(world.x, world.y);
+    }
+
+    setRunningToggle(value) {
+      this.runningToggle = !!value;
+    }
+
+    setSit(value) {
+      if (!this.player) return;
+      this.player.sit = !!value;
+      this.player.anim = value ? "sit" : "idle";
+      this.player.animSince = this.time.now;
+    }
+  }
+
+  function emoteLabel(emote) {
+    return ({
+      wave: "👋 Halo!", dance: "🕺 Joget!", laugh: "😄 Hahaha", celebrate: "🎉 Yeay!",
+      sit: "🪑 Duduk", point: "👉 Itu!", sad: "😢 Hmm…", sleep: "💤 Zzz",
+      cry: "😭", clap: "👏", interact: "✨", hq_info: "🏢", photo: "📸",
+    })[emote] || emote;
+  }
+
+  NS.scene = {
+    game: null,
+    world: null,
+    init({ content, manifest, appearance, roomId, zoom, callbacks, playerId, name, meta }) {
+      if (this.game) this.destroy();
+      const bootPlayerId = playerId;
+      const bootName = name;
+      const bootMeta = meta;
+      BOOT = { content, manifest, appearance, roomId: roomId || "plaza", zoom: zoom || 1.8, callbacks,
+        playerId: bootPlayerId, name: bootName, meta: bootMeta };
+      const config = {
+        type: Phaser.AUTO,
+        parent: "rpgCanvas",
+        backgroundColor: "#0b1220",
+        pixelArt: true,
+        antialias: false,
+        roundPixels: true,
+        scale: {
+          mode: Phaser.Scale.RESIZE,
+          autoCenter: Phaser.Scale.CENTER_BOTH,
+        },
+        render: {
+          pixelArt: true,
+          antialias: false,
+          roundPixels: true,
+          powerPreference: "high-performance",
+        },
+        input: { activePointers: 3 },
+        fps: { target: 60 },
+        scene: [WorldScene],
+      };
+      this.game = new Phaser.Game(config);
+      this.world = this.game.scene.getScene("WorldScene");
+      return this.game;
+    },
+    scene() {
+      if (!this.world && this.game) this.world = this.game.scene.getScene("WorldScene");
+      return this.world;
+    },
+    enterRoom(roomId, spawn, options) { this.scene()?.loadRoom(roomId, spawn, options); },
+    setAppearance(appearance) { this.scene()?.applyAppearance(appearance); },
+    setPlayerName(name) { this.scene()?.setPlayerName(name); },
+    setPlayerMeta(meta) { this.scene()?.setPlayerMeta(meta); },
+    setRemotePlayers(list) { this.scene()?.setRemotePlayers(list); },
+    bubble(id, text) { this.scene()?.bubbleFor(id, text); },
+    remoteEmote(id, emote) { this.scene()?.remoteEmote(id, emote); },
+    playEmote(emote) { this.scene()?.playEmote(emote); },
+    setJoystick(x, y) { this.scene()?.setJoystick(x, y); },
+    setRunning(value) { this.scene()?.setRunningToggle(value); },
+    setSit(value) { this.scene()?.setSit(value); },
+    interact() { this.scene()?.interactCurrent(); },
+    getState() { return this.scene()?.getState(); },
+    teleport(tx, ty, dir) { this.scene()?.teleport(tx, ty, dir); },
+    respawn() { this.scene()?.respawn(); },
+    setZoom(value) { this.scene()?.setZoom(value); },
+    resetZoom() { this.scene()?.resetZoom(); },
+    pause() { this.game?.loop.sleep(); },
+    resume() { this.game?.loop.wake(); },
+    destroy() {
+      try { this.game?.destroy(true); } catch (e) {}
+      this.game = null;
+      this.world = null;
+    },
+    toWorld, toTile,
+  };
+})();

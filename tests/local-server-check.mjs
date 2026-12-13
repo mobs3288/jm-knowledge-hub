@@ -921,6 +921,105 @@ try {
     assert.equal((await api(base, "/rest/v1/announcements?id=eq." + annId, { method: "DELETE" }, viewerTok)).status, 403);
   });
 
+  await test("JETRO RPG server-authoritative bootstrap, quests, FX, stocks and admin boundaries", async () => {
+    const viewerTok = await login(base, "viewer@local.test");
+    const boot = await api(base, "/rest/v1/rpc/rpg_bootstrap", { method: "POST", body: "{}" }, viewerTok);
+    assert.equal(boot.status, 200, boot.text);
+    assert.equal(boot.json.character, null);
+
+    const charName = "RPG Tester " + String(Date.now()).slice(-6);
+    const created = await api(base, "/rest/v1/rpc/rpg_create_character", {
+      method: "POST",
+      body: JSON.stringify({
+        p_name: charName,
+        p_appearance: { skin: "warm", face: "face_classic", hair: "hair_short", hairColor: "black", top: "top_uniform", bottom: "bottom_jeans", shoes: "shoes_sneakers" },
+      }),
+    }, viewerTok);
+    assert.equal(created.status, 200, created.text);
+    assert.equal(created.json.name, charName);
+
+    const duplicate = await api(base, "/rest/v1/rpc/rpg_create_character", {
+      method: "POST", body: JSON.stringify({ p_name: charName + "2" }),
+    }, viewerTok);
+    assert.notEqual(duplicate.status, 200, "a member can only create one character");
+
+    const after = await api(base, "/rest/v1/rpc/rpg_bootstrap", { method: "POST", body: "{}" }, viewerTok);
+    assert.equal(after.status, 200);
+    assert.ok(after.json.inventory.length >= 5);
+    assert.ok(after.json.character.rupiah >= 200000);
+
+    const visit = await api(base, "/rest/v1/rpc/rpg_track", {
+      method: "POST", body: JSON.stringify({ p_action: "visit", p_target: "plaza" }),
+    }, viewerTok);
+    assert.equal(visit.status, 200, visit.text);
+    assert.ok(visit.json.completed.length >= 1, "first visit completes a quest");
+
+    const dailyStatus = await api(base, "/rest/v1/rpc/rpg_daily_status", { method: "POST", body: "{}" }, viewerTok);
+    assert.equal(dailyStatus.status, 200, dailyStatus.text);
+    assert.equal(dailyStatus.json.canSpin, true);
+    assert.ok(dailyStatus.json.prizes.some((p) => p.key === "jackpot" && p.weight === 100), "jackpot is 1%");
+
+    const spin = await api(base, "/rest/v1/rpc/rpg_daily_spin", { method: "POST", body: "{}" }, viewerTok);
+    assert.equal(spin.status, 200, spin.text);
+    assert.ok(spin.json.prize && spin.json.prize.key, "a prize is selected");
+    assert.equal(spin.json.canSpin, false);
+
+    const spinAgain = await api(base, "/rest/v1/rpc/rpg_daily_spin", { method: "POST", body: "{}" }, viewerTok);
+    assert.equal(spinAgain.status, 400, "only one daily spin per day");
+
+    const back = await api(base, "/rest/v1/rpc/rpg_bootstrap", { method: "POST", body: "{}" }, viewerTok);
+    assert.equal(back.json.dailySpin.canSpin, false);
+    assert.ok(Array.isArray(back.json.dailyPrizes));
+
+    const chat = await api(base, "/rest/v1/rpc/rpg_chat_send", {
+      method: "POST", body: JSON.stringify({ p_room_id: "plaza", p_body: "Halo dari RPG check" }),
+    }, viewerTok);
+    assert.equal(chat.status, 200, chat.text);
+    assert.equal(chat.json.name, charName);
+
+    const fx = await api(base, "/rest/v1/rpc/rpg_sync_fx_rate", {
+      method: "POST", body: JSON.stringify({ p_rate: 16250, p_source: "test" }),
+    }, viewerTok);
+    assert.equal(fx.status, 200, fx.text);
+    assert.equal(fx.json.rate, 16250);
+
+    const exchange = await api(base, "/rest/v1/rpc/rpg_exchange", {
+      method: "POST", body: JSON.stringify({ p_side: "to_usd", p_amount: 160000 }),
+    }, viewerTok);
+    assert.equal(exchange.status, 200, exchange.text);
+    assert.ok(Number(exchange.json.character.usd) > 0);
+
+    const trade = await api(base, "/rest/v1/rpc/rpg_trade_stock", {
+      method: "POST", body: JSON.stringify({ p_ticker: "RDSR", p_side: "buy", p_shares: 1 }),
+    }, viewerTok);
+    assert.equal(trade.status, 200, trade.text);
+    assert.equal(trade.json.order.ticker, "RDSR");
+
+    const deniedRoom = await api(base, "/rest/v1/rpc/rpg_enter_room", {
+      method: "POST", body: JSON.stringify({ p_room_id: "executive" }),
+    }, viewerTok);
+    assert.equal(deniedRoom.status, 403, "ordinary members cannot enter the executive floor");
+
+    const deniedAdmin = await api(base, "/rest/v1/rpc/rpg_admin_overview", { method: "POST", body: "{}" }, viewerTok);
+    assert.equal(deniedAdmin.status, 403, "viewers cannot read the RPG admin centre");
+
+    const adminTok = await login(base, "owner@local.test");
+    const overview = await api(base, "/rest/v1/rpc/rpg_admin_overview", { method: "POST", body: "{}" }, adminTok);
+    assert.equal(overview.status, 200, overview.text);
+    assert.ok(overview.json.characters >= 1);
+
+    const leaderboard = await api(base, "/rest/v1/rpc/rpg_leaderboard", {
+      method: "POST", body: JSON.stringify({ p_kind: "level" }),
+    }, viewerTok);
+    assert.equal(leaderboard.status, 200);
+    assert.ok(Array.isArray(leaderboard.json));
+
+    const hug = await api(base, "/rest/v1/rpc/rpg_chat_send", {
+      method: "POST", body: JSON.stringify({ p_room_id: "plaza", p_body: "x".repeat(500) }),
+    }, viewerTok);
+    assert.equal(hug.status, 400, "chat length is enforced server-side");
+  });
+
   await test("store.reset() restores clean initial fixtures", async () => {
     const resetDb = store.reset();
     assert.equal(resetDb.users.length, 6);

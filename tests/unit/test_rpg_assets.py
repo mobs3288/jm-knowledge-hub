@@ -1,0 +1,197 @@
+"""Contract tests for the JETRO RPG assets, content and SQL migration.
+
+Run with: python -m unittest discover -s tests/unit -p "test_*.py" -v
+"""
+from __future__ import annotations
+
+import json
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+ASSETS = ROOT / "assets" / "jetro-rpg"
+MIGRATION = ROOT / "migration" / "41_jetro_rpg.sql"
+PAGE = ROOT / "src" / "pages" / "rpg.html"
+REQUIRED_ROOMS = {"plaza", "academy", "guild", "shopping", "arcade", "legends",
+                  "hq_lobby", "executive", "dirut"}
+REQUIRED_LAYERS = {"base", "face_classic", "hair_short", "top_uniform",
+                   "top_executive", "bottom_jeans", "shoes_sneakers", "back_backpack"}
+
+
+class AssetContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.manifest = json.loads((ASSETS / "manifest.json").read_text(encoding="utf-8"))
+        cls.content = json.loads((ASSETS / "content.json").read_text(encoding="utf-8"))
+        cls.assets = {row["key"]: row for row in cls.manifest["assets"]}
+
+    def test_manifest_assets_exist_and_are_png_or_json(self) -> None:
+        for key, row in self.assets.items():
+            path = ASSETS / row["file"]
+            self.assertTrue(path.exists(), f"{key} missing {row['file']}")
+            self.assertGreater(path.stat().st_size, 0, f"{key} is empty")
+
+    def test_required_character_layers_have_256_aligned_frames(self) -> None:
+        for key in REQUIRED_LAYERS:
+            row = self.assets.get(key)
+            self.assertIsNotNone(row, f"missing layer {key}")
+            self.assertEqual(row["category"], "character-layer")
+            self.assertEqual(row["frames"], 256)
+            self.assertEqual(row["frameWidth"], 32)
+            self.assertEqual(row["frameHeight"], 48)
+            self.assertEqual(row["columns"], 16)
+            self.assertEqual(row["directions"], ["S", "N", "E", "W"])
+            ax, ay = row["anchor"]["x"], row["anchor"]["y"]
+            self.assertTrue(0 <= ax < 32 and 0 <= ay < 48, f"bad anchor {key}")
+
+    def test_every_animation_and_direction_is_in_the_atlas(self) -> None:
+        avatar = self.content["avatar"]
+        expected = 14
+        self.assertEqual(len(avatar["animations"]), expected)
+        self.assertEqual(avatar["frames"], 256)
+        for name, entry in avatar["animations"].items():
+            self.assertGreaterEqual(entry["frames"], 1, name)
+            self.assertGreaterEqual(entry["offset"], 0, name)
+            self.assertLess(entry["offset"], 64, name)
+            self.assertIn("fps", entry)
+        self.assertEqual(avatar["layerOrder"][0], "back")
+        self.assertIn("face_acc", avatar["layerOrder"])
+
+    def test_items_have_unique_ids_and_valid_economy(self) -> None:
+        items = self.content["items"]
+        ids = [i["id"] for i in items]
+        self.assertEqual(len(ids), len(set(ids)), "duplicate item ids")
+        self.assertGreaterEqual(len(items), 40)
+        for item in items:
+            self.assertIn(item["currency"], {"IDR", "USD", "JET"})
+            self.assertGreaterEqual(item["price"], 0)
+            self.assertGreaterEqual(item["unlockLevel"], 1)
+            self.assertGreaterEqual(item["careerRank"], 1)
+            self.assertTrue(item["slot"])
+            if item["tintable"]:
+                self.assertTrue(item["colors"], f"{item['id']} tintable but no colors")
+        self.assertTrue(all(i in ids for i in self.content["starterItems"]))
+
+    def test_quests_achievements_and_rooms_are_complete(self) -> None:
+        quest_ids = [q["id"] for q in self.content["quests"]]
+        self.assertEqual(len(quest_ids), len(set(quest_ids)))
+        self.assertGreaterEqual(len(quest_ids), 20)
+        for quest in self.content["quests"]:
+            self.assertGreater(quest["goal_target"], 0)
+            self.assertIn(quest["period"], {"once", "daily", "weekly", "event"})
+            for key in ("reward_xp", "reward_rupiah", "reward_jet", "career_xp"):
+                self.assertGreaterEqual(quest[key], 0)
+
+        achievement_ids = [a["id"] for a in self.content["achievements"]]
+        self.assertEqual(len(achievement_ids), len(set(achievement_ids)))
+        self.assertGreaterEqual(len(achievement_ids), 10)
+
+        room_ids = {room["id"] for room in self.content["rooms"]}
+        self.assertEqual(room_ids, REQUIRED_ROOMS)
+        for room in self.content["rooms"]:
+            self.assertTrue((ASSETS / room["map"]).exists(), room["map"])
+            self.assertGreaterEqual(room["minRank"], 1)
+
+        self.assertEqual(len(self.content["stocks"]), 8)
+        self.assertEqual({s["currency"] for s in self.content["stocks"]}, {"IDR", "USD"})
+
+        prizes = self.content["dailyPrizes"]
+        self.assertGreaterEqual(len(prizes), 9)
+        self.assertEqual(sum(p["weight"] for p in prizes), 10000)
+        jackpot = next(p for p in prizes if p["key"] == "jackpot")
+        self.assertEqual(jackpot["weight"], 100, "jackpot must be exactly 1%")
+        self.assertIn("rupiah", jackpot["rewards"])
+
+    def test_maps_have_walkable_spawns_and_portals(self) -> None:
+        for room in self.content["rooms"]:
+            data = json.loads((ASSETS / room["map"]).read_text(encoding="utf-8"))
+            w, h = data["width"], data["height"]
+            collision = data.get("collision")
+            if collision:
+                sx, sy = data["spawn"]["x"], data["spawn"]["y"]
+                self.assertEqual(collision[sy][sx], 0, f"{room['id']} spawn is blocked")
+                for portal in data.get("portals", []):
+                    walkable = any(
+                        collision[y][x] == 0
+                        for y in range(max(0, portal["y"] - 1), min(h, portal["y"] + 2))
+                        for x in range(max(0, portal["x"]), min(w, portal["x"] + 2))
+                    )
+                    self.assertTrue(walkable, f"{room['id']} portal {portal['id']} blocked")
+            blocked = {
+                (int(cell[0]), int(cell[1]))
+                for obj in data.get("objects", [])
+                for cell in obj.get("blocked", [])
+            }
+            sx, sy = data["spawn"]["x"], data["spawn"]["y"]
+            self.assertNotIn((sx, sy), blocked, f"{room['id']} spawn under an object")
+
+    def test_official_emblem_is_byte_identical(self) -> None:
+        original = (ASSETS / "brand" / "jasa-marga-emblem-original.png").read_bytes()
+        published = (ASSETS / "brand" / "jasa-marga-emblem.png").read_bytes()
+        self.assertEqual(original, published, "the official emblem must not be re-encoded")
+        self.assertGreater(len(original), 10_000)
+
+    def test_music_is_original_and_custom_midi_is_preserved(self) -> None:
+        bgm = ASSETS / "audio" / "music" / "roadster_theme.wav"
+        self.assertTrue(bgm.exists(), "background music missing")
+        self.assertGreater(bgm.stat().st_size, 100_000)
+        midi = ASSETS / "audio" / "source" / "roadster_custom.midi"
+        self.assertTrue(midi.exists(), "custom MIDI source missing")
+        self.assertEqual(midi.read_bytes()[:4], b"MThd")
+        source_readme = (midi.parent / "README.md").read_text(encoding="utf-8")
+        self.assertIn("original", source_readme.lower())
+        self.assertIn("no vocals", source_readme.lower())
+
+    def test_vendor_assets_and_page_contract(self) -> None:
+        for rel in ("vendor/phaser.min.js", "vendor/supabase.js",
+                    "fonts/silkscreen-400.woff2", "fonts/silkscreen-700.woff2"):
+            self.assertTrue((ASSETS / rel).exists(), rel)
+        html = PAGE.read_text(encoding="utf-8")
+        for marker in ("rpgLoginForm", "rpgCanvas", "rpgCreator", "rpgAudioPop",
+                       "rpgJoystick", "rpgTouchAction", "assets/jetro-rpg/js/rpg-scene.js",
+                       "assets/jetro-rpg/vendor/phaser.min.js"):
+            self.assertIn(marker, html)
+        self.assertNotIn("youtube", html.lower())
+        self.assertNotIn("mars jasa marga", html.lower())
+
+
+class MigrationContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.sql = MIGRATION.read_text(encoding="utf-8")
+
+    def test_rls_is_enabled_for_rpg_tables(self) -> None:
+        tables = re.findall(r"alter table public\.(rpg_\w+) enable row level security", self.sql)
+        self.assertGreaterEqual(len(tables), 30)
+        self.assertIn("rpg_characters", tables)
+        self.assertIn("rpg_inventory", tables)
+        self.assertIn("rpg_private_messages", tables)
+        self.assertIn("rpg_admin_audit", tables)
+
+    def test_economy_and_realtime_rpcs_are_defined_and_granted(self) -> None:
+        for name in ("rpg_bootstrap", "rpg_create_character", "rpg_track",
+                     "rpg_buy_item", "rpg_exchange", "rpg_trade_stock",
+                     "rpg_sync_fx_rate", "rpg_market_refresh", "rpg_set_title",
+                     "rpg_bootstrap", "rpg_daily_status", "rpg_daily_spin",
+                     "rpg_admin_overview", "rpg_admin_set_currency"):
+            self.assertIn(f"function public.{name}", self.sql, name)
+            self.assertRegex(self.sql, rf"grant execute on function public\.{name}\b")
+        self.assertIn("realtime.messages", self.sql)
+        self.assertIn("rpg:room:", self.sql)
+
+    def test_no_real_money_or_secret_material(self) -> None:
+        lowered = self.sql.lower()
+        for forbidden in ("stripe", "midtrans", "xendit", "service_role", "sk_live"):
+            self.assertNotIn(forbidden, lowered)
+        self.assertIn("fiktif", lowered)
+        self.assertIn("usdidr", lowered)
+
+    def test_writes_are_rpc_only(self) -> None:
+        self.assertIn("No direct writes from clients", self.sql)
+        self.assertIn("revoke insert, update, delete on public.%I from authenticated", self.sql)
+        self.assertNotIn("revoke insert, update, delete on all tables in schema public", self.sql)
+
+
+if __name__ == "__main__":
+    unittest.main()

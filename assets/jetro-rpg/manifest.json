@@ -1,0 +1,5623 @@
+{
+  "schemaVersion": 1,
+  "name": "JETRO RPG: Roadster Chronicles",
+  "generatedBy": "scripts/generate_rpg_assets.py",
+  "tile": {
+    "width": 64,
+    "height": 32,
+    "ratio": "2:1"
+  },
+  "character": {
+    "frameWidth": 32,
+    "frameHeight": 48,
+    "anchor": {
+      "x": 16,
+      "y": 45
+    },
+    "directions": [
+      "S",
+      "N",
+      "E",
+      "W"
+    ],
+    "animations": {
+      "idle": {
+        "offset": 0,
+        "frames": 4,
+        "fps": 6
+      },
+      "walk": {
+        "offset": 4,
+        "frames": 8,
+        "fps": 8
+      },
+      "run": {
+        "offset": 12,
+        "frames": 6,
+        "fps": 8
+      },
+      "sit": {
+        "offset": 18,
+        "frames": 2,
+        "fps": 6
+      },
+      "dance": {
+        "offset": 20,
+        "frames": 8,
+        "fps": 8
+      },
+      "wave": {
+        "offset": 28,
+        "frames": 4,
+        "fps": 6
+      },
+      "interact": {
+        "offset": 32,
+        "frames": 4,
+        "fps": 6
+      },
+      "celebrate": {
+        "offset": 36,
+        "frames": 6,
+        "fps": 6
+      },
+      "sad": {
+        "offset": 42,
+        "frames": 4,
+        "fps": 6
+      },
+      "laugh": {
+        "offset": 46,
+        "frames": 4,
+        "fps": 6
+      },
+      "sleep": {
+        "offset": 50,
+        "frames": 2,
+        "fps": 6
+      },
+      "point": {
+        "offset": 52,
+        "frames": 4,
+        "fps": 6
+      },
+      "clap": {
+        "offset": 56,
+        "frames": 4,
+        "fps": 6
+      },
+      "cry": {
+        "offset": 60,
+        "frames": 4,
+        "fps": 6
+      }
+    },
+    "layers": [
+      "back",
+      "base",
+      "bottom",
+      "shoes",
+      "top",
+      "face",
+      "hair",
+      "hat",
+      "face_acc"
+    ]
+  },
+  "assets": [
+    {
+      "key": "base",
+      "file": "characters/atlases/base.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer base/base"
+    },
+    {
+      "key": "face_classic",
+      "file": "characters/atlases/face_classic.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer face/classic"
+    },
+    {
+      "key": "face_round",
+      "file": "characters/atlases/face_round.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer face/round"
+    },
+    {
+      "key": "face_sleepy",
+      "file": "characters/atlases/face_sleepy.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer face/sleepy"
+    },
+    {
+      "key": "face_sharp",
+      "file": "characters/atlases/face_sharp.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer face/sharp"
+    },
+    {
+      "key": "face_friendly",
+      "file": "characters/atlases/face_friendly.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer face/friendly"
+    },
+    {
+      "key": "face_freckles",
+      "file": "characters/atlases/face_freckles.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer face/freckles"
+    },
+    {
+      "key": "hair_short",
+      "file": "characters/atlases/hair_short.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer hair/short"
+    },
+    {
+      "key": "hair_long",
+      "file": "characters/atlases/hair_long.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer hair/long"
+    },
+    {
+      "key": "hair_curly",
+      "file": "characters/atlases/hair_curly.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer hair/curly"
+    },
+    {
+      "key": "hair_wavy",
+      "file": "characters/atlases/hair_wavy.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer hair/wavy"
+    },
+    {
+      "key": "hair_ponytail",
+      "file": "characters/atlases/hair_ponytail.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer hair/ponytail"
+    },
+    {
+      "key": "hair_bob",
+      "file": "characters/atlases/hair_bob.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer hair/bob"
+    },
+    {
+      "key": "hair_spiky",
+      "file": "characters/atlases/hair_spiky.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer hair/spiky"
+    },
+    {
+      "key": "hair_buzz",
+      "file": "characters/atlases/hair_buzz.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer hair/buzz"
+    },
+    {
+      "key": "top_tshirt",
+      "file": "characters/atlases/top_tshirt.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer top/tshirt"
+    },
+    {
+      "key": "top_hoodie",
+      "file": "characters/atlases/top_hoodie.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer top/hoodie"
+    },
+    {
+      "key": "top_jacket",
+      "file": "characters/atlases/top_jacket.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer top/jacket"
+    },
+    {
+      "key": "top_formal",
+      "file": "characters/atlases/top_formal.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer top/formal"
+    },
+    {
+      "key": "top_sweater",
+      "file": "characters/atlases/top_sweater.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer top/sweater"
+    },
+    {
+      "key": "top_sport",
+      "file": "characters/atlases/top_sport.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer top/sport"
+    },
+    {
+      "key": "top_polo",
+      "file": "characters/atlases/top_polo.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer top/polo"
+    },
+    {
+      "key": "top_uniform",
+      "file": "characters/atlases/top_uniform.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer top/uniform"
+    },
+    {
+      "key": "top_executive",
+      "file": "characters/atlases/top_executive.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer top/executive"
+    },
+    {
+      "key": "bottom_jeans",
+      "file": "characters/atlases/bottom_jeans.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer bottom/jeans"
+    },
+    {
+      "key": "bottom_trousers",
+      "file": "characters/atlases/bottom_trousers.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer bottom/trousers"
+    },
+    {
+      "key": "bottom_shorts",
+      "file": "characters/atlases/bottom_shorts.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer bottom/shorts"
+    },
+    {
+      "key": "bottom_skirt",
+      "file": "characters/atlases/bottom_skirt.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer bottom/skirt"
+    },
+    {
+      "key": "bottom_formal",
+      "file": "characters/atlases/bottom_formal.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer bottom/formal"
+    },
+    {
+      "key": "shoes_sneakers",
+      "file": "characters/atlases/shoes_sneakers.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer shoes/sneakers"
+    },
+    {
+      "key": "shoes_formal",
+      "file": "characters/atlases/shoes_formal.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer shoes/formal"
+    },
+    {
+      "key": "shoes_boots",
+      "file": "characters/atlases/shoes_boots.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer shoes/boots"
+    },
+    {
+      "key": "shoes_sandals",
+      "file": "characters/atlases/shoes_sandals.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer shoes/sandals"
+    },
+    {
+      "key": "hat_cap",
+      "file": "characters/atlases/hat_cap.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer hat/cap"
+    },
+    {
+      "key": "hat_beanie",
+      "file": "characters/atlases/hat_beanie.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer hat/beanie"
+    },
+    {
+      "key": "hat_bucket",
+      "file": "characters/atlases/hat_bucket.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer hat/bucket"
+    },
+    {
+      "key": "hat_visor",
+      "file": "characters/atlases/hat_visor.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer hat/visor"
+    },
+    {
+      "key": "face_acc_glasses",
+      "file": "characters/atlases/face_acc_glasses.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer face_acc/glasses"
+    },
+    {
+      "key": "face_acc_sunglasses",
+      "file": "characters/atlases/face_acc_sunglasses.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer face_acc/sunglasses"
+    },
+    {
+      "key": "face_acc_mask",
+      "file": "characters/atlases/face_acc_mask.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer face_acc/mask"
+    },
+    {
+      "key": "back_backpack",
+      "file": "characters/atlases/back_backpack.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer back/backpack"
+    },
+    {
+      "key": "back_satchel",
+      "file": "characters/atlases/back_satchel.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer back/satchel"
+    },
+    {
+      "key": "back_jetpack",
+      "file": "characters/atlases/back_jetpack.png",
+      "category": "character-layer",
+      "frameWidth": 32,
+      "frameHeight": 48,
+      "columns": 16,
+      "frames": 256,
+      "anchor": {
+        "x": 16,
+        "y": 45
+      },
+      "directions": [
+        "S",
+        "N",
+        "E",
+        "W"
+      ],
+      "animations": {
+        "idle": {
+          "offset": 0,
+          "frames": 4,
+          "fps": 6
+        },
+        "walk": {
+          "offset": 4,
+          "frames": 8,
+          "fps": 8
+        },
+        "run": {
+          "offset": 12,
+          "frames": 6,
+          "fps": 8
+        },
+        "sit": {
+          "offset": 18,
+          "frames": 2,
+          "fps": 6
+        },
+        "dance": {
+          "offset": 20,
+          "frames": 8,
+          "fps": 8
+        },
+        "wave": {
+          "offset": 28,
+          "frames": 4,
+          "fps": 6
+        },
+        "interact": {
+          "offset": 32,
+          "frames": 4,
+          "fps": 6
+        },
+        "celebrate": {
+          "offset": 36,
+          "frames": 6,
+          "fps": 6
+        },
+        "sad": {
+          "offset": 42,
+          "frames": 4,
+          "fps": 6
+        },
+        "laugh": {
+          "offset": 46,
+          "frames": 4,
+          "fps": 6
+        },
+        "sleep": {
+          "offset": 50,
+          "frames": 2,
+          "fps": 6
+        },
+        "point": {
+          "offset": 52,
+          "frames": 4,
+          "fps": 6
+        },
+        "clap": {
+          "offset": 56,
+          "frames": 4,
+          "fps": 6
+        },
+        "cry": {
+          "offset": 60,
+          "frames": 4,
+          "fps": 6
+        }
+      },
+      "transparent": true,
+      "version": 1,
+      "usage": "Avatar layer back/jetpack"
+    },
+    {
+      "key": "portrait_1",
+      "file": "characters/portraits/portrait_1.png",
+      "category": "portrait",
+      "width": 128,
+      "height": 192,
+      "transparent": true,
+      "version": 1,
+      "usage": "Character creator preset preview"
+    },
+    {
+      "key": "portrait_2",
+      "file": "characters/portraits/portrait_2.png",
+      "category": "portrait",
+      "width": 128,
+      "height": 192,
+      "transparent": true,
+      "version": 1,
+      "usage": "Character creator preset preview"
+    },
+    {
+      "key": "portrait_3",
+      "file": "characters/portraits/portrait_3.png",
+      "category": "portrait",
+      "width": 128,
+      "height": 192,
+      "transparent": true,
+      "version": 1,
+      "usage": "Character creator preset preview"
+    },
+    {
+      "key": "portrait_4",
+      "file": "characters/portraits/portrait_4.png",
+      "category": "portrait",
+      "width": 128,
+      "height": 192,
+      "transparent": true,
+      "version": 1,
+      "usage": "Character creator preset preview"
+    },
+    {
+      "key": "portrait_5",
+      "file": "characters/portraits/portrait_5.png",
+      "category": "portrait",
+      "width": 128,
+      "height": 192,
+      "transparent": true,
+      "version": 1,
+      "usage": "Character creator preset preview"
+    },
+    {
+      "key": "portrait_6",
+      "file": "characters/portraits/portrait_6.png",
+      "category": "portrait",
+      "width": 128,
+      "height": 192,
+      "transparent": true,
+      "version": 1,
+      "usage": "Character creator preset preview"
+    },
+    {
+      "key": "portrait_7",
+      "file": "characters/portraits/portrait_7.png",
+      "category": "portrait",
+      "width": 128,
+      "height": 192,
+      "transparent": true,
+      "version": 1,
+      "usage": "Character creator preset preview"
+    },
+    {
+      "key": "portrait_8",
+      "file": "characters/portraits/portrait_8.png",
+      "category": "portrait",
+      "width": 128,
+      "height": 192,
+      "transparent": true,
+      "version": 1,
+      "usage": "Character creator preset preview"
+    },
+    {
+      "key": "ground",
+      "file": "environments/tilesets/ground.png",
+      "category": "tileset",
+      "tileWidth": 64,
+      "tileHeight": 32,
+      "columns": 4,
+      "rows": 4,
+      "tiles": 16,
+      "transparent": true,
+      "version": 1,
+      "usage": "Ground tile atlas"
+    },
+    {
+      "key": "hq_building",
+      "file": "environments/buildings/hq_building.png",
+      "category": "environment-object",
+      "width": 880,
+      "height": 580,
+      "transparent": true,
+      "anchor": {
+        "x": 440,
+        "y": 572
+      },
+      "renderScale": 1.0,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "academy_building",
+      "file": "environments/buildings/academy_building.png",
+      "category": "environment-object",
+      "width": 380,
+      "height": 340,
+      "transparent": true,
+      "anchor": {
+        "x": 190,
+        "y": 332
+      },
+      "renderScale": 1.0,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "guild_building",
+      "file": "environments/buildings/guild_building.png",
+      "category": "environment-object",
+      "width": 380,
+      "height": 340,
+      "transparent": true,
+      "anchor": {
+        "x": 190,
+        "y": 332
+      },
+      "renderScale": 1.0,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "shopping_building",
+      "file": "environments/buildings/shopping_building.png",
+      "category": "environment-object",
+      "width": 380,
+      "height": 340,
+      "transparent": true,
+      "anchor": {
+        "x": 190,
+        "y": 332
+      },
+      "renderScale": 1.0,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "arcade_building",
+      "file": "environments/buildings/arcade_building.png",
+      "category": "environment-object",
+      "width": 380,
+      "height": 340,
+      "transparent": true,
+      "anchor": {
+        "x": 190,
+        "y": 332
+      },
+      "renderScale": 1.0,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "legends_building",
+      "file": "environments/buildings/legends_building.png",
+      "category": "environment-object",
+      "width": 380,
+      "height": 340,
+      "transparent": true,
+      "anchor": {
+        "x": 190,
+        "y": 332
+      },
+      "renderScale": 1.0,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "tree_a",
+      "file": "environments/vegetation/tree_a.png",
+      "category": "environment-object",
+      "width": 112,
+      "height": 142,
+      "transparent": true,
+      "anchor": {
+        "x": 56,
+        "y": 134
+      },
+      "renderScale": 1.0,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "tree_b",
+      "file": "environments/vegetation/tree_b.png",
+      "category": "environment-object",
+      "width": 112,
+      "height": 142,
+      "transparent": true,
+      "anchor": {
+        "x": 56,
+        "y": 134
+      },
+      "renderScale": 1.0,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "tree_c",
+      "file": "environments/vegetation/tree_c.png",
+      "category": "environment-object",
+      "width": 112,
+      "height": 142,
+      "transparent": true,
+      "anchor": {
+        "x": 56,
+        "y": 134
+      },
+      "renderScale": 1.0,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "flowerbed",
+      "file": "environments/vegetation/flowerbed.png",
+      "category": "environment-object",
+      "width": 150,
+      "height": 86,
+      "transparent": true,
+      "anchor": {
+        "x": 75,
+        "y": 78
+      },
+      "renderScale": 0.86,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "planter",
+      "file": "environments/vegetation/planter.png",
+      "category": "environment-object",
+      "width": 100,
+      "height": 78,
+      "transparent": true,
+      "anchor": {
+        "x": 50,
+        "y": 70
+      },
+      "renderScale": 0.88,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "bench",
+      "file": "environments/furniture/bench.png",
+      "category": "environment-object",
+      "width": 150,
+      "height": 92,
+      "transparent": true,
+      "anchor": {
+        "x": 75,
+        "y": 84
+      },
+      "renderScale": 0.84,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "streetlight",
+      "file": "environments/decorations/streetlight.png",
+      "category": "environment-object",
+      "width": 72,
+      "height": 154,
+      "transparent": true,
+      "anchor": {
+        "x": 36,
+        "y": 146
+      },
+      "renderScale": 0.9,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "fountain",
+      "file": "environments/decorations/fountain.png",
+      "category": "environment-object",
+      "width": 330,
+      "height": 225,
+      "transparent": true,
+      "anchor": {
+        "x": 165,
+        "y": 217
+      },
+      "renderScale": 0.72,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "info_board",
+      "file": "environments/decorations/info_board.png",
+      "category": "environment-object",
+      "width": 200,
+      "height": 170,
+      "transparent": true,
+      "anchor": {
+        "x": 100,
+        "y": 104
+      },
+      "renderScale": 0.8,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "photo_spot",
+      "file": "environments/decorations/photo_spot.png",
+      "category": "environment-object",
+      "width": 230,
+      "height": 224,
+      "transparent": true,
+      "anchor": {
+        "x": 115,
+        "y": 128
+      },
+      "renderScale": 0.82,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "monument",
+      "file": "environments/decorations/monument.png",
+      "category": "environment-object",
+      "width": 260,
+      "height": 250,
+      "transparent": true,
+      "anchor": {
+        "x": 130,
+        "y": 150
+      },
+      "renderScale": 0.86,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "hq_kiosk",
+      "file": "environments/decorations/hq_kiosk.png",
+      "category": "environment-object",
+      "width": 130,
+      "height": 160,
+      "transparent": true,
+      "anchor": {
+        "x": 65,
+        "y": 92
+      },
+      "renderScale": 0.86,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "memories_arch",
+      "file": "environments/decorations/memories_arch.png",
+      "category": "environment-object",
+      "width": 190,
+      "height": 206,
+      "transparent": true,
+      "anchor": {
+        "x": 95,
+        "y": 168
+      },
+      "renderScale": 0.86,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "toll_gate_mini",
+      "file": "environments/decorations/toll_gate_mini.png",
+      "category": "environment-object",
+      "width": 380,
+      "height": 300,
+      "transparent": true,
+      "anchor": {
+        "x": 190,
+        "y": 176
+      },
+      "renderScale": 0.62,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "crosswalk_decal",
+      "file": "environments/decorations/crosswalk_decal.png",
+      "category": "environment-object",
+      "width": 400,
+      "height": 230,
+      "transparent": true,
+      "anchor": {
+        "x": 200,
+        "y": 116
+      },
+      "renderScale": 1.0,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "highway_sign",
+      "file": "environments/decorations/highway_sign.png",
+      "category": "environment-object",
+      "width": 180,
+      "height": 170,
+      "transparent": true,
+      "anchor": {
+        "x": 90,
+        "y": 156
+      },
+      "renderScale": 0.9,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "roadster_marker",
+      "file": "environments/decorations/roadster_marker.png",
+      "category": "environment-object",
+      "width": 150,
+      "height": 78,
+      "transparent": true,
+      "anchor": {
+        "x": 75,
+        "y": 70
+      },
+      "renderScale": 1.0,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "cafe",
+      "file": "environments/buildings/cafe.png",
+      "category": "environment-object",
+      "width": 260,
+      "height": 220,
+      "transparent": true,
+      "anchor": {
+        "x": 130,
+        "y": 120
+      },
+      "renderScale": 1.0,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "cafe_table",
+      "file": "environments/furniture/cafe_table.png",
+      "category": "environment-object",
+      "width": 100,
+      "height": 86,
+      "transparent": true,
+      "anchor": {
+        "x": 50,
+        "y": 50
+      },
+      "renderScale": 0.9,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "desk",
+      "file": "environments/furniture/desk.png",
+      "category": "environment-object",
+      "width": 112,
+      "height": 92,
+      "transparent": true,
+      "anchor": {
+        "x": 56,
+        "y": 48
+      },
+      "renderScale": 0.82,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "chair",
+      "file": "environments/furniture/chair.png",
+      "category": "environment-object",
+      "width": 64,
+      "height": 86,
+      "transparent": true,
+      "anchor": {
+        "x": 32,
+        "y": 48
+      },
+      "renderScale": 0.82,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "whiteboard",
+      "file": "environments/furniture/whiteboard.png",
+      "category": "environment-object",
+      "width": 200,
+      "height": 140,
+      "transparent": true,
+      "anchor": {
+        "x": 100,
+        "y": 82
+      },
+      "renderScale": 0.76,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "projector",
+      "file": "environments/furniture/projector.png",
+      "category": "environment-object",
+      "width": 96,
+      "height": 92,
+      "transparent": true,
+      "anchor": {
+        "x": 48,
+        "y": 50
+      },
+      "renderScale": 1.0,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "computer",
+      "file": "environments/furniture/computer.png",
+      "category": "environment-object",
+      "width": 92,
+      "height": 92,
+      "transparent": true,
+      "anchor": {
+        "x": 46,
+        "y": 50
+      },
+      "renderScale": 1.0,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "bookshelf",
+      "file": "environments/furniture/bookshelf.png",
+      "category": "environment-object",
+      "width": 110,
+      "height": 156,
+      "transparent": true,
+      "anchor": {
+        "x": 55,
+        "y": 76
+      },
+      "renderScale": 0.8,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "shop_counter",
+      "file": "environments/furniture/shop_counter.png",
+      "category": "environment-object",
+      "width": 210,
+      "height": 130,
+      "transparent": true,
+      "anchor": {
+        "x": 105,
+        "y": 64
+      },
+      "renderScale": 0.78,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "display_window",
+      "file": "environments/furniture/display_window.png",
+      "category": "environment-object",
+      "width": 170,
+      "height": 170,
+      "transparent": true,
+      "anchor": {
+        "x": 85,
+        "y": 94
+      },
+      "renderScale": 0.76,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "mannequin",
+      "file": "environments/furniture/mannequin.png",
+      "category": "environment-object",
+      "width": 70,
+      "height": 126,
+      "transparent": true,
+      "anchor": {
+        "x": 35,
+        "y": 62
+      },
+      "renderScale": 0.84,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "meeting_table",
+      "file": "environments/furniture/meeting_table.png",
+      "category": "environment-object",
+      "width": 220,
+      "height": 140,
+      "transparent": true,
+      "anchor": {
+        "x": 110,
+        "y": 66
+      },
+      "renderScale": 0.8,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "bulletin_board",
+      "file": "environments/furniture/bulletin_board.png",
+      "category": "environment-object",
+      "width": 200,
+      "height": 150,
+      "transparent": true,
+      "anchor": {
+        "x": 100,
+        "y": 86
+      },
+      "renderScale": 0.76,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "emblem_banner",
+      "file": "environments/decorations/emblem_banner.png",
+      "category": "environment-object",
+      "width": 96,
+      "height": 190,
+      "transparent": true,
+      "anchor": {
+        "x": 48,
+        "y": 164
+      },
+      "renderScale": 0.9,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "arcade_machine",
+      "file": "environments/furniture/arcade_machine.png",
+      "category": "environment-object",
+      "width": 110,
+      "height": 174,
+      "transparent": true,
+      "anchor": {
+        "x": 55,
+        "y": 84
+      },
+      "renderScale": 0.8,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "scoreboard",
+      "file": "environments/furniture/scoreboard.png",
+      "category": "environment-object",
+      "width": 220,
+      "height": 140,
+      "transparent": true,
+      "anchor": {
+        "x": 110,
+        "y": 80
+      },
+      "renderScale": 0.76,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "stool",
+      "file": "environments/furniture/stool.png",
+      "category": "environment-object",
+      "width": 58,
+      "height": 76,
+      "transparent": true,
+      "anchor": {
+        "x": 29,
+        "y": 44
+      },
+      "renderScale": 0.9,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "trophy_case",
+      "file": "environments/furniture/trophy_case.png",
+      "category": "environment-object",
+      "width": 130,
+      "height": 176,
+      "transparent": true,
+      "anchor": {
+        "x": 65,
+        "y": 84
+      },
+      "renderScale": 0.8,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "photo_frame",
+      "file": "environments/furniture/photo_frame.png",
+      "category": "environment-object",
+      "width": 150,
+      "height": 150,
+      "transparent": true,
+      "anchor": {
+        "x": 75,
+        "y": 84
+      },
+      "renderScale": 0.76,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "achievement_wall",
+      "file": "environments/furniture/achievement_wall.png",
+      "category": "environment-object",
+      "width": 210,
+      "height": 140,
+      "transparent": true,
+      "anchor": {
+        "x": 105,
+        "y": 80
+      },
+      "renderScale": 0.76,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "indoor_plant",
+      "file": "environments/vegetation/indoor_plant.png",
+      "category": "environment-object",
+      "width": 74,
+      "height": 104,
+      "transparent": true,
+      "anchor": {
+        "x": 37,
+        "y": 56
+      },
+      "renderScale": 0.86,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "memory_plaque",
+      "file": "environments/decorations/memory_plaque.png",
+      "category": "environment-object",
+      "width": 170,
+      "height": 140,
+      "transparent": true,
+      "anchor": {
+        "x": 85,
+        "y": 80
+      },
+      "renderScale": 0.78,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "elevator",
+      "file": "environments/furniture/elevator.png",
+      "category": "environment-object",
+      "width": 150,
+      "height": 220,
+      "transparent": true,
+      "anchor": {
+        "x": 75,
+        "y": 118
+      },
+      "renderScale": 0.82,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "reception_desk",
+      "file": "environments/furniture/reception_desk.png",
+      "category": "environment-object",
+      "width": 180,
+      "height": 110,
+      "transparent": true,
+      "anchor": {
+        "x": 90,
+        "y": 54
+      },
+      "renderScale": 0.82,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "boardroom_table",
+      "file": "environments/furniture/boardroom_table.png",
+      "category": "environment-object",
+      "width": 250,
+      "height": 150,
+      "transparent": true,
+      "anchor": {
+        "x": 125,
+        "y": 70
+      },
+      "renderScale": 0.8,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "executive_chair",
+      "file": "environments/furniture/executive_chair.png",
+      "category": "environment-object",
+      "width": 92,
+      "height": 130,
+      "transparent": true,
+      "anchor": {
+        "x": 46,
+        "y": 64
+      },
+      "renderScale": 0.82,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "podium",
+      "file": "environments/furniture/podium.png",
+      "category": "environment-object",
+      "width": 110,
+      "height": 150,
+      "transparent": true,
+      "anchor": {
+        "x": 55,
+        "y": 80
+      },
+      "renderScale": 0.85,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "report_wall",
+      "file": "environments/furniture/report_wall.png",
+      "category": "environment-object",
+      "width": 210,
+      "height": 140,
+      "transparent": true,
+      "anchor": {
+        "x": 105,
+        "y": 80
+      },
+      "renderScale": 0.76,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "dirut_desk",
+      "file": "environments/furniture/dirut_desk.png",
+      "category": "environment-object",
+      "width": 220,
+      "height": 150,
+      "transparent": true,
+      "anchor": {
+        "x": 110,
+        "y": 72
+      },
+      "renderScale": 0.8,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "sofa",
+      "file": "environments/furniture/sofa.png",
+      "category": "environment-object",
+      "width": 160,
+      "height": 100,
+      "transparent": true,
+      "anchor": {
+        "x": 80,
+        "y": 52
+      },
+      "renderScale": 0.78,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "org_chart_board",
+      "file": "environments/furniture/org_chart_board.png",
+      "category": "environment-object",
+      "width": 250,
+      "height": 160,
+      "transparent": true,
+      "anchor": {
+        "x": 125,
+        "y": 88
+      },
+      "renderScale": 0.76,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "coffee_machine",
+      "file": "environments/furniture/coffee_machine.png",
+      "category": "environment-object",
+      "width": 90,
+      "height": 130,
+      "transparent": true,
+      "anchor": {
+        "x": 45,
+        "y": 70
+      },
+      "renderScale": 0.82,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "jasa_marga_emblem",
+      "file": "brand/jasa-marga-emblem.png",
+      "category": "brand",
+      "source": "brand/jasa-marga-emblem-original.png",
+      "width": 833,
+      "height": 839,
+      "transparent": true,
+      "modified": false,
+      "version": 1,
+      "usage": "Official Jasa Marga emblem. Never recolour or redraw."
+    },
+    {
+      "key": "icon_coin",
+      "file": "ui/icons/coin.png",
+      "category": "ui-icon",
+      "width": 24,
+      "height": 24,
+      "transparent": true,
+      "version": 1,
+      "usage": "HUD and panel icon"
+    },
+    {
+      "key": "icon_exp",
+      "file": "ui/icons/exp.png",
+      "category": "ui-icon",
+      "width": 24,
+      "height": 24,
+      "transparent": true,
+      "version": 1,
+      "usage": "HUD and panel icon"
+    },
+    {
+      "key": "icon_quest",
+      "file": "ui/icons/quest.png",
+      "category": "ui-icon",
+      "width": 24,
+      "height": 24,
+      "transparent": true,
+      "version": 1,
+      "usage": "HUD and panel icon"
+    },
+    {
+      "key": "icon_achievement",
+      "file": "ui/icons/achievement.png",
+      "category": "ui-icon",
+      "width": 24,
+      "height": 24,
+      "transparent": true,
+      "version": 1,
+      "usage": "HUD and panel icon"
+    },
+    {
+      "key": "icon_guild",
+      "file": "ui/icons/guild.png",
+      "category": "ui-icon",
+      "width": 24,
+      "height": 24,
+      "transparent": true,
+      "version": 1,
+      "usage": "HUD and panel icon"
+    },
+    {
+      "key": "icon_chat",
+      "file": "ui/icons/chat.png",
+      "category": "ui-icon",
+      "width": 24,
+      "height": 24,
+      "transparent": true,
+      "version": 1,
+      "usage": "HUD and panel icon"
+    },
+    {
+      "key": "icon_emote",
+      "file": "ui/icons/emote.png",
+      "category": "ui-icon",
+      "width": 24,
+      "height": 24,
+      "transparent": true,
+      "version": 1,
+      "usage": "HUD and panel icon"
+    },
+    {
+      "key": "icon_inventory",
+      "file": "ui/icons/inventory.png",
+      "category": "ui-icon",
+      "width": 24,
+      "height": 24,
+      "transparent": true,
+      "version": 1,
+      "usage": "HUD and panel icon"
+    },
+    {
+      "key": "icon_settings",
+      "file": "ui/icons/settings.png",
+      "category": "ui-icon",
+      "width": 24,
+      "height": 24,
+      "transparent": true,
+      "version": 1,
+      "usage": "HUD and panel icon"
+    },
+    {
+      "key": "icon_location",
+      "file": "ui/icons/location.png",
+      "category": "ui-icon",
+      "width": 24,
+      "height": 24,
+      "transparent": true,
+      "version": 1,
+      "usage": "HUD and panel icon"
+    },
+    {
+      "key": "icon_star",
+      "file": "ui/icons/star.png",
+      "category": "ui-icon",
+      "width": 24,
+      "height": 24,
+      "transparent": true,
+      "version": 1,
+      "usage": "HUD and panel icon"
+    },
+    {
+      "key": "icon_wifi",
+      "file": "ui/icons/wifi.png",
+      "category": "ui-icon",
+      "width": 24,
+      "height": 24,
+      "transparent": true,
+      "version": 1,
+      "usage": "HUD and panel icon"
+    },
+    {
+      "key": "icon_close",
+      "file": "ui/icons/close.png",
+      "category": "ui-icon",
+      "width": 24,
+      "height": 24,
+      "transparent": true,
+      "version": 1,
+      "usage": "HUD and panel icon"
+    },
+    {
+      "key": "icon_check",
+      "file": "ui/icons/check.png",
+      "category": "ui-icon",
+      "width": 24,
+      "height": 24,
+      "transparent": true,
+      "version": 1,
+      "usage": "HUD and panel icon"
+    },
+    {
+      "key": "division_bisnis",
+      "file": "ui/icons/division_bisnis.png",
+      "category": "division-emblem",
+      "width": 48,
+      "height": 48,
+      "transparent": true,
+      "version": 1,
+      "usage": "Division and guild badge"
+    },
+    {
+      "key": "division_bisnis-support",
+      "file": "ui/icons/division_bisnis-support.png",
+      "category": "division-emblem",
+      "width": 48,
+      "height": 48,
+      "transparent": true,
+      "version": 1,
+      "usage": "Division and guild badge"
+    },
+    {
+      "key": "division_finance",
+      "file": "ui/icons/division_finance.png",
+      "category": "division-emblem",
+      "width": 48,
+      "height": 48,
+      "transparent": true,
+      "version": 1,
+      "usage": "Division and guild badge"
+    },
+    {
+      "key": "division_risk",
+      "file": "ui/icons/division_risk.png",
+      "category": "division-emblem",
+      "width": 48,
+      "height": 48,
+      "transparent": true,
+      "version": 1,
+      "usage": "Division and guild badge"
+    },
+    {
+      "key": "division_it",
+      "file": "ui/icons/division_it.png",
+      "category": "division-emblem",
+      "width": 48,
+      "height": 48,
+      "transparent": true,
+      "version": 1,
+      "usage": "Division and guild badge"
+    },
+    {
+      "key": "division_operation",
+      "file": "ui/icons/division_operation.png",
+      "category": "division-emblem",
+      "width": 48,
+      "height": 48,
+      "transparent": true,
+      "version": 1,
+      "usage": "Division and guild badge"
+    },
+    {
+      "key": "division_engineering",
+      "file": "ui/icons/division_engineering.png",
+      "category": "division-emblem",
+      "width": 48,
+      "height": 48,
+      "transparent": true,
+      "version": 1,
+      "usage": "Division and guild badge"
+    },
+    {
+      "key": "division_hukum",
+      "file": "ui/icons/division_hukum.png",
+      "category": "division-emblem",
+      "width": 48,
+      "height": 48,
+      "transparent": true,
+      "version": 1,
+      "usage": "Division and guild badge"
+    },
+    {
+      "key": "division_marcomm",
+      "file": "ui/icons/division_marcomm.png",
+      "category": "division-emblem",
+      "width": 48,
+      "height": 48,
+      "transparent": true,
+      "version": 1,
+      "usage": "Division and guild badge"
+    },
+    {
+      "key": "division_central",
+      "file": "ui/icons/division_central.png",
+      "category": "division-emblem",
+      "width": 48,
+      "height": 48,
+      "transparent": true,
+      "version": 1,
+      "usage": "Division and guild badge"
+    },
+    {
+      "key": "panel_corner",
+      "file": "ui/panels/corner.png",
+      "category": "ui-panel",
+      "width": 48,
+      "height": 48,
+      "transparent": true,
+      "version": 1,
+      "usage": "Decorative panel corner"
+    },
+    {
+      "key": "effect_sparkle",
+      "file": "effects/sparkle.png",
+      "category": "effect",
+      "width": 192,
+      "height": 64,
+      "frames": 4,
+      "transparent": true,
+      "version": 1,
+      "usage": "Cosmetic and level-up effect"
+    },
+    {
+      "key": "effect_levelup",
+      "file": "effects/levelup.png",
+      "category": "effect",
+      "width": 256,
+      "height": 128,
+      "frames": 1,
+      "transparent": true,
+      "version": 1,
+      "usage": "Cosmetic and level-up effect"
+    },
+    {
+      "key": "ui_click",
+      "file": "audio/effects/ui_click.wav",
+      "category": "audio",
+      "duration": 0.05,
+      "loop": false,
+      "original": true,
+      "version": 1,
+      "usage": "UI button click"
+    },
+    {
+      "key": "footstep",
+      "file": "audio/effects/footstep.wav",
+      "category": "audio",
+      "duration": 0.05,
+      "loop": false,
+      "original": true,
+      "version": 1,
+      "usage": "Character footstep"
+    },
+    {
+      "key": "quest_complete",
+      "file": "audio/effects/quest_complete.wav",
+      "category": "audio",
+      "duration": 0.36,
+      "loop": false,
+      "original": true,
+      "version": 1,
+      "usage": "Quest completion"
+    },
+    {
+      "key": "level_up",
+      "file": "audio/effects/level_up.wav",
+      "category": "audio",
+      "duration": 0.54,
+      "loop": false,
+      "original": true,
+      "version": 1,
+      "usage": "Level up"
+    },
+    {
+      "key": "purchase",
+      "file": "audio/effects/purchase.wav",
+      "category": "audio",
+      "duration": 0.15,
+      "loop": false,
+      "original": true,
+      "version": 1,
+      "usage": "Item purchase"
+    },
+    {
+      "key": "equip",
+      "file": "audio/effects/equip.wav",
+      "category": "audio",
+      "duration": 0.12,
+      "loop": false,
+      "original": true,
+      "version": 1,
+      "usage": "Item equip"
+    },
+    {
+      "key": "chat",
+      "file": "audio/effects/chat.wav",
+      "category": "audio",
+      "duration": 0.06,
+      "loop": false,
+      "original": true,
+      "version": 1,
+      "usage": "Chat notification"
+    },
+    {
+      "key": "emote",
+      "file": "audio/effects/emote.wav",
+      "category": "audio",
+      "duration": 0.16,
+      "loop": false,
+      "original": true,
+      "version": 1,
+      "usage": "Emote"
+    },
+    {
+      "key": "city",
+      "file": "audio/ambient/city.wav",
+      "category": "audio",
+      "duration": 10.0,
+      "loop": true,
+      "original": true,
+      "version": 1,
+      "usage": "Ambient loop"
+    },
+    {
+      "key": "academy",
+      "file": "audio/ambient/academy.wav",
+      "category": "audio",
+      "duration": 8.0,
+      "loop": true,
+      "original": true,
+      "version": 1,
+      "usage": "Ambient loop"
+    },
+    {
+      "key": "guild",
+      "file": "audio/ambient/guild.wav",
+      "category": "audio",
+      "duration": 8.0,
+      "loop": true,
+      "original": true,
+      "version": 1,
+      "usage": "Ambient loop"
+    },
+    {
+      "key": "shopping",
+      "file": "audio/ambient/shopping.wav",
+      "category": "audio",
+      "duration": 8.0,
+      "loop": true,
+      "original": true,
+      "version": 1,
+      "usage": "Ambient loop"
+    },
+    {
+      "key": "arcade",
+      "file": "audio/ambient/arcade.wav",
+      "category": "audio",
+      "duration": 8.0,
+      "loop": true,
+      "original": true,
+      "version": 1,
+      "usage": "Ambient loop"
+    },
+    {
+      "key": "legends",
+      "file": "audio/ambient/legends.wav",
+      "category": "audio",
+      "duration": 8.0,
+      "loop": true,
+      "original": true,
+      "version": 1,
+      "usage": "Ambient loop"
+    },
+    {
+      "key": "executive",
+      "file": "audio/ambient/executive.wav",
+      "category": "audio",
+      "duration": 8.0,
+      "loop": true,
+      "original": true,
+      "version": 1,
+      "usage": "Ambient loop"
+    },
+    {
+      "key": "roadster_theme",
+      "file": "audio/music/roadster_theme.wav",
+      "category": "audio",
+      "duration": 73.77,
+      "loop": true,
+      "original": true,
+      "version": 1,
+      "usage": "8-bit instrumental arrangement of the user's original composition (no vocals)"
+    },
+    {
+      "key": "music_roadster_custom",
+      "file": "audio/music/roadster_theme.wav",
+      "category": "music",
+      "duration": 73.77,
+      "loop": true,
+      "original": true,
+      "source": "audio/source/roadster_custom.midi",
+      "version": 1,
+      "usage": "User-supplied original song, arranged as an 8-bit instrumental"
+    },
+    {
+      "key": "map_plaza",
+      "file": "environments/maps/plaza.json",
+      "category": "map",
+      "width": 44,
+      "height": 36,
+      "tileWidth": 64,
+      "tileHeight": 32,
+      "version": 1,
+      "usage": "Isometric room tilemap and interactions"
+    },
+    {
+      "key": "map_academy",
+      "file": "environments/maps/academy.json",
+      "category": "map",
+      "width": 30,
+      "height": 24,
+      "tileWidth": 64,
+      "tileHeight": 32,
+      "version": 1,
+      "usage": "Isometric room tilemap and interactions"
+    },
+    {
+      "key": "map_guild",
+      "file": "environments/maps/guild.json",
+      "category": "map",
+      "width": 30,
+      "height": 24,
+      "tileWidth": 64,
+      "tileHeight": 32,
+      "version": 1,
+      "usage": "Isometric room tilemap and interactions"
+    },
+    {
+      "key": "map_shopping",
+      "file": "environments/maps/shopping.json",
+      "category": "map",
+      "width": 30,
+      "height": 24,
+      "tileWidth": 64,
+      "tileHeight": 32,
+      "version": 1,
+      "usage": "Isometric room tilemap and interactions"
+    },
+    {
+      "key": "map_arcade",
+      "file": "environments/maps/arcade.json",
+      "category": "map",
+      "width": 26,
+      "height": 22,
+      "tileWidth": 64,
+      "tileHeight": 32,
+      "version": 1,
+      "usage": "Isometric room tilemap and interactions"
+    },
+    {
+      "key": "map_legends",
+      "file": "environments/maps/legends.json",
+      "category": "map",
+      "width": 26,
+      "height": 22,
+      "tileWidth": 64,
+      "tileHeight": 32,
+      "version": 1,
+      "usage": "Isometric room tilemap and interactions"
+    },
+    {
+      "key": "map_hq_lobby",
+      "file": "environments/maps/hq_lobby.json",
+      "category": "map",
+      "width": 30,
+      "height": 24,
+      "tileWidth": 64,
+      "tileHeight": 32,
+      "version": 1,
+      "usage": "Isometric room tilemap and interactions"
+    },
+    {
+      "key": "map_executive",
+      "file": "environments/maps/executive.json",
+      "category": "map",
+      "width": 32,
+      "height": 26,
+      "tileWidth": 64,
+      "tileHeight": 32,
+      "version": 1,
+      "usage": "Isometric room tilemap and interactions"
+    },
+    {
+      "key": "map_dirut",
+      "file": "environments/maps/dirut.json",
+      "category": "map",
+      "width": 28,
+      "height": 22,
+      "tileWidth": 64,
+      "tileHeight": 32,
+      "version": 1,
+      "usage": "Isometric room tilemap and interactions"
+    }
+  ]
+}

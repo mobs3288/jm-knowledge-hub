@@ -38,6 +38,8 @@ jobs:
         run: python -m unittest discover -s tests/unit -p "test_*.py" -v
       - name: Run site structure unit tests
         run: node --test tests/unit/structure.test.mjs
+      - name: Audit JETRO RPG map collision and placement
+        run: python scripts/audit_rpg_world.py
       - name: Run Runner tracking unit tests
         run: node --test tests/unit/runner.test.mjs
       - name: Check Runner feature flow
@@ -68,6 +70,25 @@ jobs:
           test -f dist/capsule.html
           test -f dist/css/capsule.css
           test -f dist/js/capsule.js
+          test -f dist/rpg.html
+          test -f dist/css/rpg.css
+          test -f dist/js/rpg.js
+          test -f dist/assets/jetro-rpg/js/rpg-api.js
+          test -f dist/assets/jetro-rpg/js/rpg-scene.js
+          test -f dist/assets/jetro-rpg/js/rpg-ui.js
+          test -f dist/assets/jetro-rpg/js/rpg-avatar.js
+          test -f dist/assets/jetro-rpg/js/rpg-audio.js
+          test -f dist/assets/jetro-rpg/rpg-admin.js
+          test -f dist/assets/jetro-rpg/content.json
+          test -f dist/assets/jetro-rpg/manifest.json
+          test -f dist/assets/jetro-rpg/brand/jasa-marga-emblem.png
+          test -f dist/assets/jetro-rpg/vendor/phaser.min.js
+          test -f dist/assets/jetro-rpg/vendor/supabase.js
+          test -f dist/assets/jetro-rpg/audio/music/roadster_theme.wav
+          test -f dist/assets/jetro-rpg/audio/source/roadster_custom.midi
+          test -f dist/assets/jetro-rpg/audio/source/README.md
+          grep -q "JETRO RPG" dist/rpg.html
+          grep -q "JETRO RPG" dist/admin.html
           test -f dist/assets/time-capsule.js
           test -f dist/assets/time-capsule-admin.js
           grep -q "Jetro Time Capsule" dist/capsule.html
