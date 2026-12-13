@@ -1667,9 +1667,15 @@ def paint(grid, x0, y0, x1, y1, tile):
             grid[y][x] = TILE_ID[tile]
 
 
+NONBLOCKING_DECOR = {
+    "bench", "streetlight", "planter", "flowerbed", "photo_spot",
+    "info_board", "roadster_marker", "crosswalk_decal",
+}
+
+
 def obj(id_, asset, x, y, w=1, h=1, **extra):
     row = {"id": id_, "asset": asset, "x": x, "y": y, "w": w, "h": h, "blocked": []}
-    if w and h:
+    if w and h and asset not in NONBLOCKING_DECOR:
         for yy in range(y, y + h):
             for xx in range(x, x + w):
                 row["blocked"].append([xx, yy])
@@ -1830,7 +1836,7 @@ def build_plaza():
     # The rendered building is the office slab; the white apron in front is
     # walkable plaza. Blocking the full 18x7 base pushed an invisible wall
     # several tiles into the plaza.
-    hq["blocked"] = [[x, y] for y in range(8, 12) for x in range(22, 38)]
+    hq["blocked"] = [[x, y] for y in range(8, 11) for x in range(23, 37)]
     objects.append(hq)
     objects.append(obj("monument", "monument", 17, 21, 3, 2, interactive={
         "type": "monument", "title": "Monumen Jasa Marga",
@@ -1849,9 +1855,11 @@ def build_plaza():
     objects.append(obj("kiosk", "hq_kiosk", 16, 15, 1, 1, interactive={
         "type": "hq_info", "title": "HQ Information", "text": "Informasi Jasa Marga Headquarters dan Jetro City.",
     }))
-    objects.append(obj("fountain", "fountain", 29, 24, 3, 2, interactive={
+    fountain = obj("fountain", "fountain", 29, 24, 3, 2, interactive={
         "type": "fountain", "title": "Fountain Plaza", "text": "Air mancur ikonik Jetro Plaza.",
-    }))
+    })
+    fountain["blocked"] = [[30, 24], [31, 24], [30, 25], [31, 25]]
+    objects.append(fountain)
     objects.append(obj("gather_marker", "roadster_marker", 15, 23, 0, 0, interactive={
         "type": "gather", "title": "Roadster Gathering Area", "text": "Area berkumpul Roadster. Emote, ngobrol, dan foto bersama.",
     }))

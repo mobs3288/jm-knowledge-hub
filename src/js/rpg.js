@@ -340,8 +340,10 @@
     NS.ui.toast(state.settings.debug ? "Debug overlay aktif. FPS dan collision terlihat." : "Debug overlay dimatikan.", "info");
   }
 
+  let realtimeConnecting = false;
   async function connectRealtime() {
-    if (!state.character || !state.room) return;
+    if (!state.character || !state.room || realtimeConnecting) return;
+    realtimeConnecting = true;
     const pos = NS.scene.getState() || {
       x: state.room.spawn?.x || 1,
       y: state.room.spawn?.y || 1,
@@ -362,6 +364,8 @@
       await NS.realtime.connect(state.room.id, self);
     } catch (error) {
       NS.ui.toast("Realtime tidak tersedia: " + (error.message || error), "error");
+    } finally {
+      realtimeConnecting = false;
     }
   }
 
@@ -404,6 +408,16 @@
     }
     realtimeDown = true;
   });
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && realtimeDown && state.character) connectRealtime().catch(() => {});
+  });
+  window.addEventListener("focus", () => {
+    if (realtimeDown && state.character) connectRealtime().catch(() => {});
+  });
+  setInterval(() => {
+    if (realtimeDown && state.character && !document.hidden) connectRealtime().catch(() => {});
+  }, 15000);
 
   /* ---------------------------------------------------------------------
      Chat polling

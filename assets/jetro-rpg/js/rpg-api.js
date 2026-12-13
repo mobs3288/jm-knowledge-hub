@@ -205,6 +205,13 @@
      Realtime: Supabase private channels in production, BroadcastChannel in
      local mode. Movement and emotes travel here; durable state stays in RPCs.
      ----------------------------------------------------------------------- */
+  function withTimeout(promise, ms) {
+    return Promise.race([
+      Promise.resolve(promise).catch(() => {}),
+      new Promise((resolve) => setTimeout(resolve, ms)),
+    ]);
+  }
+
   const Realtime = {
     mode: APP_ENV === "local" ? "local" : "supabase",
     room: "",
@@ -221,7 +228,7 @@
     reconnectTimer: null,
 
     async connect(roomId, self) {
-      this.disconnect();
+      await this.disconnect();
       this.desired = { roomId, self };
       this.room = roomId;
       this.uid = self.id;
@@ -294,6 +301,10 @@
       });
       channel.on("presence", { event: "sync" }, () => this.syncPresence());
       channel.subscribe(async (status) => {
+        // A replaced channel can still emit CLOSED after the new channel is
+        // already subscribed. Ignore stale callbacks so the UI does not flip
+        // back to "reconnecting" or tear down a healthy connection.
+        if (this.channel !== channel) return;
         if (status === "SUBSCRIBED") {
           this.retryCount = 0;
           if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
@@ -379,6 +390,14 @@
       this.post({ type: "emote", id: this.uid, emote });
     },
 
+    forceReconnect() {
+      if (this.mode !== "supabase" || !this.desired) return Promise.resolve();
+      if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
+      this.retryCount = 0;
+      const want = this.desired;
+      return this.connect(want.roomId, want.self);
+    },
+
     updateProfile(patch) {
       if (!this.self || !patch) return;
       this.self = { ...this.self, ...patch };
@@ -428,7 +447,7 @@
       this.timers = [];
     },
 
-    disconnect() {
+    async disconnect() {
       this.stopHeartbeat();
       if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
       this.desired = null;
@@ -438,10 +457,11 @@
       }
       this.bc = null;
       if (this.channel) {
-        try { this.channel.unsubscribe(); } catch (e) {}
-        if (this.client) this.client.removeChannel(this.channel);
+        const old = this.channel;
+        this.channel = null;
+        try { await withTimeout(old.unsubscribe(), 800); } catch (e) {}
+        try { if (this.client) await withTimeout(this.client.removeChannel(old), 1500); } catch (e) {}
       }
-      this.channel = null;
       this.players.clear();
       this.room = "";
       bus.dispatchEvent(new CustomEvent("realtime:players", { detail: [] }));
