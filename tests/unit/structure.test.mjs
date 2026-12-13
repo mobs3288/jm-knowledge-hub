@@ -180,8 +180,12 @@ test("built pages keep their critical ids and navigation", () => {
   assert.ok(rpg.includes('id="rpgCreator"'));
   assert.ok(rpg.includes('id="rpgActionPrompt"'));
   assert.ok(rpg.includes('id="rpgJoystick"'));
-  assert.ok(rpg.includes('href="css/rpg.css"'));
-  assert.ok(rpg.includes('src="js/rpg.js"'));
+  assert.ok(rpg.includes('href="css/rpg.css?v='));
+  assert.match(rpg, /href="css\/rpg\.css\?v=\d+\.\d+\.\d+"/);
+  assert.ok(rpg.includes('src="js/rpg.js?v='));
+  assert.match(rpg, /src="js\/rpg\.js\?v=\d+\.\d+\.\d+"/);
+  assert.ok(!rpg.includes('.js?v="'), "asset version token must not be empty");
+  assert.ok(rpg.includes('id="debugReloadApp"'));
   assert.ok(rpg.includes("assets/jetro-rpg/js/rpg-scene.js"));
   assert.ok(rpg.includes("assets/jetro-rpg/vendor/phaser.min.js"));
   assert.ok(rpg.includes('id="rpgAudioPop"'));

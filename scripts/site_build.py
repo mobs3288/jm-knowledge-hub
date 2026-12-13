@@ -156,7 +156,7 @@ def build_site(cfg: dict) -> Path:
     meta = {
         "title": "Jetro Knowledge Hub",
         "subtitle": "Jetro Learning Knowledge Platform",
-        "version": "2.9.0",
+        "version": "2.9.1",
         "env": cfg["env"],
         "builtAt": datetime.datetime.now().isoformat(),
         "description": (
@@ -180,6 +180,7 @@ def build_site(cfg: dict) -> Path:
         "CSP_CONNECT": cfg["csp_connect"],
         "LOGO": "data:image/png;base64," + logo64,
         "DATA": json.dumps(shell, ensure_ascii=False),
+        "version": meta["version"],
     }
 
     if DIST.exists():

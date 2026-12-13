@@ -131,6 +131,22 @@ class AssetContractTests(unittest.TestCase):
             sx, sy = data["spawn"]["x"], data["spawn"]["y"]
             self.assertNotIn((sx, sy), blocked, f"{room['id']} spawn under an object")
 
+    def test_portals_use_distinct_exterior_and_interior_sprites(self) -> None:
+        for room in self.content["rooms"]:
+            data = json.loads((ASSETS / room["map"]).read_text(encoding="utf-8"))
+            for portal in data.get("portals", []):
+                sprite = portal.get("sprite")
+                self.assertTrue(sprite, f"{room['id']} portal {portal['id']} has no sprite")
+                self.assertIn(sprite, self.assets, f"{sprite} missing from manifest")
+                if room["id"] == "plaza":
+                    self.assertFalse(sprite.startswith("portal_exit_"),
+                                     "plaza uses an interior exit sprite")
+                else:
+                    self.assertTrue(sprite.startswith("portal_exit_"),
+                                    "interior rooms must use an exit door sprite")
+        scene = (ASSETS / "js" / "rpg-scene.js").read_text(encoding="utf-8")
+        self.assertIn("portal.sprite ||", scene)
+
     def test_official_emblem_is_byte_identical(self) -> None:
         original = (ASSETS / "brand" / "jasa-marga-emblem-original.png").read_bytes()
         published = (ASSETS / "brand" / "jasa-marga-emblem.png").read_bytes()
@@ -153,6 +169,12 @@ class AssetContractTests(unittest.TestCase):
         self.assertIn("wss://", build, "production CSP must allow the Realtime WebSocket")
         self.assertIn("ws://127.0.0.1:", build, "local CSP must allow local websockets")
         self.assertIn('ws_origin = f"wss://{parsed.netloc}"', build)
+
+    def test_realtime_awaits_setauth_before_subscribing(self) -> None:
+        api = (ASSETS / "js" / "rpg-api.js").read_text(encoding="utf-8")
+        self.assertIn("await this.client.realtime.setAuth(session.access_token)", api)
+        self.assertIn('this.channel.state === "joined"', api)
+        self.assertIn("checkAfterGrace()", api)
 
     def test_prompt_shape_setting_is_wired(self) -> None:
         rpg = (ROOT / "src" / "js" / "rpg.js").read_text(encoding="utf-8")

@@ -302,45 +302,123 @@ def guild_banner_frame() -> Image.Image:
     return img
 
 def portal_sprite(label, subtitle, color, kind="gate"):
-    """A destination-specific isometric gateway or lift door."""
-    w, h = 320, 250
+    """A compact isometric gateway for an outside destination."""
+    w, h = 220, 230
     img, d = new_obj(w, h)
-    iso = Iso(160, 214)
-    object_shadow(d, 160, 232, 82, 13, 42)
-    base = (214, 208, 194, 255) if kind != "lift" else (154, 160, 172, 255)
-    iso_box(d, iso, -1.95, -0.72, 1.95, 0.72, 8, base,
+    iso = Iso(110, 198)
+    object_shadow(d, 110, 214, 54, 11, 38)
+    base = (206, 200, 186, 255) if kind != "lift" else (154, 160, 172, 255)
+    iso_box(d, iso, -1.3, -0.5, 1.3, 0.5, 7, base,
             shade(base, 0.84), shade(base, 0.72))
-    # Door / lift face.
     if kind == "lift":
-        d.polygon(face_quad(iso, "y", 0.72, -1.55, 1.55, 9, 98), fill=(42, 48, 60, 255), outline=INK)
-        for x in (-0.8, 0.8):
-            d.polygon(face_quad(iso, "y", 0.721, x - 0.66, x + 0.66, 12, 94),
-                      fill=(132, 140, 154, 255), outline=INK)
-            d.line([iso.pt(x, 0.722, 18), iso.pt(x, 0.722, 88)], fill=(190, 198, 210, 255), width=2)
-        d.polygon(face_quad(iso, "y", 0.723, -0.78, 0.0, 12, 94), fill=(176, 184, 196, 255), outline=None)
-        d.polygon(face_quad(iso, "y", 0.723, 0.02, 0.78, 12, 94), fill=(116, 124, 138, 255), outline=None)
-        d.polygon(face_quad(iso, "y", 0.724, -0.04, 0.04, 12, 94), fill=(28, 32, 42, 255), outline=None)
+        for x in (-1.08, 1.08):
+            iso_box(d, iso, x - 0.14, -0.2, x + 0.14, 0.2, 76,
+                    (190, 196, 206, 255), (150, 156, 168, 255), (116, 122, 134, 255))
+        iso_box(d, iso, -1.22, -0.2, 1.22, 0.2, 80,
+                (206, 212, 220, 255), (166, 172, 184, 255), (132, 138, 150, 255))
+        d.polygon(face_quad(iso, "y", 0.21, -0.9, 0.9, 9, 72), fill=(38, 44, 56, 255), outline=INK)
+        for x in (-0.45, 0.45):
+            d.polygon(face_quad(iso, "y", 0.211, x - 0.41, x + 0.41, 11, 70),
+                      fill=(138, 146, 162, 255), outline=INK)
+            d.line([iso.pt(x, 0.212, 16), iso.pt(x, 0.212, 64)], fill=(204, 212, 224, 255), width=2)
+        d.line([iso.pt(0, 0.213, 10), iso.pt(0, 0.213, 70)], fill=(24, 28, 38, 255), width=3)
     else:
-        for x in (-1.72, 1.72):
-            iso_box(d, iso, x - 0.2, -0.22, x + 0.2, 0.22, 86,
+        for x in (-1.02, 1.02):
+            iso_box(d, iso, x - 0.15, -0.2, x + 0.15, 0.2, 78,
                     (222, 216, 202, 255), (190, 184, 170, 255), (156, 150, 138, 255))
-            iso_box(d, iso, x - 0.26, -0.26, x + 0.26, 0.26, 8, color, shade(color, 0.8), shade(color, 0.64))
-        iso_box(d, iso, -1.9, -0.2, 1.9, 0.2, 92,
+            iso_box(d, iso, x - 0.2, -0.24, x + 0.2, 0.24, 7, color, shade(color, 0.8), shade(color, 0.64))
+        iso_box(d, iso, -1.2, -0.2, 1.2, 0.2, 80,
                 (230, 224, 210, 255), (198, 192, 178, 255), (164, 158, 146, 255))
-        d.polygon(face_quad(iso, "y", 0.73, -1.55, 1.55, 10, 84), fill=(24, 32, 42, 255), outline=INK)
-        for x in (-1.55, -0.8, 0.0, 0.8, 1.55):
-            d.line([iso.pt(x, 0.732, 12), iso.pt(x, 0.732, 82)], fill=(42, 56, 72, 255), width=2)
-        d.line([iso.pt(-1.55, 0.733, 48), iso.pt(1.55, 0.733, 48)], fill=(42, 56, 72, 255), width=2)
-    # Roof sign mounted on the front isometric face.
-    panel = Image.new("RGBA", (260, 84), (0, 0, 0, 0))
+        # Open, glowing portal plane between the pillars.
+        d.polygon(face_quad(iso, "y", 0.21, -0.88, 0.88, 8, 72), fill=(22, 30, 42, 255), outline=INK)
+        for x in (-0.68, -0.34, 0.0, 0.34, 0.68):
+            d.line([iso.pt(x, 0.212, 13), iso.pt(x, 0.212, 69)], fill=shade(color, 1.12), width=2)
+        for z in (20, 36, 52, 66):
+            d.line([iso.pt(-0.84, 0.213, z), iso.pt(0.84, 0.213, z)], fill=shade(color, 0.8), width=1)
+        d.line([iso.pt(-0.84, 0.214, 10), iso.pt(0.84, 0.214, 10)], fill=shade(color, 1.25), width=2)
+        for x in (-1.02, 1.02):
+            px, py = iso.pt(x, 0.2, 82)
+            d.ellipse([px - 5, py - 5, px + 5, py + 3], fill=(245, 194, 32, 255), outline=INK)
+    panel = Image.new("RGBA", (180, 44), (0, 0, 0, 0))
     pd = ImageDraw.Draw(panel)
-    pd.rectangle([0, 0, 259, 83], fill=color, outline=(28, 26, 42, 255))
-    pd.rectangle([6, 6, 253, 77], fill=shade(color, 0.7), outline=(255, 240, 180, 255))
-    draw_text(pd, (18, 14), label, (255, 255, 255, 255), 3)
-    draw_text(pd, (18, 50), subtitle, (255, 232, 150, 255), 2)
-    mounted_panel(img, d, iso, -1.8, 1.8, 0.74, 100, 134, panel,
+    pd.rectangle([0, 0, 179, 43], fill=color, outline=(28, 26, 42, 255))
+    pd.rectangle([5, 5, 174, 38], fill=shade(color, 0.7), outline=(255, 240, 180, 255))
+    label_x = max(8, (180 - 12 * len(str(label))) // 2)
+    sub_x = max(8, (180 - 6 * len(str(subtitle))) // 2)
+    draw_text(pd, (label_x, 6), label, (255, 255, 255, 255), 2)
+    draw_text(pd, (sub_x, 26), subtitle, (255, 232, 150, 255), 1)
+    mounted_panel(img, d, iso, -1.05, 1.05, 0.22, 86, 112, panel,
                   frame=(238, 230, 208, 255), inset=0.03)
     return img
+
+
+def portal_door(label, subtitle, color, kind="wood"):
+    """An interior exit door/lift, visually distinct from the outside gates."""
+    w, h = 220, 226
+    img, d = new_obj(w, h)
+    iso = Iso(110, 196)
+    object_shadow(d, 110, 212, 52, 11, 36)
+    base = (194, 188, 174, 255)
+    iso_box(d, iso, -1.25, -0.5, 1.25, 0.5, 6, base,
+            shade(base, 0.84), shade(base, 0.72))
+    frame = (218, 210, 194, 255) if kind != "lift" else (186, 192, 202, 255)
+    iso_box(d, iso, -1.25, -0.22, -0.95, 0.22, 78,
+            frame, shade(frame, 0.84), shade(frame, 0.7))
+    iso_box(d, iso, 0.95, -0.22, 1.25, 0.22, 78,
+            frame, shade(frame, 0.84), shade(frame, 0.7))
+    iso_box(d, iso, -1.25, -0.22, 1.25, 0.22, 78,
+            frame, shade(frame, 0.84), shade(frame, 0.7))
+    face = face_quad(iso, "y", 0.23, -0.95, 0.95, 8, 76)
+    if kind == "lift":
+        d.polygon(face, fill=(46, 52, 64, 255), outline=INK)
+        for x in (-0.47, 0.47):
+            d.polygon(face_quad(iso, "y", 0.231, x - 0.43, x + 0.43, 10, 74),
+                      fill=(146, 154, 170, 255), outline=INK)
+        d.line([iso.pt(0, 0.232, 10), iso.pt(0, 0.232, 74)], fill=(24, 28, 38, 255), width=3)
+        p0 = iso.pt(0.72, 0.24, 44)
+        p1 = iso.pt(0.86, 0.24, 54)
+        d.ellipse([min(p0[0], p1[0]), min(p0[1], p1[1]), max(p0[0], p1[0]), max(p0[1], p1[1])], fill=(245, 194, 32, 255), outline=INK)
+    elif kind == "glass":
+        d.polygon(face, fill=(66, 104, 132, 255), outline=INK)
+        for x in (-0.95, 0.0, 0.95):
+            d.line([iso.pt(x, 0.231, 8), iso.pt(x, 0.231, 76)], fill=(196, 212, 224, 255), width=2)
+        d.line([iso.pt(-0.95, 0.232, 44), iso.pt(0.95, 0.232, 44)], fill=(196, 212, 224, 255), width=2)
+        for x in (-0.1, 0.1):
+            d.line([iso.pt(x, 0.233, 30), iso.pt(x, 0.233, 52)], fill=(232, 238, 244, 255), width=2)
+    elif kind == "neon":
+        d.polygon(face, fill=(28, 26, 44, 255), outline=INK)
+        for x in (-0.8, 0.8):
+            d.line([iso.pt(x, 0.231, 12), iso.pt(x, 0.231, 72)], fill=color, width=3)
+        d.line([iso.pt(-0.8, 0.232, 72), iso.pt(0.8, 0.232, 72)], fill=shade(color, 1.2), width=3)
+        d.line([iso.pt(-0.8, 0.232, 24), iso.pt(0.8, 0.232, 24)], fill=shade(color, 0.8), width=2)
+    elif kind == "stone":
+        d.polygon(face, fill=(104, 100, 92, 255), outline=INK)
+        for z in (24, 40, 56):
+            d.line([iso.pt(-0.95, 0.231, z), iso.pt(0.95, 0.231, z)], fill=(138, 132, 120, 255), width=1)
+        d.line([iso.pt(0, 0.232, 8), iso.pt(0, 0.232, 76)], fill=(148, 142, 130, 255), width=1)
+    else:
+        d.polygon(face, fill=(92, 60, 40, 255), outline=INK)
+        for x in (-0.46, 0.46):
+            d.polygon(face_quad(iso, "y", 0.231, x - 0.38, x + 0.38, 16, 44),
+                      fill=(112, 74, 48, 255), outline=(54, 36, 26, 255))
+        d.line([iso.pt(0, 0.232, 8), iso.pt(0, 0.232, 76)], fill=(54, 36, 26, 255), width=3)
+        for x in (-0.12, 0.12):
+            p0 = iso.pt(x - 0.05, 0.24, 42)
+            p1 = iso.pt(x + 0.05, 0.24, 50)
+            d.ellipse([min(p0[0], p1[0]), min(p0[1], p1[1]), max(p0[0], p1[0]), max(p0[1], p1[1])], fill=(238, 196, 92, 255), outline=INK)
+    # EXIT sign above the door.
+    panel = Image.new("RGBA", (180, 48), (0, 0, 0, 0))
+    pd = ImageDraw.Draw(panel)
+    pd.rectangle([0, 0, 179, 47], fill=color, outline=(28, 26, 42, 255))
+    pd.rectangle([5, 5, 174, 42], fill=shade(color, 0.7), outline=(255, 240, 180, 255))
+    label_x = max(8, (180 - 12 * len(str(label))) // 2)
+    sub_x = max(8, (180 - 6 * len(str(subtitle))) // 2)
+    draw_text(pd, (label_x, 6), label, (255, 255, 255, 255), 2)
+    draw_text(pd, (sub_x, 28), subtitle, (255, 232, 150, 255), 1)
+    mounted_panel(img, d, iso, -1.1, 1.1, 0.24, 82, 108, panel,
+                  frame=(238, 230, 208, 255), inset=0.03)
+    return img
+
 
 def tree(variant: int = 0) -> Image.Image:
     img, d = new_obj(112, 142)
@@ -1617,7 +1695,7 @@ def build_hq_lobby():
         obj("coffee", "coffee_machine", 3, 8, 1, 1),
     ]
     portals = [
-        {"id": "p_plaza", "x": 15, "y": 20, "to": "plaza", "label": "Keluar ke Jetro Plaza", "spawn": [21, 12]},
+        {"id": "p_plaza", "x": 15, "y": 20, "to": "plaza", "label": "Keluar ke Jetro Plaza", "spawn": [21, 12], "sprite": "portal_exit_hq_lobby"},
     ]
     return build_interior("hq_lobby", "HQ Lobby", "Lantai Dasar Jasa Marga", "interior", "carpet_blue", objects, portals,
                           {"x": 15, "y": 16, "direction": "N"}, w, h,
@@ -1654,7 +1732,7 @@ def build_executive():
         obj("banner", "emblem_banner", 2, 5, 1, 1),
     ]
     portals = [
-        {"id": "p_lobby", "x": 16, "y": 21, "to": "hq_lobby", "label": "Lift ke Lobby", "spawn": [25, 6]},
+        {"id": "p_lobby", "x": 16, "y": 21, "to": "hq_lobby", "label": "Lift ke Lobby", "spawn": [25, 6], "sprite": "portal_exit_executive"},
     ]
     return build_interior("executive", "Executive Floor", "Direksi & Boardroom", "interior", "carpet_blue", objects, portals,
                           {"x": 16, "y": 15, "direction": "N"}, w, h,
@@ -1688,7 +1766,7 @@ def build_dirut():
         }),
     ]
     portals = [
-        {"id": "p_exec", "x": 14, "y": 18, "to": "executive", "label": "Kembali ke Executive Floor", "spawn": [16, 8]},
+        {"id": "p_exec", "x": 14, "y": 18, "to": "executive", "label": "Kembali ke Executive Floor", "spawn": [16, 8], "sprite": "portal_exit_dirut"},
     ]
     return build_interior("dirut", "Dirut Office", "The Final Boss Room", "interior", "carpet_yellow", objects, portals,
                           {"x": 14, "y": 14, "direction": "N"}, w, h,
@@ -1946,11 +2024,11 @@ def build_plaza():
     # roadster marker is drawn on the ground: keep it non-blocking
     # portals
     portals = [
-        {"id": "p_hq", "x": 30, "y": 15, "to": "hq_lobby", "label": "Jasa Marga HQ", "spawn": [15, 16], "noClear": True},
-        {"id": "p_academy", "x": 3, "y": 19, "to": "academy", "label": "Training Academy", "spawn": [15, 17]},
-        {"id": "p_shopping", "x": 41, "y": 16, "to": "shopping", "label": "Shopping District", "spawn": [15, 17]},
-        {"id": "p_guild", "x": 41, "y": 21, "to": "guild", "label": "Guild Hall", "spawn": [15, 17]},
-        {"id": "p_arcade", "x": 3, "y": 23, "to": "arcade", "label": "Arcade", "spawn": [13, 15]},
+        {"id": "p_hq", "x": 30, "y": 15, "to": "hq_lobby", "label": "Jasa Marga HQ", "spawn": [15, 16], "noClear": True, "sprite": "portal_hq_lobby"},
+        {"id": "p_academy", "x": 3, "y": 17, "to": "academy", "label": "Training Academy", "spawn": [15, 17], "sprite": "portal_academy"},
+        {"id": "p_shopping", "x": 40, "y": 13, "to": "shopping", "label": "Shopping District", "spawn": [15, 17], "sprite": "portal_shopping"},
+        {"id": "p_guild", "x": 40, "y": 26, "to": "guild", "label": "Guild Hall", "spawn": [15, 17], "sprite": "portal_guild"},
+        {"id": "p_arcade", "x": 4, "y": 22, "to": "arcade", "label": "Arcade", "spawn": [13, 15], "sprite": "portal_arcade"},
     ]
     return {
         "id": "plaza", "name": "Jetro Plaza", "subtitle": "Jasa Marga Headquarters",
@@ -2022,7 +2100,7 @@ def build_academy():
         obj("plant_c", "indoor_plant", 26, 4, 1, 1),
         obj("banner", "emblem_banner", 2, 9, 1, 1),
     ]
-    portals = [{"id": "p_plaza", "x": 15, "y": 20, "to": "plaza", "label": "Kembali ke Jetro Plaza", "spawn": [21, 26]}]
+    portals = [{"id": "p_plaza", "x": 15, "y": 20, "to": "plaza", "label": "Kembali ke Jetro Plaza", "spawn": [21, 26], "sprite": "portal_exit_academy"}]
     return build_interior("academy", "Training Academy", "Roadster Learning Center", "wood", "carpet_blue", objects, portals,
                           {"x": 15, "y": 16, "direction": "N"}, w, h,
                           "Ruang belajar Roadster. Materi, terminal, dan tantangan pengetahuan.")
@@ -2050,7 +2128,7 @@ def build_guild():
         obj("plant_a", "indoor_plant", 3, 18, 1, 1),
         obj("plant_b", "indoor_plant", 27, 18, 1, 1),
     ]
-    portals = [{"id": "p_plaza", "x": 15, "y": 20, "to": "plaza", "label": "Kembali ke Jetro Plaza", "spawn": [21, 26]}]
+    portals = [{"id": "p_plaza", "x": 15, "y": 20, "to": "plaza", "label": "Kembali ke Jetro Plaza", "spawn": [21, 26], "sprite": "portal_exit_guild"}]
     return build_interior("guild", "Guild Hall", "Divisi Roadster", "interior", "carpet_yellow", objects, portals,
                           {"x": 15, "y": 16, "direction": "N"}, w, h,
                           "Balai guild divisi. Tempat koordinasi, tantangan, dan kebanggaan divisi.")
@@ -2074,7 +2152,7 @@ def build_shopping():
         obj("rail_a", "shop_counter", 6, 14, 3, 1), obj("rail_b", "shop_counter", 21, 14, 3, 1),
         obj("plant_a", "indoor_plant", 3, 20, 1, 1), obj("plant_b", "indoor_plant", 27, 20, 1, 1),
     ]
-    portals = [{"id": "p_plaza", "x": 15, "y": 20, "to": "plaza", "label": "Kembali ke Jetro Plaza", "spawn": [21, 26]}]
+    portals = [{"id": "p_plaza", "x": 15, "y": 20, "to": "plaza", "label": "Kembali ke Jetro Plaza", "spawn": [21, 26], "sprite": "portal_exit_shopping"}]
     return build_interior("shopping", "Shopping District", "Roadster Boutique", "interior", "carpet_yellow", objects, portals,
                           {"x": 15, "y": 16, "direction": "N"}, w, h,
                           "Butik Roadster. Koleksi outfit, aksesori, dan kosmetik musiman.")
@@ -2096,7 +2174,7 @@ def build_arcade():
         obj("stool_c", "stool", 10, 15, 1, 1), obj("stool_d", "stool", 15, 15, 1, 1),
         obj("plant_a", "indoor_plant", 3, 18, 1, 1), obj("plant_b", "indoor_plant", 22, 18, 1, 1),
     ]
-    portals = [{"id": "p_plaza", "x": 13, "y": 18, "to": "plaza", "label": "Kembali ke Jetro Plaza", "spawn": [6, 25]}]
+    portals = [{"id": "p_plaza", "x": 13, "y": 18, "to": "plaza", "label": "Kembali ke Jetro Plaza", "spawn": [6, 25], "sprite": "portal_exit_arcade"}]
     return build_interior("arcade", "Arcade", "Roadster Game Corner", "carpet_blue", "carpet_blue", objects, portals,
                           {"x": 13, "y": 14, "direction": "N"}, w, h,
                           "Sudut permainan Roadster. Cabinet arcade, skor, dan tantangan santai.")
@@ -2115,7 +2193,7 @@ def build_legends():
         }),
         obj("plant_a", "indoor_plant", 3, 18, 1, 1), obj("plant_b", "indoor_plant", 22, 18, 1, 1),
     ]
-    portals = [{"id": "p_plaza", "x": 13, "y": 18, "to": "plaza", "label": "Kembali ke Jetro Plaza", "spawn": [37, 19]}]
+    portals = [{"id": "p_plaza", "x": 13, "y": 18, "to": "plaza", "label": "Kembali ke Jetro Plaza", "spawn": [37, 19], "sprite": "portal_exit_legends"}]
     return build_interior("legends", "Hall of Legends", "Roadster Memory Archive", "carpet_blue", "carpet_blue", objects, portals,
                           {"x": 13, "y": 14, "direction": "N"}, w, h,
                           "Galeri kenangan dan pencapaian Roadster. Tempat cerita angkatan disimpan.")

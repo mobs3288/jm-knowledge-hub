@@ -126,6 +126,8 @@
     if (edit) edit.textContent = info.collisionEdit
       ? `ON - +${info.collisionAdd} / -${info.collisionRemove}${info.collisionDirty ? " *" : ""}`
       : "off";
+    const rt = NS.realtime;
+    set("debugRealtimeState", `${rt?.channel?.state || "none"}${rt?.connecting ? " / connecting" : ""}${rt?.lastError ? " / " + rt.lastError : ""}`);
     const hud = $("#rpgDebugHud");
     if (hud) hud.classList.toggle("stuck", !info.canStand);
   }
@@ -438,9 +440,12 @@
   }
 
   let realtimeConnecting = false;
+  let lastRealtimeAttempt = 0;
   async function connectRealtime() {
     if (!state.character || !state.room || realtimeConnecting) return;
+    if (NS.realtime.isSettling?.()) return;
     realtimeConnecting = true;
+    lastRealtimeAttempt = Date.now();
     const pos = NS.scene.getState() || {
       x: state.room.spawn?.x || 1,
       y: state.room.spawn?.y || 1,
@@ -508,6 +513,7 @@
 
   function syncRealtimeState() {
     if (!state.character) return;
+    if (NS.realtime.connecting || NS.realtime.isSettling?.()) return;
     const healthy = NS.realtime.isHealthy?.() === true;
     if (healthy) {
       if (realtimeDown) {
@@ -521,6 +527,7 @@
       realtimeDown = true;
       NS.ui.setRealtimeStatus?.(false);
     }
+    if (Date.now() - lastRealtimeAttempt < 20_000) return;
     connectRealtime().catch(() => {});
   }
 
@@ -1897,15 +1904,23 @@
     $("#reduceMotion")?.addEventListener("change", (e) => { state.settings.reduceMotion = e.target.checked; saveSettings(); applySettings(); });
     $("#showFps")?.addEventListener("change", (e) => { state.settings.showFps = e.target.checked; saveSettings(); applySettings(); });
     $("#adminDebug")?.addEventListener("change", (e) => { state.settings.debug = e.target.checked; saveSettings(); applySettings(); });
+  });
+
+  function bindDebugControls() {
     $("#debugUnstick")?.addEventListener("click", () => { NS.scene.respawn(); NS.ui.toast("Karakter dikembalikan ke spawn ruangan.", "info"); });
     $("#debugSpawn")?.addEventListener("click", () => { NS.scene.respawn(); NS.ui.toast("Ke spawn ruangan.", "info"); });
     $("#debugReconnect")?.addEventListener("click", () => { NS.ui.setRealtimeStatus(false); NS.realtime.forceReconnect?.().catch(() => connectRealtime()); });
+    $("#debugReloadApp")?.addEventListener("click", () => {
+      const url = new URL(location.href);
+      url.searchParams.set("v", String(Date.now()));
+      location.replace(url.toString());
+    });
     $("#debugEditCollision")?.addEventListener("click", toggleCollisionEdit);
     $("#debugSaveCollision")?.addEventListener("click", saveCollisionEdits);
     $("#debugReloadCollision")?.addEventListener("click", reloadCollisionEdits);
     $("#debugClearCollision")?.addEventListener("click", clearCollisionEdits);
     $("#debugClose")?.addEventListener("click", () => { state.settings.debug = false; saveSettings(); applySettings(); });
-  });
+  }
 
   function escapeHtml(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -2019,6 +2034,7 @@
     $("#rpgPendingLogout")?.addEventListener("click", () => api.logout());
     $("#rpgDrawerClose")?.addEventListener("click", () => {});
     bindAudioPop();
+    bindDebugControls();
   }
 
   window.addEventListener("resize", () => applySettings());

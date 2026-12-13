@@ -227,26 +227,54 @@
     retryCount: 0,
     reconnectTimer: null,
     statusGrace: null,
+    connecting: false,
+    connectStartedAt: 0,
+    lastConnectedAt: 0,
+    lastMessageAt: 0,
+    lastError: "",
 
     async connect(roomId, self) {
-      await this.disconnect();
-      this.desired = { roomId, self };
-      this.room = roomId;
-      this.uid = self.id;
-      this.self = self;
+      if (this.connecting) return;
+      this.connecting = true;
+      this.connectStartedAt = Date.now();
+      this.lastError = "";
       try {
+        await this.disconnect();
+        this.connecting = true;
+        this.desired = { roomId, self };
+        this.room = roomId;
+        this.uid = self.id;
+        this.self = self;
         if (this.mode === "local") this.connectLocal(roomId, self);
         else await this.connectSupabase(roomId, self);
+        this.startHeartbeat();
       } catch (error) {
-        bus.dispatchEvent(new CustomEvent("realtime:status", { detail: "error" }));
-        this.scheduleReconnect();
+        this.lastError = String(error?.message || error || "realtime error");
+        this.checkAfterGrace();
+      } finally {
+        this.connecting = false;
       }
-      this.startHeartbeat();
+    },
+
+    isSettling() {
+      return !!this.channel && this.channel.state === "joining";
     },
 
     isHealthy() {
       if (this.mode === "local") return !!this.bc;
-      return !!this.channel && this.channel.state === "joined";
+      if (!this.channel) return false;
+      if (this.channel.state === "joined") return true;
+      if (this.channel.state === "joining" && Date.now() - this.connectStartedAt < 15_000) return true;
+      return !!this.lastMessageAt && Date.now() - this.lastMessageAt < 10_000;
+    },
+
+    markConnected() {
+      this.lastConnectedAt = Date.now();
+      this.retryCount = 0;
+      this.lastError = "";
+      if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
+      if (this.statusGrace) { clearTimeout(this.statusGrace); this.statusGrace = null; }
+      bus.dispatchEvent(new CustomEvent("realtime:status", { detail: "connected" }));
     },
 
     checkAfterGrace() {
@@ -255,21 +283,23 @@
         this.statusGrace = null;
         if (!this.desired) return;
         if (this.isHealthy()) {
-          bus.dispatchEvent(new CustomEvent("realtime:status", { detail: "connected" }));
+          this.markConnected();
           return;
         }
+        bus.dispatchEvent(new CustomEvent("realtime:status", { detail: "error" }));
         this.scheduleReconnect();
-      }, 6000);
+      }, 10_000);
     },
 
     scheduleReconnect() {
-      if (this.mode !== "supabase" || !this.desired || this.reconnectTimer) return;
+      if (this.mode !== "supabase" || !this.desired || this.reconnectTimer || this.connecting) return;
+      if (this.channel && this.channel.state === "joining") return;
       if (typeof navigator !== "undefined" && navigator.onLine === false) return;
-      const delay = Math.min(30000, 2000 * Math.pow(2, Math.min(4, this.retryCount++)));
+      const delay = Math.min(20_000, 1500 * Math.pow(2, Math.min(4, this.retryCount++)));
       this.reconnectTimer = setTimeout(() => {
         this.reconnectTimer = null;
         const want = this.desired;
-        if (!want) return;
+        if (!want || this.connecting) return;
         this.connect(want.roomId, want.self).catch(() => this.scheduleReconnect());
       }, delay);
     },
@@ -293,7 +323,10 @@
           realtime: { params: { eventsPerSecond: 20 } },
         });
       }
-      this.client.realtime.setAuth(session.access_token);
+      // setAuth is async in supabase-js 2.x. Await it before subscribing so the
+      // channel join cannot race with an expired/anon token.
+      await this.client.realtime.setAuth(session.access_token);
+      this.connectStartedAt = Date.now();
       const topic = "rpg:room:" + roomId;
       const channel = this.client.channel(topic, {
         config: {
@@ -325,14 +358,12 @@
         // back to "reconnecting" or tear down a healthy connection.
         if (this.channel !== channel) return;
         if (status === "SUBSCRIBED") {
-          this.retryCount = 0;
-          if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
-          if (this.statusGrace) { clearTimeout(this.statusGrace); this.statusGrace = null; }
-          await channel.track(self);
+          this.lastMessageAt = Date.now();
           this.post({ type: "join", player: self });
-          bus.dispatchEvent(new CustomEvent("realtime:status", { detail: "connected" }));
+          this.markConnected();
+          await channel.track(self).catch(() => {});
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
-          bus.dispatchEvent(new CustomEvent("realtime:status", { detail: "error" }));
+          this.lastError = status;
           this.checkAfterGrace();
         }
       });
@@ -340,6 +371,7 @@
 
     syncPresence() {
       if (!this.channel) return;
+      this.lastMessageAt = Date.now();
       const state = this.channel.presenceState() || {};
       const seen = new Set();
       for (const key of Object.keys(state)) {
@@ -363,6 +395,7 @@
         prevX: existing?.x ?? player.x,
         prevY: existing?.y ?? player.y,
       });
+      this.lastMessageAt = Date.now();
       bus.dispatchEvent(new CustomEvent("realtime:players", { detail: [...this.players.values()] }));
     },
 
@@ -373,6 +406,7 @@
 
     receive(message) {
       if (!message || message.from === this.uid) return;
+      this.lastMessageAt = Date.now();
       if (message.type === "join") {
         this.upsert(message.player);
         this.post({ type: "state", player: this.self });
@@ -448,10 +482,10 @@
         if (this.self) this.sendState({ ...this.self }, true);
       }, 2500));
       this.timers.push(setInterval(() => {
-        if (this.mode === "supabase" && this.desired && this.channel && this.channel.state !== "joined") {
+        if (this.mode === "supabase" && this.desired && !this.isHealthy() && !this.connecting) {
           this.scheduleReconnect();
         }
-      }, 8000));
+      }, 10_000));
       this.timers.push(setInterval(() => {
         const cutoff = Date.now() - 12_000;
         let changed = false;
@@ -469,6 +503,8 @@
 
     async disconnect() {
       this.stopHeartbeat();
+      this.connecting = false;
+      this.connectStartedAt = 0;
       if (this.reconnectTimer) { clearTimeout(this.reconnectTimer); this.reconnectTimer = null; }
       if (this.statusGrace) { clearTimeout(this.statusGrace); this.statusGrace = null; }
       this.desired = null;

@@ -271,9 +271,10 @@
         }
       }
 
-      // Portals: every destination gets its own isometric gateway/door.
+      // Portals: exterior destinations and interior exits use distinct sprites.
       for (const portal of map.portals || []) {
-        const asset = this.manifest.assets.find((a) => a.key === "portal_" + portal.to);
+        const spriteKey = portal.sprite || "portal_" + portal.to;
+        const asset = this.manifest.assets.find((a) => a.key === spriteKey);
         const hasSprite = asset && this.textures.exists("asset:" + asset.key);
         const ground = toWorld(portal.x + 0.5, portal.y + 0.9);
         const g = this.add.graphics();

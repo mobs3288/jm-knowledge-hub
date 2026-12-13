@@ -5084,12 +5084,12 @@
       "key": "portal_plaza",
       "file": "environments/portals/portal_plaza.png",
       "category": "environment-object",
-      "width": 320,
-      "height": 250,
+      "width": 220,
+      "height": 230,
       "transparent": true,
       "anchor": {
-        "x": 160,
-        "y": 242
+        "x": 110,
+        "y": 222
       },
       "renderScale": 0.9,
       "version": 1,
@@ -5099,12 +5099,12 @@
       "key": "portal_academy",
       "file": "environments/portals/portal_academy.png",
       "category": "environment-object",
-      "width": 320,
-      "height": 250,
+      "width": 220,
+      "height": 230,
       "transparent": true,
       "anchor": {
-        "x": 160,
-        "y": 242
+        "x": 110,
+        "y": 222
       },
       "renderScale": 0.9,
       "version": 1,
@@ -5114,12 +5114,12 @@
       "key": "portal_guild",
       "file": "environments/portals/portal_guild.png",
       "category": "environment-object",
-      "width": 320,
-      "height": 250,
+      "width": 220,
+      "height": 230,
       "transparent": true,
       "anchor": {
-        "x": 160,
-        "y": 242
+        "x": 110,
+        "y": 222
       },
       "renderScale": 0.9,
       "version": 1,
@@ -5129,12 +5129,12 @@
       "key": "portal_shopping",
       "file": "environments/portals/portal_shopping.png",
       "category": "environment-object",
-      "width": 320,
-      "height": 250,
+      "width": 220,
+      "height": 230,
       "transparent": true,
       "anchor": {
-        "x": 160,
-        "y": 242
+        "x": 110,
+        "y": 222
       },
       "renderScale": 0.9,
       "version": 1,
@@ -5144,12 +5144,12 @@
       "key": "portal_arcade",
       "file": "environments/portals/portal_arcade.png",
       "category": "environment-object",
-      "width": 320,
-      "height": 250,
+      "width": 220,
+      "height": 230,
       "transparent": true,
       "anchor": {
-        "x": 160,
-        "y": 242
+        "x": 110,
+        "y": 222
       },
       "renderScale": 0.9,
       "version": 1,
@@ -5159,12 +5159,12 @@
       "key": "portal_legends",
       "file": "environments/portals/portal_legends.png",
       "category": "environment-object",
-      "width": 320,
-      "height": 250,
+      "width": 220,
+      "height": 230,
       "transparent": true,
       "anchor": {
-        "x": 160,
-        "y": 242
+        "x": 110,
+        "y": 222
       },
       "renderScale": 0.9,
       "version": 1,
@@ -5174,12 +5174,12 @@
       "key": "portal_hq_lobby",
       "file": "environments/portals/portal_hq_lobby.png",
       "category": "environment-object",
-      "width": 320,
-      "height": 250,
+      "width": 220,
+      "height": 230,
       "transparent": true,
       "anchor": {
-        "x": 160,
-        "y": 242
+        "x": 110,
+        "y": 222
       },
       "renderScale": 0.9,
       "version": 1,
@@ -5189,12 +5189,12 @@
       "key": "portal_executive",
       "file": "environments/portals/portal_executive.png",
       "category": "environment-object",
-      "width": 320,
-      "height": 250,
+      "width": 220,
+      "height": 230,
       "transparent": true,
       "anchor": {
-        "x": 160,
-        "y": 242
+        "x": 110,
+        "y": 222
       },
       "renderScale": 0.9,
       "version": 1,
@@ -5204,12 +5204,132 @@
       "key": "portal_dirut",
       "file": "environments/portals/portal_dirut.png",
       "category": "environment-object",
-      "width": 320,
-      "height": 250,
+      "width": 220,
+      "height": 230,
       "transparent": true,
       "anchor": {
-        "x": 160,
-        "y": 242
+        "x": 110,
+        "y": 222
+      },
+      "renderScale": 0.9,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "portal_exit_academy",
+      "file": "environments/portals/portal_exit_academy.png",
+      "category": "environment-object",
+      "width": 220,
+      "height": 226,
+      "transparent": true,
+      "anchor": {
+        "x": 110,
+        "y": 218
+      },
+      "renderScale": 0.9,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "portal_exit_guild",
+      "file": "environments/portals/portal_exit_guild.png",
+      "category": "environment-object",
+      "width": 220,
+      "height": 226,
+      "transparent": true,
+      "anchor": {
+        "x": 110,
+        "y": 218
+      },
+      "renderScale": 0.9,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "portal_exit_shopping",
+      "file": "environments/portals/portal_exit_shopping.png",
+      "category": "environment-object",
+      "width": 220,
+      "height": 226,
+      "transparent": true,
+      "anchor": {
+        "x": 110,
+        "y": 218
+      },
+      "renderScale": 0.9,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "portal_exit_arcade",
+      "file": "environments/portals/portal_exit_arcade.png",
+      "category": "environment-object",
+      "width": 220,
+      "height": 226,
+      "transparent": true,
+      "anchor": {
+        "x": 110,
+        "y": 218
+      },
+      "renderScale": 0.9,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "portal_exit_legends",
+      "file": "environments/portals/portal_exit_legends.png",
+      "category": "environment-object",
+      "width": 220,
+      "height": 226,
+      "transparent": true,
+      "anchor": {
+        "x": 110,
+        "y": 218
+      },
+      "renderScale": 0.9,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "portal_exit_hq_lobby",
+      "file": "environments/portals/portal_exit_hq_lobby.png",
+      "category": "environment-object",
+      "width": 220,
+      "height": 226,
+      "transparent": true,
+      "anchor": {
+        "x": 110,
+        "y": 218
+      },
+      "renderScale": 0.9,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "portal_exit_executive",
+      "file": "environments/portals/portal_exit_executive.png",
+      "category": "environment-object",
+      "width": 220,
+      "height": 226,
+      "transparent": true,
+      "anchor": {
+        "x": 110,
+        "y": 218
+      },
+      "renderScale": 0.9,
+      "version": 1,
+      "usage": "Isometric world decoration"
+    },
+    {
+      "key": "portal_exit_dirut",
+      "file": "environments/portals/portal_exit_dirut.png",
+      "category": "environment-object",
+      "width": 220,
+      "height": 226,
+      "transparent": true,
+      "anchor": {
+        "x": 110,
+        "y": 218
       },
       "renderScale": 0.9,
       "version": 1,

@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101827">
 <meta name="color-scheme" content="dark">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src {{CSP_CONNECT}}; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
@@ -15,7 +18,7 @@
 <link rel="apple-touch-icon" href="assets/icon-192.png">
 <link rel="preload" href="assets/jetro-rpg/fonts/silkscreen-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/jetro-rpg/fonts/silkscreen-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/rpg.css">
+<link rel="stylesheet" href="css/rpg.css?v={{version}}">
 </head>
 <body class="rpg-locked">
 
@@ -201,15 +204,18 @@
     <div class="rpg-fps" id="rpgFps" hidden>60 fps</div>
     <aside class="rpg-debug-hud" id="rpgDebugHud" hidden aria-label="Admin debug">
       <div class="rpg-debug-head"><b>ADMIN DEBUG</b><span id="debugFps">--</span></div>
+      <div class="rpg-debug-row"><span>Build</span><b>v{{version}}</b></div>
       <div class="rpg-debug-row"><span>Room</span><b id="debugRoom">-</b></div>
       <div class="rpg-debug-row"><span>Posisi</span><b id="debugCoords">-</b></div>
       <div class="rpg-debug-row"><span>Collision</span><b id="debugCollision">-</b></div>
       <div class="rpg-debug-row"><span>Realtime</span><b id="debugRealtime">-</b></div>
+      <div class="rpg-debug-row"><span>Channel</span><b id="debugRealtimeState">-</b></div>
       <div class="rpg-debug-row"><span>Collision edit</span><b id="debugEditState">off</b></div>
       <div class="rpg-debug-actions">
         <button type="button" class="rpg-btn sm" id="debugUnstick">Unstuck</button>
         <button type="button" class="rpg-btn ghost sm" id="debugSpawn">Ke Spawn</button>
         <button type="button" class="rpg-btn ghost sm" id="debugReconnect">Reconnect</button>
+        <button type="button" class="rpg-btn ghost sm" id="debugReloadApp">Muat Ulang</button>
         <button type="button" class="rpg-btn sm" id="debugEditCollision">Edit Collision</button>
         <button type="button" class="rpg-btn ghost sm" id="debugSaveCollision">Simpan</button>
         <button type="button" class="rpg-btn ghost sm" id="debugReloadCollision">Batal</button>
@@ -353,11 +359,11 @@
 <script src="env-config.js"></script>
 <script src="assets/jetro-rpg/vendor/phaser.min.js"></script>
 <script src="assets/jetro-rpg/vendor/supabase.js"></script>
-<script src="assets/jetro-rpg/js/rpg-api.js" defer></script>
-<script src="assets/jetro-rpg/js/rpg-avatar.js" defer></script>
-<script src="assets/jetro-rpg/js/rpg-audio.js" defer></script>
-<script src="assets/jetro-rpg/js/rpg-scene.js" defer></script>
-<script src="assets/jetro-rpg/js/rpg-ui.js" defer></script>
-<script src="js/rpg.js" defer></script>
+<script src="assets/jetro-rpg/js/rpg-api.js?v={{version}}" defer></script>
+<script src="assets/jetro-rpg/js/rpg-avatar.js?v={{version}}" defer></script>
+<script src="assets/jetro-rpg/js/rpg-audio.js?v={{version}}" defer></script>
+<script src="assets/jetro-rpg/js/rpg-scene.js?v={{version}}" defer></script>
+<script src="assets/jetro-rpg/js/rpg-ui.js?v={{version}}" defer></script>
+<script src="js/rpg.js?v={{version}}" defer></script>
 </body>
 </html>
