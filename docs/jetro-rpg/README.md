@@ -16,7 +16,7 @@ Use the local demo accounts from `scripts/local_fixtures.mjs` (`owner@local.test
 
 ## Production
 
-`python build.py --env production` requires `SUPABASE_URL` and `SUPABASE_ANON_KEY`. The page uses `env-config.js` and the existing `jmhub.auth` session. Apply `migration/41_jetro_rpg.sql`, `migration/42_daily_missions.sql` and `migration/43_guilds.sql` through the normal migration workflow, in order after `40_announcements.sql`.
+`python build.py --env production` requires `SUPABASE_URL` and `SUPABASE_ANON_KEY`. The page uses `env-config.js` and the existing `jmhub.auth` session. Apply `migration/41_jetro_rpg.sql`, `migration/42_daily_missions.sql`, `migration/43_guilds.sql` and `migration/44_collision_editor.sql` through the normal migration workflow, in order after `40_announcements.sql`.
 
 ## Architecture
 
@@ -34,6 +34,7 @@ scripts/local_rpg.mjs               local server simulation of the SQL rules
 migration/41_jetro_rpg.sql          tables, RLS, RPCs, seeds
 migration/42_daily_missions.sql     extra daily missions + 3-mission daily bonus
 migration/43_guilds.sql             joinable guilds, banners, roles + weekly guild war
+migration/44_collision_editor.sql   persistent admin collision overrides per room
 scripts/generate_rpg_assets.py      deterministic pixel-art and audio pipeline
 scripts/audit_rpg_world.py          static map/collision/placement audit
 ```
@@ -84,6 +85,7 @@ Tap-to-walk uses BFS pathfinding over the collision grid. The **Unstuck / Kembal
 - **Social:** room chat, private messages, emotes, online presence, leaderboards, announcements, moderation/reporting.
 - **Admin:** quick in-game admin panel plus the full JETRO RPG tab in `admin.html` (economy, rank, ban, announcements, config, divisions/positions, audit).
 - **Admin debug:** owner/admin settings expose an FPS console, a collision overlay, player tile/telemetry, realtime state, Unstuck, respawn and reconnect controls. The overlay and FPS controls are hidden/disabled for non-admin accounts.
+- **Collision editor:** admin can turn on Edit Collision, click any tile to block/unblock it, then Save. Overrides are stored per room in `rpg_collision_overrides` and applied to every client on room load. Batal reloads the saved version; Reset Room clears the room's overrides. The base map JSON is not modified. `NONBLOCKING_DECOR` in the art pipeline keeps small decorations (benches, lamps, planters, flower beds, info boards, photo spots) walkable; the fountain central basin and building walls remain solid.
 
 ## Asset pipeline and contracts
 
@@ -110,7 +112,7 @@ python scripts/audit_rpg_world.py
 node tests/local-server-check.mjs
 ```
 
-The local-server check covers RPG character creation, duplicate prevention, quests, daily spin (once per day), the three-mission daily bonus (once per day), guild join/leave and banner data, the weekly guild-war run, chat limits, live FX sync, stock trades, executive-room denial, admin boundaries and leaderboards. Browser QA should cover 360/390, 768, 1024 and 1440 px widths.
+The local-server check covers RPG character creation, duplicate prevention, quests, daily spin (once per day), the three-mission daily bonus (once per day), guild join/leave and banner data, the weekly guild-war run, collision override admin boundaries, chat limits, live FX sync, stock trades, executive-room denial, admin boundaries and leaderboards. Browser QA should cover 360/390, 768, 1024 and 1440 px widths.
 
 ## Known limitations / production checklist
 

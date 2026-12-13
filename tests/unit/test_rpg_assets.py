@@ -208,6 +208,20 @@ class GuildContractTests(unittest.TestCase):
         self.assertIn("flawlessBonus", self.sql)
 
 
+class CollisionEditorContractTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.sql = (ROOT / "migration" / "44_collision_editor.sql").read_text(encoding="utf-8")
+
+    def test_collision_overrides_are_readable_and_admin_writable(self) -> None:
+        self.assertIn("rpg_collision_overrides", self.sql)
+        self.assertIn("function public.rpg_collision_overrides(text)", self.sql)
+        self.assertIn("function public.rpg_admin_save_collision(text, jsonb, jsonb)", self.sql)
+        self.assertIn("rpg_is_admin()", self.sql)
+        self.assertIn("grant execute on function public.rpg_collision_overrides(text)", self.sql)
+        self.assertIn("grant execute on function public.rpg_admin_save_collision(text, jsonb, jsonb)", self.sql)
+
+
 class MigrationContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:

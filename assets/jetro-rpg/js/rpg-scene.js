@@ -78,6 +78,10 @@
       this.debugEnabled = false;
       this.debugLayer = null;
       this.lastDebugDraw = 0;
+      this.collisionEdit = false;
+      this.collisionAdd = new Set();
+      this.collisionRemove = new Set();
+      this.collisionDirty = false;
       this.pausedByVisibility = false;
     }
 
@@ -189,6 +193,9 @@
       this.clearRoom();
       this.blocked = new Set();
       this.collision = map.collision || null;
+      this.collisionAdd = new Set();
+      this.collisionRemove = new Set();
+      this.collisionDirty = false;
       this.interactables = [];
       this.npcs = [];
       this.path = [];
@@ -548,6 +555,10 @@
         canStand: standing,
         collision: !!this.tileBlocked(Math.round(x), Math.round(y)),
         blockedCells: this.blocked.size,
+        collisionEdit: this.collisionEdit,
+        collisionAdd: this.collisionAdd.size,
+        collisionRemove: this.collisionRemove.size,
+        collisionDirty: this.collisionDirty,
         fps: this.fps,
       };
     }
@@ -577,7 +588,10 @@
       };
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
-          if (this.tileBlocked(x, y)) diamond(x, y, 0xf06a6a, 0xff9a9a, 0.2);
+          const key = x + "," + y;
+          if (this.collisionAdd.has(key)) diamond(x, y, 0xff4fd8, 0xffb3f0, 0.42);
+          else if (this.collisionRemove.has(key)) diamond(x, y, 0x5ad8ff, 0xbdefff, 0.34);
+          else if (this.baseTileBlocked(x, y)) diamond(x, y, 0xf06a6a, 0xff9a9a, 0.2);
         }
       }
       const px = Math.round(this.player.tx);
@@ -941,11 +955,65 @@
     /* ---------------------------------------------------------------------
        Movement and update
        --------------------------------------------------------------------- */
-    tileBlocked(x, y) {
+    baseTileBlocked(x, y) {
       if (!this.map) return true;
       if (x < 0 || y < 0 || x >= this.map.width || y >= this.map.height) return true;
       if (this.collision && this.collision[y] && this.collision[y][x] === 1) return true;
       return this.blocked.has(x + "," + y);
+    }
+
+    tileBlocked(x, y) {
+      if (!this.map) return true;
+      if (x < 0 || y < 0 || x >= this.map.width || y >= this.map.height) return true;
+      const key = x + "," + y;
+      if (this.collisionRemove.has(key)) return false;
+      if (this.collisionAdd.has(key)) return true;
+      return this.baseTileBlocked(x, y);
+    }
+
+    setCollisionOverrides(data) {
+      this.collisionAdd = new Set((data?.add || []).map((p) => p[0] + "," + p[1]));
+      this.collisionRemove = new Set((data?.remove || []).map((p) => p[0] + "," + p[1]));
+      this.collisionDirty = false;
+      this.drawDebugOverlay();
+    }
+
+    getCollisionOverrides() {
+      const parse = (set) => [...set].map((key) => key.split(",").map(Number));
+      return { add: parse(this.collisionAdd), remove: parse(this.collisionRemove), dirty: this.collisionDirty };
+    }
+
+    markCollisionSaved() { this.collisionDirty = false; this.drawDebugOverlay(); }
+
+    resetCollisionOverrides() {
+      this.collisionAdd = new Set();
+      this.collisionRemove = new Set();
+      this.collisionDirty = true;
+      this.drawDebugOverlay();
+    }
+
+    setCollisionEdit(value) {
+      this.collisionEdit = !!value;
+      if (this.collisionEdit) this.setDebug(true);
+      try { this.input.manager.canvas.style.cursor = this.collisionEdit ? "crosshair" : ""; } catch (e) {}
+      this.drawDebugOverlay();
+    }
+
+    toggleCollision(tx, ty) {
+      if (!this.map) return;
+      const x = Math.round(tx);
+      const y = Math.round(ty);
+      if (x < 0 || y < 0 || x >= this.map.width || y >= this.map.height) return;
+      const key = x + "," + y;
+      if (this.tileBlocked(x, y)) {
+        this.collisionAdd.delete(key);
+        this.collisionRemove.add(key);
+      } else {
+        this.collisionRemove.delete(key);
+        this.collisionAdd.add(key);
+      }
+      this.collisionDirty = true;
+      this.drawDebugOverlay();
     }
 
     canStand(tx, ty) {
@@ -1017,6 +1085,12 @@
 
     onPointerDown(pointer) {
       this.callbacks.onUserGesture?.();
+      if (this.collisionEdit && this.player) {
+        const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+        const tile = toTile(point.x, point.y);
+        this.toggleCollision(tile.x, tile.y);
+        return;
+      }
       if (pointer.pointerType === "touch" && pointer.isDown) {
         this.pinch = this.pinch || { start: null, pointers: new Set() };
       }
@@ -1428,6 +1502,11 @@
     remoteEmote(id, emote) { this.scene()?.remoteEmote(id, emote); },
     playEmote(emote) { this.scene()?.playEmote(emote); },
     setDebug(value) { this.scene()?.setDebug(value); },
+    setCollisionEdit(value) { this.scene()?.setCollisionEdit(value); },
+    setCollisionOverrides(data) { this.scene()?.setCollisionOverrides(data); },
+    getCollisionOverrides() { return this.scene()?.getCollisionOverrides?.() || { add: [], remove: [], dirty: false }; },
+    markCollisionSaved() { this.scene()?.markCollisionSaved(); },
+    resetCollisionOverrides() { this.scene()?.resetCollisionOverrides(); },
     getDebugInfo() { return this.scene()?.getDebugInfo?.() || null; },
     setGuildBanner(banner) { this.scene()?.setGuildBanner(banner); },
     showGuildBanner(payload) { this.scene()?.showGuildBanner(payload); },

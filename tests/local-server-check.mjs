@@ -1092,6 +1092,30 @@ try {
     assert.equal(warStatus.json.myRun.submitted, true);
   });
 
+  await test("JETRO RPG collision overrides are readable by members and writable only by admin", async () => {
+    const ownerTok = await login(base, "owner@local.test");
+    const saved = await api(base, "/rest/v1/rpc/rpg_admin_save_collision", {
+      method: "POST",
+      body: JSON.stringify({ p_room_id: "plaza", p_add: [[30, 16]], p_remove: [[21, 25]] }),
+    }, ownerTok);
+    assert.equal(saved.status, 200, saved.text);
+    assert.equal(saved.json.add.length, 1);
+    assert.equal(saved.json.remove.length, 1);
+
+    const read = await api(base, "/rest/v1/rpc/rpg_collision_overrides", {
+      method: "POST", body: JSON.stringify({ p_room_id: "plaza" }),
+    }, ownerTok);
+    assert.equal(read.status, 200, read.text);
+    assert.deepEqual(read.json.add, [[30, 16]]);
+
+    const viewerTok = await login(base, "viewer@local.test");
+    const denied = await api(base, "/rest/v1/rpc/rpg_admin_save_collision", {
+      method: "POST",
+      body: JSON.stringify({ p_room_id: "plaza", p_add: [[1, 1]], p_remove: [] }),
+    }, viewerTok);
+    assert.equal(denied.status, 403, "only admin can save collision overrides");
+  });
+
   await test("store.reset() restores clean initial fixtures", async () => {
     const resetDb = store.reset();
     assert.equal(resetDb.users.length, 6);

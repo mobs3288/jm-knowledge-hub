@@ -80,6 +80,7 @@ export function ensureRpgState(db) {
       visits: [],
       dailySpins: [],
       dailyBonus: [],
+      collisionOverrides: {},
       dailyPrizes: clone(CONTENT.dailyPrizes || []),
       transactions: [],
       fx: [{ pair: "USDIDR", rate: 16000, source: "game-local", updated_at: nowIso() }],
@@ -171,6 +172,7 @@ export function ensureRpgState(db) {
   if (!Array.isArray(db.rpg.guildWarRuns)) db.rpg.guildWarRuns = [];
   if (!Array.isArray(db.rpg.dailySpins)) db.rpg.dailySpins = [];
   if (!Array.isArray(db.rpg.dailyBonus)) db.rpg.dailyBonus = [];
+  if (!db.rpg.collisionOverrides || typeof db.rpg.collisionOverrides !== "object") db.rpg.collisionOverrides = {};
   if (!Array.isArray(db.rpg.dailyPrizes) || !db.rpg.dailyPrizes.length) db.rpg.dailyPrizes = clone(CONTENT.dailyPrizes || []);
   if (!Array.isArray(db.rpg.events)) db.rpg.events = [];
   if (!Array.isArray(db.rpg.announcements)) db.rpg.announcements = [];
@@ -761,6 +763,7 @@ export function handleRpgRpc(name, body = {}, db, user) {
 
   const needsCharacter = !name.startsWith("rpg_admin_")
     && name !== "rpg_moderate_delete_message"
+    && name !== "rpg_collision_overrides"
     && name !== "rpg_market_snapshot"
     && name !== "rpg_market_refresh";
   let character = null;
@@ -1060,6 +1063,40 @@ export function handleRpgRpc(name, body = {}, db, user) {
         .slice(0, limit)
         .map((row, i) => ({ ...row, rank: i + 1 }));
       return ok(rows);
+    }
+
+    case "rpg_collision_overrides": {
+      const roomId = str(body.p_room_id);
+      const row = state.collisionOverrides[roomId] || {};
+      return ok({
+        room_id: roomId,
+        add: clone(arr(row.add)),
+        remove: clone(arr(row.remove)),
+        updated_at: row.updated_at || null,
+      });
+    }
+
+    case "rpg_admin_save_collision": {
+      if (!isAdmin(user)) return fail(403, "Hanya owner/admin yang dapat mengubah collision.");
+      const roomId = str(body.p_room_id);
+      const add = arr(body.p_add);
+      const remove = arr(body.p_remove);
+      if (!state.characters.some((c) => c.room_id === roomId) && !["plaza", "academy", "guild", "shopping", "arcade", "legends", "hq_lobby", "executive", "dirut"].includes(roomId)) {
+        return fail(404, "Room tidak ditemukan.");
+      }
+      const valid = (cells) => cells.length <= 2000 && cells.every((cell) => Array.isArray(cell)
+        && cell.length === 2
+        && Number.isInteger(Number(cell[0])) && Number.isInteger(Number(cell[1]))
+        && Number(cell[0]) >= 0 && Number(cell[0]) <= 256
+        && Number(cell[1]) >= 0 && Number(cell[1]) <= 256);
+      if (!valid(add) || !valid(remove)) return fail(400, "Format collision tidak valid.");
+      state.collisionOverrides[roomId] = {
+        add: add.map(([x, y]) => [Number(x), Number(y)]),
+        remove: remove.map(([x, y]) => [Number(x), Number(y)]),
+        updated_at: nowIso(),
+      };
+      if (character) logActivity(state, character, "collision_edit", `${character.name} memperbarui collision room ${roomId}.`, { room_id: roomId, add: add.length, remove: remove.length });
+      return ok(clone(state.collisionOverrides[roomId]));
     }
 
     case "rpg_guild_board": {

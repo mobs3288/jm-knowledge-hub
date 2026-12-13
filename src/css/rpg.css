@@ -1506,6 +1506,7 @@ button.rpg-war-lane:hover { transform: translateY(-2px); }
 .rpg-debug-actions { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 7px; }
 .rpg-debug-hud p { margin: 6px 0 0; font-size: 9px; line-height: 1.4; }
 .rpg-debug-hud .rpg-btn { min-height: 30px; padding: 4px 7px; font-size: 9.5px; }
+.rpg-debug-hud .rpg-btn.active { background: var(--rpg-gold); color: #101827; border-color: var(--rpg-gold); }
 @media (max-width: 900px) {
   .rpg-fps { top: calc(150px + env(safe-area-inset-top)); }
   .rpg-debug-hud { top: calc(150px + env(safe-area-inset-top)); right: 8px; width: min(230px, calc(100vw - 16px)); }

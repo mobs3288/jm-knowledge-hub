@@ -360,8 +360,9 @@ declare
 begin
   c := public.rpg_character();
   select * into gm from public.rpg_guild_members where character_id = c.id;
-  if gm.guild_id is null or gm.role not in ('leader', 'officer') then
-    raise exception 'Hanya leader atau officer yang dapat mengubah identitas guild.';
+  if gm.guild_id is null
+     or (gm.role not in ('leader', 'officer') and not public.rpg_is_admin()) then
+    raise exception 'Hanya leader, officer, atau admin yang dapat mengubah identitas guild.';
   end if;
   if p_motto is not null and char_length(p_motto) > 120 then
     raise exception 'Motto guild maksimal 120 karakter.';

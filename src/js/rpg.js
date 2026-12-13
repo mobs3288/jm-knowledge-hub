@@ -44,6 +44,7 @@
     guildBoard: [],
     guildDetail: null,
     guildWar: null,
+    collisionOverrides: null,
     adminOverview: null,
     adminMembers: [],
     adminQuery: "",
@@ -95,6 +96,12 @@
     const debugHud = $("#rpgDebugHud");
     if (debugHud) debugHud.hidden = !(admin && state.settings.debug);
     NS.scene?.setDebug(admin && !!state.settings.debug);
+    if (!admin || !state.settings.debug) {
+      NS.scene?.setCollisionEdit?.(false);
+      document.getElementById("debugEditCollision")?.classList.remove("active");
+      const stateLabel = document.getElementById("debugEditState");
+      if (stateLabel) stateLabel.textContent = "off";
+    }
     const audio = NS.audio.get();
     NS.audio.setMusic(audio.music);
     NS.audio.setSfx(audio.sfx);
@@ -110,8 +117,92 @@
     set("debugRoom", info.room || "-");
     set("debugCoords", `${info.x}, ${info.y} - tile ${info.tileX},${info.tileY}`);
     set("debugCollision", `${info.canStand ? "walkable" : "STUCK"} - ${info.blockedCells} blocked`);
+    const edit = document.getElementById("debugEditState");
+    if (edit) edit.textContent = info.collisionEdit
+      ? `ON - +${info.collisionAdd} / -${info.collisionRemove}${info.collisionDirty ? " *" : ""}`
+      : "off";
     const hud = $("#rpgDebugHud");
     if (hud) hud.classList.toggle("stuck", !info.canStand);
+  }
+
+  async function loadCollisionOverrides(roomId) {
+    if (!roomId) return;
+    if (NS.scene.getCollisionOverrides?.().dirty) return;
+    try {
+      const data = await api.rpc("rpg_collision_overrides", { p_room_id: roomId });
+      if (state.room?.id !== roomId || NS.scene?.world?.roomId !== roomId) return;
+      state.collisionOverrides = data;
+      NS.scene.setCollisionOverrides(data);
+      const info = NS.scene.getDebugInfo?.();
+      if (info && !info.canStand) {
+        NS.scene.respawn();
+        NS.ui.toast("Collision override membuat posisi terblokir. Kamu dipindahkan ke spawn.", "error");
+      }
+    } catch (error) { console.warn("collision overrides", error.message); }
+  }
+
+  function toggleCollisionEdit() {
+    if (!api.isAdmin()) return;
+    if (!state.settings.debug) {
+      state.settings.debug = true;
+      saveSettings();
+      applySettings();
+    }
+    const scene = NS.scene;
+    const enabled = !(scene.getDebugInfo?.()?.collisionEdit);
+    scene.setCollisionEdit?.(enabled);
+    document.getElementById("debugEditCollision")?.classList.toggle("active", enabled);
+    const label = document.getElementById("debugEditState");
+    if (label) label.textContent = enabled ? "ON - klik petak" : "off";
+    NS.ui.toast(enabled ? "Mode edit collision aktif. Klik petak untuk toggle." : "Mode edit collision nonaktif.", "info");
+  }
+
+  async function saveCollisionEdits() {
+    if (!api.isAdmin() || !state.room) return;
+    const overrides = NS.scene.getCollisionOverrides?.();
+    if (!overrides) return;
+    try {
+      const saved = await api.rpc("rpg_admin_save_collision", {
+        p_room_id: state.room.id,
+        p_add: overrides.add,
+        p_remove: overrides.remove,
+      });
+      state.collisionOverrides = saved;
+      NS.scene.markCollisionSaved?.();
+      NS.audio.sfx("purchase");
+      NS.ui.toast(`Collision ${state.room.name} disimpan (${overrides.add.length} diblokir, ${overrides.remove.length} dibuka).`, "success");
+      updateDebugHud(NS.scene.getDebugInfo?.()?.fps || 0);
+    } catch (error) { NS.ui.toast(error.message, "error"); }
+  }
+
+  async function reloadCollisionEdits() {
+    if (!api.isAdmin() || !state.room) return;
+    try {
+      const data = await api.rpc("rpg_collision_overrides", { p_room_id: state.room.id });
+      state.collisionOverrides = data;
+      NS.scene.setCollisionOverrides(data);
+      NS.ui.toast("Perubahan collision yang belum disimpan dibatalkan.", "info");
+    } catch (error) { NS.ui.toast(error.message, "error"); }
+  }
+
+  function clearCollisionEdits() {
+    if (!api.isAdmin() || !state.room) return;
+    NS.ui.openDialog({
+      title: "Reset Collision Room",
+      body: `<p>Semua override collision di <b>${escapeHtml(state.room.name)}</b> akan dihapus dan kembali ke map dasar.</p>`,
+      actions: [
+        { label: "Batal", ghost: true, onClick: NS.ui.closeDialog },
+        { label: "Reset Room", danger: true, onClick: async () => {
+          NS.ui.closeDialog();
+          try {
+            const saved = await api.rpc("rpg_admin_save_collision", { p_room_id: state.room.id, p_add: [], p_remove: [] });
+            state.collisionOverrides = saved;
+            NS.scene.setCollisionOverrides(saved);
+            NS.ui.toast("Override collision room direset.", "info");
+          } catch (error) { NS.ui.toast(error.message, "error"); }
+        } },
+      ],
+    });
   }
 
   function appearanceOf() {
@@ -294,6 +385,7 @@
       NS.ui.setState(state);
       NS.audio.ambient(room.ambient || "city");
       if (room.id === "guild") loadGuild();
+      loadCollisionOverrides(room.id);
       if (started) {
         connectRealtime();
         loadChat(true);
@@ -1720,6 +1812,10 @@
     $("#debugUnstick")?.addEventListener("click", () => { NS.scene.respawn(); NS.ui.toast("Karakter dikembalikan ke spawn ruangan.", "info"); });
     $("#debugSpawn")?.addEventListener("click", () => { NS.scene.respawn(); NS.ui.toast("Ke spawn ruangan.", "info"); });
     $("#debugReconnect")?.addEventListener("click", () => { NS.ui.setRealtimeStatus(false); connectRealtime().catch(() => {}); });
+    $("#debugEditCollision")?.addEventListener("click", toggleCollisionEdit);
+    $("#debugSaveCollision")?.addEventListener("click", saveCollisionEdits);
+    $("#debugReloadCollision")?.addEventListener("click", reloadCollisionEdits);
+    $("#debugClearCollision")?.addEventListener("click", clearCollisionEdits);
     $("#debugClose")?.addEventListener("click", () => { state.settings.debug = false; saveSettings(); applySettings(); });
   });
 
