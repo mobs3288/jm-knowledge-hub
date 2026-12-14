@@ -763,17 +763,18 @@
     function renderBirthdayDirectory() {
       if (!birthdayListEl) return;
       const query = String(birthdaySearchEl?.value || "").trim().toLowerCase();
-      const rows = state.events
+      const allRows = state.events
         .filter((event) => event.isBirthday && event.date)
         .map((event) => ({ event, next: nextBirthdayIso(event) }))
         .filter((row) => row.next)
-        .filter(({ event }) => {
-          if (!query) return true;
-          return [event.title, event.notes, event.organizer, event.category]
-            .join(" ").toLowerCase().includes(query);
-        })
         .sort((a, b) => a.next.localeCompare(b.next) || a.event.title.localeCompare(b.event.title, "id"));
-      if (birthdayCountEl) birthdayCountEl.textContent = String(rows.length);
+      if (birthdayCountEl) birthdayCountEl.textContent = String(allRows.length);
+      if (!query) {
+        birthdayListEl.innerHTML = `<p class="cal-empty">Ketik nama anggota untuk mencari dari ${allRows.length} data ulang tahun.</p>`;
+        return;
+      }
+      const rows = allRows.filter(({ event }) => [event.title, event.notes, event.organizer, event.category]
+        .join(" ").toLowerCase().includes(query));
       if (!rows.length) {
         birthdayListEl.innerHTML = '<p class="cal-empty">Belum ada data ulang tahun yang cocok.</p>';
         return;
