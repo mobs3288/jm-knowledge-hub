@@ -229,6 +229,15 @@ class DailyMissionContractTests(unittest.TestCase):
         self.assertIn("dailyClaimed", self.sql)
         self.assertIn("bonusClaimed", self.sql)
 
+    def test_shared_plaza_stamp_rpc_keeps_room(self) -> None:
+        stamp = (ROOT / "migration" / "46_shared_plaza_stamp.sql").read_text(encoding="utf-8")
+        self.assertIn("create or replace function public.rpg_stamp_room", stamp)
+        self.assertIn("v_original", stamp)
+        self.assertIn("set room_id = v_original", stamp)
+        self.assertIn("grant execute on function public.rpg_stamp_room", stamp)
+        local = (ROOT / "scripts" / "local_rpg.mjs").read_text(encoding="utf-8")
+        self.assertIn('case "rpg_stamp_room"', local)
+
     def test_mission_progress_is_cooldown_limited_and_claims_are_locked(self) -> None:
         guard = (ROOT / "migration" / "45_dirut_and_mission_guards.sql").read_text(encoding="utf-8")
         self.assertIn("update public.rpg_rooms set min_rank = 9", guard)
@@ -313,6 +322,13 @@ class MigrationContractTests(unittest.TestCase):
         self.assertIn('"rpg:room:" + roomId', api)
         self.assertIn("connectLegacy", api)
         self.assertIn("realtime:online", api)
+        shell = (ROOT / "src" / "js" / "rpg.js").read_text(encoding="utf-8")
+        self.assertIn("sharedWorld: true", shell)
+        self.assertIn("openRoomActivity", shell)
+        self.assertIn("rpg_stamp_room", shell)
+        scene = (ASSETS / "js" / "rpg-scene.js").read_text(encoding="utf-8")
+        self.assertIn("this.sharedWorld", scene)
+        self.assertIn("Buka - ", scene)
         self.assertIn('this.channel.state === "joined" && this.desired', api)
         self.assertIn("player.room === this.room", api)
         self.assertIn("payload.room !== this.room", api)

@@ -811,6 +811,19 @@ export function handleRpgRpc(name, body = {}, db, user) {
       return ok({ character: clone(character), room });
     }
 
+    case "rpg_stamp_room": {
+      const roomId = str(body.p_room_id);
+      const room = CONTENT.rooms.find((r) => r.id === roomId);
+      if (!room) return fail(400, "Ruangan tidak ditemukan.");
+      if (character.career_rank < (room.minRank || 1) && !isAdmin(user)) {
+        return fail(403, `Jenjang karier belum cukup untuk masuk ${room.name}.`);
+      }
+      const original = character.room_id;
+      const result = trackInternal(state, character, "visit", roomId);
+      character.room_id = original;
+      return ok(result);
+    }
+
     case "rpg_track": {
       const action = str(body.p_action).trim().toLowerCase();
       const target = body.p_target == null ? null : str(body.p_target);

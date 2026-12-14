@@ -954,6 +954,13 @@ try {
     assert.equal(visit.status, 200, visit.text);
     assert.ok(visit.json.completed.length >= 1, "first visit completes a quest");
 
+    const stamp = await api(base, "/rest/v1/rpc/rpg_stamp_room", {
+      method: "POST", body: JSON.stringify({ p_room_id: "academy" }),
+    }, viewerTok);
+    assert.equal(stamp.status, 200, stamp.text);
+    const afterStamp = await api(base, "/rest/v1/rpc/rpg_bootstrap", { method: "POST", body: "{}" }, viewerTok);
+    assert.equal(afterStamp.json.character.room_id, "plaza", "stamping another room keeps the character in Plaza");
+
     const dailyStatus = await api(base, "/rest/v1/rpc/rpg_daily_status", { method: "POST", body: "{}" }, viewerTok);
     assert.equal(dailyStatus.status, 200, dailyStatus.text);
     assert.equal(dailyStatus.json.canSpin, true);
@@ -1013,6 +1020,10 @@ try {
       method: "POST", body: JSON.stringify({ p_room_id: "dirut" }),
     }, viewerTok);
     assert.equal(deniedDirut.status, 403, "only the Dirut rank can enter the Dirut office");
+    const deniedStampDirut = await api(base, "/rest/v1/rpc/rpg_stamp_room", {
+      method: "POST", body: JSON.stringify({ p_room_id: "dirut" }),
+    }, viewerTok);
+    assert.equal(deniedStampDirut.status, 403, "stamping into Dirut also respects rank 9");
 
     const emoteOne = await api(base, "/rest/v1/rpc/rpg_track", {
       method: "POST", body: JSON.stringify({ p_action: "emote", p_target: null }),

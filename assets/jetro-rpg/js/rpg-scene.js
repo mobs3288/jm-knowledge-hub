@@ -45,6 +45,7 @@
       this.content = boot.content;
       this.manifest = boot.manifest;
       this.callbacks = boot.callbacks || {};
+      this.sharedWorld = boot.sharedWorld !== false;
       this.roomId = boot.roomId || "plaza";
       this.room = null;
       this.map = null;
@@ -331,7 +332,7 @@
           this.roomObjects.push(image);
         }
         this.interactables.push({
-          kind: "portal", id: portal.id, label: "Masuk · " + (portal.label || portal.to),
+          kind: "portal", id: portal.id, label: (this.sharedWorld ? "Buka - " : "Masuk - ") + (portal.label || portal.to),
           portal, x0: portal.x, y0: portal.y, x1: portal.x + 1, y1: portal.y + 1, radius: 1.35,
         });
       }
@@ -1502,13 +1503,13 @@
   NS.scene = {
     game: null,
     world: null,
-    init({ content, manifest, appearance, roomId, zoom, callbacks, playerId, name, meta }) {
+    init({ content, manifest, appearance, roomId, zoom, callbacks, playerId, name, meta, sharedWorld }) {
       if (this.game) this.destroy();
       const bootPlayerId = playerId;
       const bootName = name;
       const bootMeta = meta;
       BOOT = { content, manifest, appearance, roomId: roomId || "plaza", zoom: zoom || 1.8, callbacks,
-        playerId: bootPlayerId, name: bootName, meta: bootMeta };
+        playerId: bootPlayerId, name: bootName, meta: bootMeta, sharedWorld: sharedWorld !== false };
       const config = {
         type: Phaser.AUTO,
         parent: "rpgCanvas",

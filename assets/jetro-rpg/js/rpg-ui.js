@@ -1203,6 +1203,13 @@
               <option value="tap" ${state.settings.controlMode === "tap" ? "selected" : ""}>Tap saja</option>
             </select>
           </label>
+          <label class="rpg-field"><span>Mode dunia</span>
+            <select id="worldMode">
+              <option value="shared" ${state.settings.sharedWorld !== false ? "selected" : ""}>Plaza bersama (semua online)</option>
+              <option value="rooms" ${state.settings.sharedWorld === false ? "selected" : ""}>Jelajah ruangan (terpisah)</option>
+            </select>
+          </label>
+          <small class="rpg-muted">Plaza bersama: gate membuka aktivitas tanpa memindahkan karakter, jadi semua Roadster online tetap di Plaza.</small>
           <label class="rpg-field"><span>Bentuk prompt interaksi</span>
             <select id="promptShape">
               <option value="pill" ${state.settings.promptShape === "pill" ? "selected" : ""}>Kapsul</option>

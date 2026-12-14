@@ -71,6 +71,7 @@
       showFps: false,
       debug: false,
       promptShape: "pill",
+      sharedWorld: true,
     };
     try {
       const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
@@ -351,14 +352,24 @@
     applySettings();
     NS.ui.setLoading(0.12, "Membangun Jetro City…");
     try {
+      let roomId = state.character.room_id || "plaza";
+      if (state.settings.sharedWorld && roomId !== "plaza") {
+        const result = await api.rpc("rpg_enter_room", { p_room_id: "plaza" });
+        state.character = { ...state.character, ...result.character };
+        roomId = "plaza";
+      }
+      const startRoom = state.content.rooms.find((room) => room.id === roomId) || state.room;
+      state.room = startRoom;
+      state.roomSpawn = startRoom?.spawn || state.roomSpawn;
       NS.scene.init({
         content: state.content,
         manifest: state.manifest,
         appearance: appearanceOf(),
-        roomId: state.character.room_id || "plaza",
+        roomId,
         playerId: state.character.id,
         name: state.character.name,
         meta: currentMeta(),
+        sharedWorld: state.settings.sharedWorld !== false,
         callbacks: sceneCallbacks,
       });
     } catch (error) {
@@ -380,6 +391,9 @@
       NS.ui.setRoom(state.room, state.character);
       if (state.room) NS.audio.ambient(state.room.ambient || "city");
       startPolling();
+      if (state.settings.sharedWorld && state.character?.room_id === "plaza") {
+        stampRoom("plaza").catch(() => {});
+      }
       if (state.character) loadGuild();
       syncFxRate(false).catch(() => {});
       if (!marketTimer) marketTimer = setInterval(() => syncFxRate(false), 10 * 60 * 1000);
@@ -657,10 +671,53 @@
   /* ---------------------------------------------------------------------
      Rooms and interactions
      --------------------------------------------------------------------- */
+  async function stampRoom(roomId) {
+    try {
+      const result = await api.rpc("rpg_stamp_room", { p_room_id: roomId });
+      for (const quest of result?.completed || []) NS.ui.toast("Quest selesai: " + quest.title, "success");
+      if ((result?.completed || []).length) await refresh();
+      return result;
+    } catch (error) {
+      if (String(error.message || "").includes("karier")) NS.ui.toast(error.message, "error");
+      return null;
+    }
+  }
+
+  async function openRoomActivity(roomId) {
+    const target = state.content.rooms.find((r) => r.id === roomId);
+    if (!target) return;
+    NS.ui.closePanel();
+    NS.ui.closeDialog();
+    await stampRoom(roomId);
+    if (roomId === "academy") {
+      startQuiz("Training Academy", "Terminal belajar Plaza bersama. Soal diambil dari Knowledge Hub JMKH.", "learn");
+    } else if (roomId === "arcade") {
+      startReflex("Reflex Rush", "Arcade Plaza bersama. Selesaikan sesi untuk misi harian.");
+    } else if (roomId === "guild") {
+      openPanel("guild");
+    } else if (roomId === "shopping") {
+      openPanel("shop");
+    } else if (roomId === "legends") {
+      openPanel("achievements");
+    } else if (roomId === "hq_lobby") {
+      openPanel("career");
+    } else if (roomId === "executive") {
+      openPanel("career");
+    } else if (roomId === "dirut") {
+      openPanel("leaderboard");
+    } else {
+      NS.ui.toast(target.name + " dibuka di Plaza bersama.", "info");
+    }
+  }
+
   async function travel(roomId, spawn) {
     if (!state.character) return;
     const target = state.content.rooms.find((r) => r.id === roomId);
     if (!target) return;
+    if (state.settings.sharedWorld && roomId !== "plaza") {
+      await openRoomActivity(roomId);
+      return;
+    }
     if (roomId === state.character.room_id && !spawn) {
       NS.ui.toast("Kamu sudah berada di " + target.name + ".", "info");
       return;
@@ -672,7 +729,10 @@
       const spawnPoint = Array.isArray(spawn)
         ? { x: spawn[0], y: spawn[1], direction: "S" }
         : spawn || { ...target.spawn, direction: target.spawn?.direction || "S" };
+      state.room = target;
+      state.roomSpawn = spawnPoint;
       NS.scene.enterRoom(roomId, spawnPoint);
+      if (roomId === "plaza" && state.settings.sharedWorld) stampRoom("plaza").catch(() => {});
       NS.audio.sfx("footstep");
     } catch (error) {
       NS.ui.toast(error.message, "error");
@@ -1971,6 +2031,18 @@
       state.settings.promptShape = ["pill", "box", "circle"].includes(e.target.value) ? e.target.value : "pill";
       saveSettings();
       applySettings();
+    });
+    $("#worldMode")?.addEventListener("change", (e) => {
+      state.settings.sharedWorld = e.target.value !== "rooms";
+      saveSettings();
+      applySettings();
+      if (state.settings.sharedWorld && state.character?.room_id !== "plaza") {
+        travel("plaza").catch(() => {});
+      }
+      NS.ui.toast(
+        state.settings.sharedWorld ? "Plaza bersama aktif. Semua online di Plaza." : "Mode jelajah ruangan aktif.",
+        "info",
+      );
     });
     $("#showJoystick")?.addEventListener("change", (e) => { state.settings.showJoystick = e.target.checked; saveSettings(); applySettings(); });
     $("#reduceMotion")?.addEventListener("change", (e) => { state.settings.reduceMotion = e.target.checked; saveSettings(); applySettings(); });
