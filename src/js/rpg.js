@@ -53,6 +53,7 @@
     dailySpin: null,
     dailyPrizes: [],
     onlinePlayers: [],
+    onlineTotal: 0,
   };
 
   let pollTimer = 0;
@@ -506,7 +507,11 @@
     state.onlinePlayers = Array.isArray(event.detail) ? event.detail : [];
     const myId = state.character?.id;
     const hasMe = state.onlinePlayers.some((player) => player.id === myId);
-    NS.ui.setOnlineCount(state.onlinePlayers.length + (hasMe ? 0 : 1));
+    const total = state.onlinePlayers.length + (hasMe ? 0 : 1);
+    if (state.onlineTotal !== total) {
+      state.onlineTotal = total;
+      NS.ui.setOnlineCount(total);
+    }
   });
   api.bus.addEventListener("realtime:emote", (event) => {
     const detail = event.detail || {};

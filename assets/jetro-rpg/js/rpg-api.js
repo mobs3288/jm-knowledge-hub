@@ -235,6 +235,7 @@
     lastConnectedAt: 0,
     lastMessageAt: 0,
     lastTrackAt: 0,
+    lastOnlineDispatch: 0,
     lastError: "",
 
     async connect(roomId, self) {
@@ -426,7 +427,10 @@
     upsert(player) {
       if (!player || !player.id || player.id === this.uid) return;
       this.online.set(player.id, { ...player, lastSeen: Date.now() });
-      bus.dispatchEvent(new CustomEvent("realtime:online", { detail: [...this.online.values()] }));
+      if (Date.now() - this.lastOnlineDispatch > 250) {
+        this.lastOnlineDispatch = Date.now();
+        bus.dispatchEvent(new CustomEvent("realtime:online", { detail: [...this.online.values()] }));
+      }
       if (player.room && player.room !== this.room) return;
       const existing = this.players.get(player.id);
       this.players.set(player.id, {
