@@ -2726,12 +2726,133 @@
       "minRank": 9,
       "kind": "executive",
       "map": "environments/maps/dirut.json"
+    },
+    {
+      "id": "world",
+      "name": "Jetro City",
+      "subtitle": "Shared World",
+      "width": 126,
+      "height": 122,
+      "spawn": {
+        "x": 31,
+        "y": 55,
+        "direction": "S"
+      },
+      "ambient": "city",
+      "cameraZoom": 1.45,
+      "intro": "Jetro City dalam satu peta. Semua Roadster online berada di dunia yang sama; gate memindahkanmu antar distrik.",
+      "minRank": 1,
+      "kind": "public",
+      "map": "environments/maps/world.json"
     }
   ],
   "disclaimer": "JETRO RPG adalah permainan sosial fiktif. Rupiah, USD, JET Coins, saham, jabatan, dan laporan di dalam game bukan uang, investasi, atau jabatan nyata. Tidak ada transaksi uang sungguhan dan tidak ada judi.",
   "brand": {
     "emblem": "brand/jasa-marga-emblem-original.png",
     "source": "Official Jasa Marga emblem supplied by the project owner. Never recreated or recoloured."
+  },
+  "worldSpawns": {
+    "plaza": [
+      31,
+      55
+    ],
+    "academy": [
+      15,
+      16
+    ],
+    "guild": [
+      95,
+      16
+    ],
+    "shopping": [
+      95,
+      46
+    ],
+    "arcade": [
+      13,
+      84
+    ],
+    "legends": [
+      43,
+      84
+    ],
+    "hq_lobby": [
+      75,
+      86
+    ],
+    "executive": [
+      110,
+      85
+    ],
+    "dirut": [
+      108,
+      114
+    ]
+  },
+  "worldZones": {
+    "plaza": {
+      "x": 10,
+      "y": 30,
+      "w": 44,
+      "h": 36,
+      "name": "Jetro Plaza"
+    },
+    "academy": {
+      "x": 0,
+      "y": 0,
+      "w": 30,
+      "h": 24,
+      "name": "Training Academy"
+    },
+    "guild": {
+      "x": 80,
+      "y": 0,
+      "w": 30,
+      "h": 24,
+      "name": "Guild Hall"
+    },
+    "shopping": {
+      "x": 80,
+      "y": 30,
+      "w": 30,
+      "h": 24,
+      "name": "Shopping District"
+    },
+    "arcade": {
+      "x": 0,
+      "y": 70,
+      "w": 26,
+      "h": 22,
+      "name": "Arcade"
+    },
+    "legends": {
+      "x": 30,
+      "y": 70,
+      "w": 26,
+      "h": 22,
+      "name": "Hall of Legends"
+    },
+    "hq_lobby": {
+      "x": 60,
+      "y": 70,
+      "w": 30,
+      "h": 24,
+      "name": "HQ Lobby"
+    },
+    "executive": {
+      "x": 94,
+      "y": 70,
+      "w": 32,
+      "h": 26,
+      "name": "Executive Floor"
+    },
+    "dirut": {
+      "x": 94,
+      "y": 100,
+      "w": 28,
+      "h": 22,
+      "name": "Dirut Office"
+    }
   },
   "generatedAt": "2026-12-13"
 }

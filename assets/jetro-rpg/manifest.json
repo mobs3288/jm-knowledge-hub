@@ -5888,6 +5888,17 @@
       "tileHeight": 32,
       "version": 1,
       "usage": "Isometric room tilemap and interactions"
+    },
+    {
+      "key": "map_world",
+      "file": "environments/maps/world.json",
+      "category": "map",
+      "width": 126,
+      "height": 122,
+      "tileWidth": 64,
+      "tileHeight": 32,
+      "version": 1,
+      "usage": "Isometric room tilemap and interactions"
     }
   ]
 }

@@ -17,6 +17,7 @@ Outputs:
 """
 from __future__ import annotations
 
+import copy
 import json
 import math
 import random
@@ -1082,6 +1083,102 @@ def generate_audio(manifest: dict):
 # ---------------------------------------------------------------------------
 # Maps
 # ---------------------------------------------------------------------------
+WORLD_LAYOUT = {
+    "academy": (0, 0),
+    "guild": (80, 0),
+    "shopping": (80, 30),
+    "plaza": (10, 30),
+    "arcade": (0, 70),
+    "legends": (30, 70),
+    "hq_lobby": (60, 70),
+    "executive": (94, 70),
+    "dirut": (94, 100),
+}
+
+
+def compose_world(maps: dict) -> dict:
+    """Stitch every room into one shared world map with district offsets."""
+    width = 126
+    height = 122
+    ground = [[0 for _ in range(width)] for _ in range(height)]
+    collision = [[0 for _ in range(width)] for _ in range(height)]
+    objects = []
+    portals = []
+    npcs = []
+    zones = {}
+    world_spawns = {}
+
+    for key, room in maps.items():
+        ox, oy = WORLD_LAYOUT[key]
+        spawn = room.get("spawn") or {"x": 1, "y": 1}
+        world_spawns[key] = [ox + int(spawn.get("x", 1)), oy + int(spawn.get("y", 1))]
+        zones[key] = {
+            "x": ox, "y": oy, "w": room["width"], "h": room["height"],
+            "name": room["name"],
+        }
+
+    for key, room in maps.items():
+        ox, oy = WORLD_LAYOUT[key]
+        for y, row in enumerate(room.get("ground") or []):
+            for x, tile in enumerate(row):
+                if tile:
+                    ground[oy + y][ox + x] = tile
+        for y, row in enumerate(room.get("collision") or []):
+            for x, cell in enumerate(row):
+                if cell:
+                    collision[oy + y][ox + x] = 1
+        for obj in room.get("objects") or []:
+            item = copy.deepcopy(obj)
+            item["id"] = f"{key}_{obj.get('id', 'object')}"
+            item["x"] = ox + int(obj.get("x", 0))
+            item["y"] = oy + int(obj.get("y", 0))
+            item["blocked"] = [
+                [ox + int(cell[0]), oy + int(cell[1])]
+                for cell in obj.get("blocked") or []
+            ]
+            for cell in item["blocked"]:
+                if 0 <= cell[1] < height and 0 <= cell[0] < width:
+                    collision[cell[1]][cell[0]] = 1
+            objects.append(item)
+        for npc in room.get("npcs") or []:
+            item = copy.deepcopy(npc)
+            item["id"] = f"{key}_{npc.get('id', 'npc')}"
+            item["x"] = ox + int(npc.get("x", 0))
+            item["y"] = oy + int(npc.get("y", 0))
+            npcs.append(item)
+        for portal in room.get("portals") or []:
+            item = copy.deepcopy(portal)
+            item["id"] = f"{key}_{portal.get('id', 'portal')}"
+            item["x"] = ox + int(portal.get("x", 0))
+            item["y"] = oy + int(portal.get("y", 0))
+            target = portal.get("to")
+            if target in world_spawns:
+                item["spawn"] = list(world_spawns[target])
+            portals.append(item)
+
+    return {
+        "id": "world",
+        "name": "Jetro City",
+        "subtitle": "Shared World",
+        "width": width,
+        "height": height,
+        "tileWidth": TILE_W,
+        "tileHeight": TILE_H,
+        "ground": ground,
+        "collision": collision,
+        "objects": objects,
+        "portals": portals,
+        "spawn": {"x": world_spawns["plaza"][0], "y": world_spawns["plaza"][1], "direction": "S"},
+        "npcs": npcs,
+        "ambient": "city",
+        "camera": {"zoom": 1.45},
+        "intro": "Jetro City dalam satu peta. Semua Roadster online berada di dunia yang sama; gate memindahkanmu antar distrik.",
+        "interactRadius": 2.2,
+        "zones": zones,
+        "worldSpawns": world_spawns,
+    }
+
+
 def generate_maps(manifest: dict, content: dict):
     maps = {
         "plaza": build_plaza(),
@@ -1094,6 +1191,10 @@ def generate_maps(manifest: dict, content: dict):
         "executive": build_executive(),
         "dirut": build_dirut(),
     }
+    world = compose_world(maps)
+    maps["world"] = world
+    content["worldSpawns"] = world["worldSpawns"]
+    content["worldZones"] = world["zones"]
     for key, room in maps.items():
         path = ASSETS / "environments" / "maps" / f"{key}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -1114,7 +1215,7 @@ def generate_maps(manifest: dict, content: dict):
             "ambient": room["ambient"],
             "cameraZoom": room["camera"]["zoom"],
             "intro": room["intro"],
-            "minRank": 9 if key == "dirut" else 5 if key == "executive" else 1,
+            "minRank": 1 if key == "world" else 9 if key == "dirut" else 5 if key == "executive" else 1,
             "kind": "executive" if key in ("executive", "dirut") else "public",
             "map": f"environments/maps/{key}.json",
         })

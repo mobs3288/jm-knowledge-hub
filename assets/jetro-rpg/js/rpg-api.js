@@ -355,23 +355,29 @@
         },
       });
       this.channel = channel;
-      channel.on("broadcast", { event: "state" }, (payload) => {
-        if (payload?.player) this.upsert(payload.player);
+      const unwrap = (message) => message?.payload || message;
+      channel.on("broadcast", { event: "state" }, (message) => {
+        const data = unwrap(message);
+        if (data?.player) this.upsert(data.player);
       });
-      channel.on("broadcast", { event: "leave" }, (payload) => {
-        if (payload?.id) this.remove(payload.id);
+      channel.on("broadcast", { event: "leave" }, (message) => {
+        const data = unwrap(message);
+        if (data?.id) this.remove(data.id);
       });
-      channel.on("broadcast", { event: "emote" }, (payload) => {
-        if (payload?.room && payload.room !== this.room) return;
-        bus.dispatchEvent(new CustomEvent("realtime:emote", { detail: payload }));
+      channel.on("broadcast", { event: "emote" }, (message) => {
+        const data = unwrap(message);
+        if (data?.room && data.room !== this.room) return;
+        bus.dispatchEvent(new CustomEvent("realtime:emote", { detail: data }));
       });
-      channel.on("broadcast", { event: "chat" }, (payload) => {
-        if (payload?.room && payload.room !== this.room) return;
-        bus.dispatchEvent(new CustomEvent("realtime:chat", { detail: payload }));
+      channel.on("broadcast", { event: "chat" }, (message) => {
+        const data = unwrap(message);
+        if (data?.room && data.room !== this.room) return;
+        bus.dispatchEvent(new CustomEvent("realtime:chat", { detail: data }));
       });
-      channel.on("broadcast", { event: "guild_banner" }, (payload) => {
-        if (payload?.room && payload.room !== this.room) return;
-        bus.dispatchEvent(new CustomEvent("realtime:guild-banner", { detail: payload }));
+      channel.on("broadcast", { event: "guild_banner" }, (message) => {
+        const data = unwrap(message);
+        if (data?.room && data.room !== this.room) return;
+        bus.dispatchEvent(new CustomEvent("realtime:guild-banner", { detail: data }));
       });
       channel.on("presence", { event: "sync" }, () => this.syncPresence());
       this.connectLegacy(roomId).catch(() => {});
@@ -492,14 +498,18 @@
         config: { broadcast: { self: false, ack: false } },
       });
       this.legacy = legacy;
-      legacy.on("broadcast", { event: "state" }, (payload) => {
-        if (payload?.player) this.upsert(payload.player);
+      const legacyData = (message) => message?.payload || message;
+      legacy.on("broadcast", { event: "state" }, (message) => {
+        const data = legacyData(message);
+        if (data?.player) this.upsert(data.player);
       });
-      legacy.on("broadcast", { event: "join" }, (payload) => {
-        if (payload?.player) this.upsert(payload.player);
+      legacy.on("broadcast", { event: "join" }, (message) => {
+        const data = legacyData(message);
+        if (data?.player) this.upsert(data.player);
       });
-      legacy.on("broadcast", { event: "leave" }, (payload) => {
-        if (payload?.id) this.remove(payload.id);
+      legacy.on("broadcast", { event: "leave" }, (message) => {
+        const data = legacyData(message);
+        if (data?.id) this.remove(data.id);
       });
       legacy.subscribe((status) => {
         if (status !== "SUBSCRIBED") return;

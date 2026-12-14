@@ -960,6 +960,15 @@ try {
     assert.equal(stamp.status, 200, stamp.text);
     const afterStamp = await api(base, "/rest/v1/rpc/rpg_bootstrap", { method: "POST", body: "{}" }, viewerTok);
     assert.equal(afterStamp.json.character.room_id, "plaza", "stamping another room keeps the character in Plaza");
+    const worldEntry = await api(base, "/rest/v1/rpc/rpg_enter_room", {
+      method: "POST", body: JSON.stringify({ p_room_id: "world" }),
+    }, viewerTok);
+    assert.equal(worldEntry.status, 200, worldEntry.text);
+    assert.equal(worldEntry.json.character.room_id, "world", "the shared world room is enterable");
+    const backPlaza = await api(base, "/rest/v1/rpc/rpg_enter_room", {
+      method: "POST", body: JSON.stringify({ p_room_id: "plaza" }),
+    }, viewerTok);
+    assert.equal(backPlaza.status, 200, backPlaza.text);
 
     const dailyStatus = await api(base, "/rest/v1/rpc/rpg_daily_status", { method: "POST", body: "{}" }, viewerTok);
     assert.equal(dailyStatus.status, 200, dailyStatus.text);

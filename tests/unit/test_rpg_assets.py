@@ -14,7 +14,7 @@ ASSETS = ROOT / "assets" / "jetro-rpg"
 MIGRATION = ROOT / "migration" / "41_jetro_rpg.sql"
 PAGE = ROOT / "src" / "pages" / "rpg.html"
 REQUIRED_ROOMS = {"plaza", "academy", "guild", "shopping", "arcade", "legends",
-                  "hq_lobby", "executive", "dirut"}
+                  "hq_lobby", "executive", "dirut", "world"}
 REQUIRED_LAYERS = {"base", "face_classic", "hair_short", "top_uniform",
                    "top_executive", "bottom_jeans", "shoes_sneakers", "back_backpack"}
 
@@ -146,6 +146,22 @@ class AssetContractTests(unittest.TestCase):
         self.assertIn("function isTypingInField()", shell)
         self.assertIn("if (!isTypingInField()) NS.scene.interact()", shell)
 
+    def test_shared_world_map_contains_all_districts(self) -> None:
+        world = next(room for room in self.content["rooms"] if room["id"] == "world")
+        self.assertEqual(world["minRank"], 1)
+        self.assertIn("plaza", self.content.get("worldSpawns", {}))
+        self.assertIn("academy", self.content.get("worldSpawns", {}))
+        zones = self.content.get("worldZones") or {}
+        self.assertEqual(set(zones), {"plaza", "academy", "guild", "shopping", "arcade", "legends", "hq_lobby", "executive", "dirut"})
+        data = json.loads((ASSETS / world["map"]).read_text(encoding="utf-8"))
+        self.assertGreater(data["width"], 100)
+        self.assertGreater(data["height"], 100)
+        self.assertGreaterEqual(len(data["objects"]), 100)
+        self.assertGreaterEqual(len(data["npcs"]), 10)
+        self.assertIn("world", {room["id"] for room in self.content["rooms"]})
+        migration = (ROOT / "migration" / "47_shared_world.sql").read_text(encoding="utf-8")
+        self.assertIn("values ('world'", migration)
+
     def test_portals_use_distinct_exterior_and_interior_sprites(self) -> None:
         for room in self.content["rooms"]:
             data = json.loads((ASSETS / room["map"]).read_text(encoding="utf-8"))
@@ -153,8 +169,8 @@ class AssetContractTests(unittest.TestCase):
                 sprite = portal.get("sprite")
                 self.assertTrue(sprite, f"{room['id']} portal {portal['id']} has no sprite")
                 self.assertIn(sprite, self.assets, f"{sprite} missing from manifest")
-                if room["id"] == "plaza":
-                    self.assertFalse(sprite.startswith("portal_exit_"),
+                if room["id"] in ("plaza", "world"):
+                    self.assertFalse(sprite.startswith("portal_exit_") and room["id"] == "plaza",
                                      "plaza uses an interior exit sprite")
                 else:
                     self.assertTrue(sprite.startswith("portal_exit_"),
@@ -322,16 +338,17 @@ class MigrationContractTests(unittest.TestCase):
         self.assertIn('"rpg:room:" + roomId', api)
         self.assertIn("connectLegacy", api)
         self.assertIn("realtime:online", api)
+        self.assertIn("message?.payload || message", api)
         shell = (ROOT / "src" / "js" / "rpg.js").read_text(encoding="utf-8")
         self.assertIn("sharedWorld: true", shell)
-        self.assertIn("openRoomActivity", shell)
+        self.assertIn("worldSpawns", shell)
         self.assertIn("rpg_stamp_room", shell)
         scene = (ASSETS / "js" / "rpg-scene.js").read_text(encoding="utf-8")
         self.assertIn("this.sharedWorld", scene)
-        self.assertIn("Buka - ", scene)
+        self.assertIn("Masuk - ", scene)
         self.assertIn('this.channel.state === "joined" && this.desired', api)
         self.assertIn("player.room === this.room", api)
-        self.assertIn("payload.room !== this.room", api)
+        self.assertIn("data.room !== this.room", api)
         self.assertIn("now - this.lastTrackAt > 15_000", api)
         ui = (ASSETS / "js" / "rpg-ui.js").read_text(encoding="utf-8")
         self.assertIn("onOnlineRoster", ui)

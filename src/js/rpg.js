@@ -353,10 +353,15 @@
     NS.ui.setLoading(0.12, "Membangun Jetro City…");
     try {
       let roomId = state.character.room_id || "plaza";
-      if (state.settings.sharedWorld && roomId !== "plaza") {
-        const result = await api.rpc("rpg_enter_room", { p_room_id: "plaza" });
-        state.character = { ...state.character, ...result.character };
-        roomId = "plaza";
+      if (state.settings.sharedWorld && roomId !== "world") {
+        try {
+          const result = await api.rpc("rpg_enter_room", { p_room_id: "world" });
+          state.character = { ...state.character, ...result.character };
+          roomId = "world";
+        } catch (error) {
+          NS.ui.toast("Dunia bersama belum siap: " + (error.message || error), "error");
+          roomId = state.character.room_id || "plaza";
+        }
       }
       const startRoom = state.content.rooms.find((room) => room.id === roomId) || state.room;
       state.room = startRoom;
@@ -391,7 +396,7 @@
       NS.ui.setRoom(state.room, state.character);
       if (state.room) NS.audio.ambient(state.room.ambient || "city");
       startPolling();
-      if (state.settings.sharedWorld && state.character?.room_id === "plaza") {
+      if (state.settings.sharedWorld && state.character?.room_id === "world") {
         stampRoom("plaza").catch(() => {});
       }
       if (state.character) loadGuild();
@@ -683,39 +688,26 @@
     }
   }
 
-  async function openRoomActivity(roomId) {
-    const target = state.content.rooms.find((r) => r.id === roomId);
-    if (!target) return;
-    NS.ui.closePanel();
-    NS.ui.closeDialog();
-    await stampRoom(roomId);
-    if (roomId === "academy") {
-      startQuiz("Training Academy", "Terminal belajar Plaza bersama. Soal diambil dari Knowledge Hub JMKH.", "learn");
-    } else if (roomId === "arcade") {
-      startReflex("Reflex Rush", "Arcade Plaza bersama. Selesaikan sesi untuk misi harian.");
-    } else if (roomId === "guild") {
-      openPanel("guild");
-    } else if (roomId === "shopping") {
-      openPanel("shop");
-    } else if (roomId === "legends") {
-      openPanel("achievements");
-    } else if (roomId === "hq_lobby") {
-      openPanel("career");
-    } else if (roomId === "executive") {
-      openPanel("career");
-    } else if (roomId === "dirut") {
-      openPanel("leaderboard");
-    } else {
-      NS.ui.toast(target.name + " dibuka di Plaza bersama.", "info");
-    }
-  }
-
   async function travel(roomId, spawn) {
     if (!state.character) return;
     const target = state.content.rooms.find((r) => r.id === roomId);
     if (!target) return;
-    if (state.settings.sharedWorld && roomId !== "plaza") {
-      await openRoomActivity(roomId);
+    if (state.settings.sharedWorld && state.character.room_id === "world" && roomId !== "world") {
+      if (Number(target.minRank || 1) > Number(state.character.career_rank || 1) && !api.isAdmin()) {
+        NS.ui.toast("Jenjang karier belum cukup untuk masuk " + target.name + ".", "error");
+        return;
+      }
+      const dest = Array.isArray(spawn)
+        ? spawn
+        : state.content.worldSpawns?.[roomId] || [target.spawn?.x, target.spawn?.y];
+      if (!dest || dest[0] == null || dest[1] == null) return;
+      await stampRoom(roomId);
+      NS.ui.closePanel();
+      NS.ui.closeDialog();
+      NS.scene.teleport(dest[0], dest[1], "S");
+      NS.ui.showRoomIntro(target, { x: dest[0], y: dest[1], direction: "S" });
+      NS.audio.ambient(target.ambient || "city");
+      NS.audio.sfx("footstep");
       return;
     }
     if (roomId === state.character.room_id && !spawn) {
@@ -1216,9 +1208,23 @@
     });
   }
 
+  function zoneForPosition(x, y) {
+    const zones = state.content?.worldZones || {};
+    const px = Number(x);
+    const py = Number(y);
+    if (Number.isFinite(px) && Number.isFinite(py)) {
+      for (const [id, zone] of Object.entries(zones)) {
+        if (px >= zone.x && px < zone.x + zone.w && py >= zone.y && py < zone.y + zone.h) {
+          return { id, name: zone.name || id };
+        }
+      }
+    }
+    return { id: "world", name: "Jetro City" };
+  }
+
   function showOnlineRoster() {
-    const roomNames = new Map((state.content?.rooms || []).map((room) => [room.id, room.name]));
-    const currentRoom = state.room?.id || state.character?.room_id || "plaza";
+    const currentPos = NS.scene.getState?.() || {};
+    const currentZone = zoneForPosition(currentPos.x, currentPos.y);
     const people = [...(state.onlinePlayers || [])];
     if (state.character && !people.some((player) => player.id === state.character.id)) {
       people.unshift({
@@ -1226,25 +1232,26 @@
         name: state.character.name,
         level: state.character.level,
         division_key: state.character.division_key,
-        room: currentRoom,
+        x: currentPos.x,
+        y: currentPos.y,
       });
     }
     const groups = new Map();
     for (const person of people) {
-      const room = person.room || currentRoom;
-      if (!groups.has(room)) groups.set(room, []);
-      groups.get(room).push(person);
+      const zone = zoneForPosition(person.x, person.y);
+      if (!groups.has(zone.id)) groups.set(zone.id, { name: zone.name, people: [] });
+      groups.get(zone.id).people.push(person);
     }
-    const rooms = [...groups.keys()].sort((a, b) => {
-      if (a === currentRoom) return -1;
-      if (b === currentRoom) return 1;
-      return String(roomNames.get(a) || a).localeCompare(String(roomNames.get(b) || b), "id");
+    const zoneIds = [...groups.keys()].sort((a, b) => {
+      if (a === currentZone.id) return -1;
+      if (b === currentZone.id) return 1;
+      return String(groups.get(a).name).localeCompare(String(groups.get(b).name), "id");
     });
-    const body = `<p class="rpg-muted">${people.length} Roadster terlihat online. Avatar hanya tampil di ruangan yang sama.</p>
+    const body = `<p class="rpg-muted">${people.length} Roadster online di Jetro City. Semua berada di peta yang sama; roster menunjukkan distrik masing-masing.</p>
       <div class="rpg-online-roster">
-        ${rooms.map((room) => `<section class="rpg-card">
-          <h4>${escapeHtml(roomNames.get(room) || room)} ${room === currentRoom ? "? ruanganmu" : ""}</h4>
-          <div class="rpg-online-list">${(groups.get(room) || []).map((person) => `
+        ${zoneIds.map((zoneId) => `<section class="rpg-card">
+          <h4>${escapeHtml(groups.get(zoneId).name)} ${zoneId === currentZone.id ? "? distrikmu" : ""}</h4>
+          <div class="rpg-online-list">${groups.get(zoneId).people.map((person) => `
             <div class="rpg-online-row">
               <span><b>${escapeHtml(person.name || "Roadster")}</b><small>Lv ${Number(person.level) || 1} ? ${escapeHtml(person.division_key || "Central")}</small></span>
               ${person.id === state.character?.id ? '<em class="rpg-chip ok">Kamu</em>' : ""}
@@ -2036,11 +2043,11 @@
       state.settings.sharedWorld = e.target.value !== "rooms";
       saveSettings();
       applySettings();
-      if (state.settings.sharedWorld && state.character?.room_id !== "plaza") {
-        travel("plaza").catch(() => {});
+      if (state.settings.sharedWorld && state.character?.room_id !== "world") {
+        travel("world").catch(() => {});
       }
       NS.ui.toast(
-        state.settings.sharedWorld ? "Plaza bersama aktif. Semua online di Plaza." : "Mode jelajah ruangan aktif.",
+        state.settings.sharedWorld ? "Dunia bersama aktif. Semua online di Jetro City." : "Mode jelajah ruangan aktif.",
         "info",
       );
     });
