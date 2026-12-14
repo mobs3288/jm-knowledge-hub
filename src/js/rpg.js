@@ -52,6 +52,7 @@
     panel: "",
     dailySpin: null,
     dailyPrizes: [],
+    onlinePlayers: [],
   };
 
   let pollTimer = 0;
@@ -481,7 +482,12 @@
   api.bus.addEventListener("realtime:players", (event) => {
     const players = event.detail || [];
     NS.scene.setRemotePlayers(players);
-    NS.ui.setOnlineCount(players.length + 1);
+  });
+  api.bus.addEventListener("realtime:online", (event) => {
+    state.onlinePlayers = Array.isArray(event.detail) ? event.detail : [];
+    const myId = state.character?.id;
+    const hasMe = state.onlinePlayers.some((player) => player.id === myId);
+    NS.ui.setOnlineCount(state.onlinePlayers.length + (hasMe ? 0 : 1));
   });
   api.bus.addEventListener("realtime:emote", (event) => {
     const detail = event.detail || {};
@@ -1147,6 +1153,48 @@
         host = root.querySelector("#guildWarHost");
         drawPhase1();
       },
+    });
+  }
+
+  function showOnlineRoster() {
+    const roomNames = new Map((state.content?.rooms || []).map((room) => [room.id, room.name]));
+    const currentRoom = state.room?.id || state.character?.room_id || "plaza";
+    const people = [...(state.onlinePlayers || [])];
+    if (state.character && !people.some((player) => player.id === state.character.id)) {
+      people.unshift({
+        id: state.character.id,
+        name: state.character.name,
+        level: state.character.level,
+        division_key: state.character.division_key,
+        room: currentRoom,
+      });
+    }
+    const groups = new Map();
+    for (const person of people) {
+      const room = person.room || currentRoom;
+      if (!groups.has(room)) groups.set(room, []);
+      groups.get(room).push(person);
+    }
+    const rooms = [...groups.keys()].sort((a, b) => {
+      if (a === currentRoom) return -1;
+      if (b === currentRoom) return 1;
+      return String(roomNames.get(a) || a).localeCompare(String(roomNames.get(b) || b), "id");
+    });
+    const body = `<p class="rpg-muted">${people.length} Roadster terlihat online. Avatar hanya tampil di ruangan yang sama.</p>
+      <div class="rpg-online-roster">
+        ${rooms.map((room) => `<section class="rpg-card">
+          <h4>${escapeHtml(roomNames.get(room) || room)} ${room === currentRoom ? "? ruanganmu" : ""}</h4>
+          <div class="rpg-online-list">${(groups.get(room) || []).map((person) => `
+            <div class="rpg-online-row">
+              <span><b>${escapeHtml(person.name || "Roadster")}</b><small>Lv ${Number(person.level) || 1} ? ${escapeHtml(person.division_key || "Central")}</small></span>
+              ${person.id === state.character?.id ? '<em class="rpg-chip ok">Kamu</em>' : ""}
+            </div>`).join("")}</div>
+        </section>`).join("")}
+      </div>`;
+    NS.ui.openDialog({
+      title: "Roadster Online",
+      body,
+      actions: [{ label: "Tutup", ghost: true, onClick: NS.ui.closeDialog }],
     });
   }
 
@@ -1872,6 +1920,7 @@
     onEquip: equip,
     onBuy: buy,
     onClaim: claim,
+    onOnlineRoster: showOnlineRoster,
     onExchange: exchange,
     onTrade: trade,
     onSetTitle: setTitle,

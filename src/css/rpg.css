@@ -248,10 +248,23 @@ a { color: var(--rpg-gold-soft); }
   border: 1px solid var(--rpg-line-soft);
   color: var(--rpg-muted);
   font-size: 10.5px;
+  font-family: inherit;
+  cursor: pointer;
   backdrop-filter: blur(8px);
 }
+.rpg-online-pill:hover { border-color: var(--rpg-gold); color: var(--rpg-text); }
+.rpg-online-pill:focus-visible { outline: 2px solid var(--rpg-gold); outline-offset: 2px; }
 .rpg-online-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--rpg-green); box-shadow: 0 0 8px var(--rpg-green); }
 .rpg-online-pill b { color: var(--rpg-text); }
+.rpg-online-roster { display: grid; gap: 9px; }
+.rpg-online-roster .rpg-card { padding: 10px 12px; }
+.rpg-online-roster h4 { margin: 0 0 7px; font-size: 11px; letter-spacing: .2px; }
+.rpg-online-list { display: grid; gap: 5px; }
+.rpg-online-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 8px; border: 1px solid var(--rpg-line-soft); border-radius: 7px; background: rgba(9,17,29,.5); }
+.rpg-online-row > span { min-width: 0; display: grid; }
+.rpg-online-row b { font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rpg-online-row small { font-size: 9px; color: var(--rpg-muted); }
+.rpg-online-row .rpg-chip { flex: 0 0 auto; font-size: 8.5px; }
 .rpg-money-chip {
   display: inline-flex;
   align-items: center;

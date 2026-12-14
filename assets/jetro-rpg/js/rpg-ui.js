@@ -29,7 +29,9 @@
     const el = document.getElementById("hudOnline");
     if (!el) return;
     el.classList.toggle("down", !realtimeOk);
-    el.title = realtimeOk ? "Realtime tersambung" : "Realtime terputus - mencoba menyambung ulang";
+    el.title = realtimeOk
+      ? "Lihat daftar Roadster online ? Realtime tersambung"
+      : "Lihat daftar Roadster online ? Realtime terputus - mencoba menyambung ulang";
     const label = el.querySelector("b");
     if (label) el.innerHTML = `<i></i><b>${label.textContent}</b> ${realtimeOk ? "online" : "reconnecting"}`;
     const dbg = document.getElementById("debugRealtime");
@@ -1471,6 +1473,7 @@
     $("#rpgDrawerScrim").addEventListener("click", closeDrawer);
     $("#drawerLogout").addEventListener("click", () => handlers.onLogout?.());
     $("#hudSettingsBtn").addEventListener("click", () => handlers.onPanel?.("settings"));
+    $("#hudOnline")?.addEventListener("click", () => handlers.onOnlineRoster?.());
     $("#hudPlayerCard").addEventListener("click", () => handlers.onPanel?.("character"));
     $("#chatExpandBtn").addEventListener("click", () => handlers.onPanel?.("chat"));
     $("#rpgTickerClose").addEventListener("click", () => {

@@ -350,6 +350,9 @@
     const weekdaysEl = document.getElementById("calWeekdays");
     const detailEl = document.getElementById("calDetail");
     const monthListEl = document.getElementById("calMonthList");
+    const birthdayListEl = document.getElementById("calBirthdayList");
+    const birthdaySearchEl = document.getElementById("calBirthdaySearch");
+    const birthdayCountEl = document.getElementById("calBirthdayCount");
     const sourceNoteEl = document.getElementById("calSourceNote");
     const liveBadge = document.getElementById("agendaLiveBadge");
     const addBtn = document.getElementById("calAddBtn");
@@ -362,6 +365,18 @@
 
     monthSel.innerHTML = MONTHS_ID.map((name, idx) => `<option value="${idx}">${name}</option>`).join("");
     weekdaysEl.innerHTML = DAYS_ID.map((d, idx) => `<div class="${idx === 0 ? "sun" : ""}">${d}</div>`).join("");
+    birthdaySearchEl?.addEventListener("input", () => renderBirthdayDirectory());
+    birthdayListEl?.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-birthday-date]");
+      if (!button) return;
+      const iso = button.dataset.birthdayDate;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ""))) return;
+      state.year = Number(iso.slice(0, 4));
+      state.month = Number(iso.slice(5, 7)) - 1;
+      state.selectedDate = iso;
+      render();
+      gridEl.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
     setupTime24Pairs();
     if (addBtn) addBtn.hidden = !state.canCreate;
 
@@ -515,6 +530,7 @@
 
       renderDetail();
       renderMonthSummary();
+      renderBirthdayDirectory();
     }
 
     function attendanceDetailsHtml(rows) {
@@ -716,6 +732,61 @@
           `).join("") : '<p class="cal-empty">Tidak ada hari libur atau kegiatan tercatat di bulan ini.</p>'}
         </div>
       `;
+    }
+
+    function daysInMonth(year, monthIndex) {
+      return new Date(year, monthIndex + 1, 0).getDate();
+    }
+
+    function nextBirthdayIso(event) {
+      if (!event || !/^\d{4}-\d{2}-\d{2}$/.test(event.date)) return "";
+      const [, month, day] = event.date.split("-").map(Number);
+      const today = new Date();
+      const todayIso = toIsoDate(today.getFullYear(), today.getMonth(), today.getDate());
+      let year = today.getFullYear();
+      let safeDay = Math.min(day, daysInMonth(year, month - 1));
+      let iso = toIsoDate(year, month - 1, safeDay);
+      if (iso < todayIso) {
+        year += 1;
+        safeDay = Math.min(day, daysInMonth(year, month - 1));
+        iso = toIsoDate(year, month - 1, safeDay);
+      }
+      return iso;
+    }
+
+    function birthdayLabel(iso) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return "";
+      const [, month, day] = iso.split("-").map(Number);
+      return `${day} ${MONTHS_ID[month - 1]}`;
+    }
+
+    function renderBirthdayDirectory() {
+      if (!birthdayListEl) return;
+      const query = String(birthdaySearchEl?.value || "").trim().toLowerCase();
+      const rows = state.events
+        .filter((event) => event.isBirthday && event.date)
+        .map((event) => ({ event, next: nextBirthdayIso(event) }))
+        .filter((row) => row.next)
+        .filter(({ event }) => {
+          if (!query) return true;
+          return [event.title, event.notes, event.organizer, event.category]
+            .join(" ").toLowerCase().includes(query);
+        })
+        .sort((a, b) => a.next.localeCompare(b.next) || a.event.title.localeCompare(b.event.title, "id"));
+      if (birthdayCountEl) birthdayCountEl.textContent = String(rows.length);
+      if (!rows.length) {
+        birthdayListEl.innerHTML = '<p class="cal-empty">Belum ada data ulang tahun yang cocok.</p>';
+        return;
+      }
+      birthdayListEl.innerHTML = rows.map(({ event, next }) => `
+        <button type="button" class="birthday-item" data-birthday-date="${next}" title="Buka ${esc(birthdayLabel(next))}">
+          <span class="birthday-date">${esc(birthdayLabel(next))}</span>
+          <span class="birthday-copy">
+            <b>${esc(event.title)}</b>
+            <small>${event.recurrence && event.recurrence !== "none" ? "Berulang setiap tahun" : "Sekali"}</small>
+          </span>
+          <span class="birthday-arrow" aria-hidden="true">&gt;</span>
+        </button>`).join("");
     }
 
     function readTime24(id, label) {

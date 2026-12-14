@@ -374,9 +374,10 @@ from the picker or **Kelola angkatan**.
   member directory, profile modal.
 - **Division hall** — per-division WebGL portrait corridor (`#divisi/<id>`),
   loaded on first open with a list fallback.
-- **Agenda & Kalender** — shared events, Realtime updates with polling fallback,
+- **Agenda & Kalender** - shared events, Realtime updates with polling fallback,
   recurrence, RSVP, availability, national holidays, separate event location and
-  meeting point. Private to approved members.
+  meeting point. A searchable **Ulang Tahun** directory lists every birthday
+  event by name, sorted by the next occurrence. Private to approved members.
 - **Games** — Bingo Perkenalan with 4×4/6×6 boards, time-based points, and a
   leaderboard.
 - **Angkatan editor** — cohorts, divisions, members, leadership, positions,

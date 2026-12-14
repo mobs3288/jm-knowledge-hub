@@ -217,6 +217,9 @@
     room: "",
     uid: "",
     channel: null,
+    legacy: null,
+    legacyRoom: "",
+    online: new Map(),
     bc: null,
     client: null,
     players: new Map(),
@@ -244,6 +247,7 @@
         bus.dispatchEvent(new CustomEvent("realtime:players", { detail: [] }));
         this.lastTrackAt = Date.now();
         this.channel.track(this.self).catch(() => {});
+        this.connectLegacy(roomId).catch(() => {});
         this.post({ type: "join", player: this.self });
         this.markConnected();
         this.startHeartbeat();
@@ -370,6 +374,7 @@
         bus.dispatchEvent(new CustomEvent("realtime:guild-banner", { detail: payload }));
       });
       channel.on("presence", { event: "sync" }, () => this.syncPresence());
+      this.connectLegacy(roomId).catch(() => {});
       channel.subscribe(async (status) => {
         // A replaced channel can still emit CLOSED after the new channel is
         // already subscribed. Ignore stale callbacks so the UI does not flip
@@ -393,19 +398,29 @@
       this.lastMessageAt = Date.now();
       const state = this.channel.presenceState() || {};
       const seen = new Set();
+      const onlineSeen = new Set();
       for (const key of Object.keys(state)) {
         for (const meta of state[key] || []) {
           const player = meta?.player;
-          if (player && player.room === this.room) { this.upsert(player); seen.add(player.id); }
+          if (!player || !player.id) continue;
+          this.online.set(player.id, { ...player, lastSeen: Date.now() });
+          onlineSeen.add(player.id);
+          if (player.room === this.room) { this.upsert(player); seen.add(player.id); }
         }
       }
-      for (const id of [...this.players.keys()]) {
-        if (!seen.has(id)) this.remove(id);
+      for (const [id, player] of [...this.online]) {
+        if (!onlineSeen.has(id) && Date.now() - Number(player.lastSeen || 0) > 15_000) this.online.delete(id);
       }
+      for (const [id, player] of [...this.players]) {
+        if (!seen.has(id) && Date.now() - Number(player.lastSeen || 0) > 15_000) this.remove(id);
+      }
+      bus.dispatchEvent(new CustomEvent("realtime:online", { detail: [...this.online.values()] }));
     },
 
     upsert(player) {
       if (!player || !player.id || player.id === this.uid) return;
+      this.online.set(player.id, { ...player, lastSeen: Date.now() });
+      bus.dispatchEvent(new CustomEvent("realtime:online", { detail: [...this.online.values()] }));
       if (player.room && player.room !== this.room) return;
       const existing = this.players.get(player.id);
       this.players.set(player.id, {
@@ -421,8 +436,10 @@
     },
 
     remove(id) {
-      if (!this.players.delete(id)) return;
-      bus.dispatchEvent(new CustomEvent("realtime:players", { detail: [...this.players.values()] }));
+      const hadRoomPlayer = this.players.delete(id);
+      const hadOnline = this.online.delete(id);
+      if (hadRoomPlayer) bus.dispatchEvent(new CustomEvent("realtime:players", { detail: [...this.players.values()] }));
+      if (hadOnline) bus.dispatchEvent(new CustomEvent("realtime:online", { detail: [...this.online.values()] }));
     },
 
     receive(message) {
@@ -445,12 +462,52 @@
       }
     },
 
+    buildPayload(message) {
+      return { ...message, from: this.uid, at: Date.now(), room: this.room };
+    },
+
     post(message) {
-      const payload = { ...message, from: this.uid, at: Date.now(), room: this.room };
+      const payload = this.buildPayload(message);
       if (this.bc) this.bc.postMessage(payload);
       if (this.channel) {
         this.channel.send({ type: "broadcast", event: message.type, payload }).catch(() => {});
       }
+      if (this.legacy) {
+        this.legacy.send({ type: "broadcast", event: message.type, payload }).catch(() => {});
+      }
+    },
+
+    async connectLegacy(roomId) {
+      if (this.mode !== "supabase" || !this.client || !roomId) return;
+      if (this.legacyRoom === roomId && this.legacy && this.legacy.state === "joined") return;
+      const old = this.legacy;
+      this.legacy = null;
+      this.legacyRoom = roomId;
+      if (old) {
+        try { await withTimeout(old.unsubscribe(), 800); } catch (e) {}
+        try { await withTimeout(this.client.removeChannel(old), 1000); } catch (e) {}
+      }
+      if (this.mode !== "supabase" || !this.client || this.legacyRoom !== roomId) return;
+      const legacy = this.client.channel("rpg:room:" + roomId, {
+        config: { broadcast: { self: false, ack: false } },
+      });
+      this.legacy = legacy;
+      legacy.on("broadcast", { event: "state" }, (payload) => {
+        if (payload?.player) this.upsert(payload.player);
+      });
+      legacy.on("broadcast", { event: "join" }, (payload) => {
+        if (payload?.player) this.upsert(payload.player);
+      });
+      legacy.on("broadcast", { event: "leave" }, (payload) => {
+        if (payload?.id) this.remove(payload.id);
+      });
+      legacy.subscribe((status) => {
+        if (status !== "SUBSCRIBED") return;
+        const self = this.self || {};
+        const payload = this.buildPayload({ type: "join", player: self });
+        legacy.send({ type: "broadcast", event: "join", payload }).catch(() => {});
+        legacy.send({ type: "broadcast", event: "state", payload: this.buildPayload({ type: "state", player: self }) }).catch(() => {});
+      });
     },
 
     sendState(player, force = false) {
@@ -541,6 +598,13 @@
         try { this.bc.close(); } catch (e) {}
       }
       this.bc = null;
+      if (this.legacy) {
+        const old = this.legacy;
+        this.legacy = null;
+        try { await withTimeout(old.unsubscribe(), 800); } catch (e) {}
+        try { if (this.client) await withTimeout(this.client.removeChannel(old), 1000); } catch (e) {}
+      }
+      this.legacyRoom = "";
       if (this.channel) {
         const old = this.channel;
         this.channel = null;
@@ -548,8 +612,10 @@
         try { if (this.client) await withTimeout(this.client.removeChannel(old), 1500); } catch (e) {}
       }
       this.players.clear();
+      this.online.clear();
       this.room = "";
       bus.dispatchEvent(new CustomEvent("realtime:players", { detail: [] }));
+      bus.dispatchEvent(new CustomEvent("realtime:online", { detail: [] }));
     },
   };
 
