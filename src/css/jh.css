@@ -377,21 +377,35 @@ button{font-family:inherit}
 .cal-item .cal-badge{font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.35px;padding:2px 6px;border-radius:999px;background:var(--panel-2);color:var(--muted)}
 .cal-item .cal-badge.birthday{background:#ffe6f0;color:#a61b5a}
 .cal-item .cal-badge.unavailable{background:#fdecea;color:#b42318}
-.birthday-directory{border-color:#f0c2d5;background:linear-gradient(180deg,#fff8fb,var(--panel-2))}
-.birthday-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
-.birthday-head b{font-size:14px;color:#a61b5a}
-.birthday-count{min-width:24px;padding:2px 7px;border-radius:999px;background:#ffe6f0;color:#a61b5a;font-size:11px;font-weight:800;text-align:center}
-.birthday-search{display:block;margin-bottom:8px}
-.birthday-search input{width:100%;padding:8px 10px;border:1px solid #f0c2d5;border-radius:8px;background:#fff;color:var(--text);font:13px var(--font)}
-.birthday-search input:focus{outline:2px solid #f3a7c4;outline-offset:1px}
-.birthday-list{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto;padding-right:2px}
-.birthday-item{display:flex;align-items:center;gap:8px;width:100%;padding:8px 9px;border:1px solid #f0c2d5;border-radius:9px;background:#fff;color:var(--text);text-align:left;cursor:pointer}
+.birthday-directory{
+  margin-top:14px;padding:12px 14px;border:1px solid #f0c2d5;border-radius:12px;
+  background:linear-gradient(180deg,#fff8fb,var(--panel-2));
+}
+.birthday-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:9px}
+.birthday-head b{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:#a61b5a}
+.birthday-dot{width:8px;height:8px;border-radius:50%;background:#d6337a;display:inline-block;flex:0 0 auto}
+.birthday-count{min-width:22px;padding:2px 7px;border-radius:999px;background:#ffe6f0;color:#a61b5a;font-size:10.5px;font-weight:800;text-align:center}
+.birthday-head input{
+  width:min(280px,100%);padding:7px 9px;border:1px solid #f0c2d5;border-radius:8px;
+  background:#fff;color:var(--text);font:12px var(--font);
+}
+.birthday-head input:focus{outline:2px solid #f3a7c4;outline-offset:1px}
+.birthday-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(235px,100%),1fr));gap:5px}
+.birthday-item{
+  min-width:0;display:flex;align-items:center;gap:7px;width:100%;padding:5px 8px;border:1px solid #f0c2d5;
+  border-radius:7px;background:#fff;color:var(--text);text-align:left;cursor:pointer;
+}
 .birthday-item:hover,.birthday-item:focus-visible{border-color:#d6337a;background:#fff4f9;outline:none}
-.birthday-date{flex:0 0 58px;font-size:11.5px;font-weight:800;color:#a61b5a;font-variant-numeric:tabular-nums}
+.birthday-date{flex:0 0 52px;font-size:10.5px;font-weight:800;color:#a61b5a;font-variant-numeric:tabular-nums}
 .birthday-copy{min-width:0;flex:1}
-.birthday-copy b{display:block;font-size:12.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.birthday-copy small{display:block;font-size:10.5px;line-height:1.35;color:var(--muted)}
-.birthday-arrow{flex:0 0 auto;color:#d6337a;font-size:16px;font-weight:800}
+.birthday-copy b{display:block;font-size:11.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.birthday-copy small{display:block;font-size:9.5px;line-height:1.3;color:var(--muted)}
+.birthday-arrow{flex:0 0 auto;color:#d6337a;font-size:14px;font-weight:800}
+@media (max-width:640px){
+  .birthday-head{align-items:flex-start}
+  .birthday-head input{width:100%}
+  .birthday-list{grid-template-columns:minmax(0,1fr)}
+}
 .agenda-form-hint{margin:0;font-size:11px;line-height:1.5;color:var(--muted);background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 20%,transparent);border-radius:8px;padding:7px 9px}
 .agenda-field-hint{display:block;margin-top:5px;font-size:10.5px;line-height:1.45;color:var(--muted)}
 .agenda-person-picker{position:relative}
