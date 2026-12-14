@@ -1053,6 +1053,22 @@ def generate_audio(manifest: dict):
     emote = _mix(_tone(659, 0.07, 0.18), [0] * int(SAMPLE_RATE * 0.06) + _tone(880, 0.10, 0.18))
     _write_wav("audio/effects/emote.wav", emote, manifest, "Emote")
 
+    # Original birthday fanfare (no copyrighted recording or sample).
+    birthday_notes = [
+        (523, 0.24), (659, 0.24), (784, 0.24), (1047, 0.50), (0, 0.08),
+        (880, 0.20), (784, 0.20), (659, 0.20), (784, 0.56), (0, 0.08),
+        (698, 0.22), (784, 0.22), (880, 0.22), (1047, 0.58), (0, 0.08),
+        (1175, 0.20), (1047, 0.20), (880, 0.20), (784, 0.72), (0, 0.10),
+    ]
+    birthday = []
+    for freq, dur in birthday_notes:
+        if not freq:
+            birthday.extend([0] * int(SAMPLE_RATE * dur))
+            continue
+        birthday.extend(_tone(freq, dur, 0.22, "square"))
+        birthday.extend([0] * int(SAMPLE_RATE * 0.035))
+    _write_wav("audio/effects/birthday.wav", birthday, manifest, "Birthday celebration jingle")
+
     # ambient loops: quiet synthetic city / room tone, no copyrighted samples
     for name, base, noise_vol, dur, extra in [
         ("city", 96, 0.035, 10.0, [220, 330]),

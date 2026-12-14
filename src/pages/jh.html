@@ -425,7 +425,7 @@
                 <b><i class="birthday-dot" aria-hidden="true"></i>Ulang Tahun <span class="birthday-count" id="calBirthdayCount">0</span></b>
                 <input type="search" id="calBirthdaySearch" placeholder="Cari nama anggota..." aria-label="Cari ulang tahun berdasarkan nama anggota" autocomplete="off">
               </div>
-              <div class="birthday-list" id="calBirthdayList"></div>
+              <div class="birthday-list" id="calBirthdayList" hidden></div>
             </div>
           </div>
           <aside class="cal-side">
@@ -784,6 +784,27 @@
   </div>
 </dialog>
 
+<dialog class="agenda-dialog birthday-dialog" id="birthdayDialog" aria-labelledby="birthdayDialogTitle">
+  <div class="agenda-dialog-inner">
+    <div class="agenda-dialog-head">
+      <div>
+        <div class="eyebrow">Ulang Tahun</div>
+        <h2 id="birthdayDialogTitle">Ulang tahun</h2>
+      </div>
+      <button type="button" class="btn-mini" id="birthdayDialogClose" aria-label="Tutup">?</button>
+    </div>
+    <div class="birthday-modal-body">
+      <div class="birthday-modal-date" id="birthdayDialogDate"></div>
+      <p class="birthday-modal-meta" id="birthdayDialogMeta"></p>
+      <p class="birthday-modal-notes" id="birthdayDialogNotes" hidden></p>
+      <p class="birthday-wish" id="birthdayDialogWish"></p>
+    </div>
+    <div class="agenda-form-actions">
+      <button type="button" class="btn-soft" id="birthdayDialogDone">Tutup</button>
+    </div>
+  </div>
+</dialog>
+
 <div class="bingo-overlay" id="bingoModal" hidden>
   <div class="bingo-shell" role="dialog" aria-modal="true" aria-labelledby="bingoTitle">
     <header class="bingo-head">
@@ -876,7 +897,7 @@
 <script src="assets/angkatan-editor.js" defer></script>
 <script src="assets/jetro-hero.js" defer></script>
 <script src="assets/leaders-story.js" defer></script>
-<script src="assets/agenda-calendar.js?v=20261214-birthday-search" defer></script>
+<script src="assets/agenda-calendar.js?v=20261214-birthday-final" defer></script>
 <script src="assets/bingo.js" defer></script>
 <script src="assets/announcements-core.js"></script>
 <!-- @inline src/js/jh.js -->

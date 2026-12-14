@@ -201,6 +201,22 @@ assert.ok(jh.includes('id="evBirthdayPersonSearch"'), "birthday creation needs a
 assert.ok(jh.includes('id="evBirthdayPersonWrap"'), "the birthday member picker needs its wrapper");
 assert.ok(jh.includes("🎂 Ulang Tahun"), "birthday category must be available");
 assert.ok(jh.includes("Agenda privat"), "agenda must explain that it is private to authenticated members");
+assert.ok(jh.includes('id="calBirthdaySearch"'), "agenda needs a birthday name search");
+assert.ok(jh.includes('id="calBirthdayList"'), "agenda needs a birthday result list");
+assert.ok(jh.includes('id="birthdayDialog"'), "birthday results need a detail modal");
+const birthdayGlobal = fs.readFileSync(path.join(ROOT, "assets", "birthday-celebration.js"), "utf8");
+const adminHtml = fs.readFileSync(path.join(ROOT, "src", "pages", "admin.html"), "utf8");
+const adminJs = fs.readFileSync(path.join(ROOT, "src", "js", "admin.js"), "utf8");
+assert.ok(birthdayGlobal.includes("happy-birthday.m4a"), "the global celebration must use the owner-provided birthday song");
+assert.ok(fs.existsSync(path.join(ROOT, "assets/jetro-rpg/audio/effects/happy-birthday.m4a")), "the birthday song file must exist");
+assert.ok(birthdayGlobal.includes("window.JetroBirthday"), "the global celebration must expose a browser API");
+assert.ok(birthdayGlobal.includes("preview:"), "the global celebration needs an admin preview trigger");
+assert.ok(birthdayGlobal.includes("SHOWN_KEY") && birthdayGlobal.includes("started_at"), "the celebration must be shown only once per login");
+assert.ok(agendaJs.includes("openBirthdayModal"), "birthday results must open the modal");
+assert.ok(agendaJs.includes("randomBirthdayWish"), "birthday wishes must be random");
+assert.ok(agendaJs.includes("birthdayListEl.hidden = true"), "the birthday list must stay hidden until searched");
+assert.ok(adminHtml.includes('id="testBirthdayBtn"'), "Admin Hub needs an admin-only birthday test trigger");
+assert.ok(adminJs.includes("JetroBirthday.preview"), "Admin Hub must call the birthday preview");
 assert.ok(!jh.includes("Cari cepat"), "the Roadster quick-search section must be removed");
 assert.ok(!jh.includes("roadsterLookup"), "the Roadster quick-search wiring must be removed");
 

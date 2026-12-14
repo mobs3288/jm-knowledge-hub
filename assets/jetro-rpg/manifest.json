@@ -5700,6 +5700,16 @@
       "usage": "Emote"
     },
     {
+      "key": "birthday",
+      "file": "audio/effects/birthday.wav",
+      "category": "audio",
+      "duration": 5.84,
+      "loop": false,
+      "original": true,
+      "version": 1,
+      "usage": "Birthday celebration jingle"
+    },
+    {
       "key": "city",
       "file": "audio/ambient/city.wav",
       "category": "audio",

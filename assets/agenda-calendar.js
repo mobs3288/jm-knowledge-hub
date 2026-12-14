@@ -320,6 +320,17 @@
     if (!sess || !sess.access_token) return;
     root.dataset.agendaReady = "1";
 
+    const BIRTHDAY_WISHES = [
+      "Semoga panjang umur, sehat selalu, dan setiap langkahmu dimudahkan.",
+      "Semoga tahun ini penuh tawa, rezeki, dan petualangan seru di Jetro City.",
+      "Semoga semua impianmu pelan-pelan terwujud, satu perjalanan dalam satu waktu.",
+      "Semoga harimu semanis kue ulang tahun dan seterang lampu kota Jetro.",
+      "Semoga dikelilingi orang-orang baik, kabar baik, dan jalan tol yang lancar.",
+      "Semoga tahun baru usiamu membawa keberanian, kebahagiaan, dan banyak cerita.",
+      "Semoga sehat, bahagia, dan makin bersinar di divisi maupun di Roadster.",
+      "Semoga rezekinya lancar, hatinya tenang, dan petualangannya seru.",
+    ];
+    const randomBirthdayWish = () => BIRTHDAY_WISHES[Math.floor(Math.random() * BIRTHDAY_WISHES.length)];
     const now = new Date();
     const todayIso = toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
     const uid = String(sess.uid || "");
@@ -367,15 +378,14 @@
     weekdaysEl.innerHTML = DAYS_ID.map((d, idx) => `<div class="${idx === 0 ? "sun" : ""}">${d}</div>`).join("");
     birthdaySearchEl?.addEventListener("input", () => renderBirthdayDirectory());
     birthdayListEl?.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-birthday-date]");
+      const button = event.target.closest("[data-birthday-id]");
       if (!button) return;
-      const iso = button.dataset.birthdayDate;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ""))) return;
-      state.year = Number(iso.slice(0, 4));
-      state.month = Number(iso.slice(5, 7)) - 1;
-      state.selectedDate = iso;
-      render();
-      gridEl.scrollIntoView({ behavior: "smooth", block: "center" });
+      openBirthdayModal(button.dataset.birthdayId);
+    });
+    document.getElementById("birthdayDialogClose")?.addEventListener("click", closeBirthdayModal);
+    document.getElementById("birthdayDialogDone")?.addEventListener("click", closeBirthdayModal);
+    document.getElementById("birthdayDialog")?.addEventListener("click", (event) => {
+      if (event.target === event.currentTarget) closeBirthdayModal();
     });
     setupTime24Pairs();
     if (addBtn) addBtn.hidden = !state.canCreate;
@@ -770,17 +780,19 @@
         .sort((a, b) => a.next.localeCompare(b.next) || a.event.title.localeCompare(b.event.title, "id"));
       if (birthdayCountEl) birthdayCountEl.textContent = String(allRows.length);
       if (!query) {
-        birthdayListEl.innerHTML = `<p class="cal-empty">Ketik nama anggota untuk mencari dari ${allRows.length} data ulang tahun.</p>`;
+        birthdayListEl.innerHTML = "";
+        birthdayListEl.hidden = true;
         return;
       }
       const rows = allRows.filter(({ event }) => [event.title, event.notes, event.organizer, event.category]
         .join(" ").toLowerCase().includes(query));
+      birthdayListEl.hidden = false;
       if (!rows.length) {
         birthdayListEl.innerHTML = '<p class="cal-empty">Belum ada data ulang tahun yang cocok.</p>';
         return;
       }
       birthdayListEl.innerHTML = rows.map(({ event, next }) => `
-        <button type="button" class="birthday-item" data-birthday-date="${next}" title="Buka ${esc(birthdayLabel(next))}">
+        <button type="button" class="birthday-item" data-birthday-id="${esc(event.id)}" title="Buka ulang tahun">
           <span class="birthday-date">${esc(birthdayLabel(next))}</span>
           <span class="birthday-copy">
             <b>${esc(event.title)}</b>
@@ -788,6 +800,42 @@
           </span>
           <span class="birthday-arrow" aria-hidden="true">&gt;</span>
         </button>`).join("");
+    }
+
+    function openBirthdayModal(eventId) {
+      const event = state.events.find((item) => item.id === eventId);
+      if (!event) return;
+      const dialog = document.getElementById("birthdayDialog");
+      if (!dialog) return;
+      const next = nextBirthdayIso(event);
+      const title = document.getElementById("birthdayDialogTitle");
+      const date = document.getElementById("birthdayDialogDate");
+      const meta = document.getElementById("birthdayDialogMeta");
+      const notes = document.getElementById("birthdayDialogNotes");
+      if (title) title.textContent = event.title || "Ulang Tahun";
+      if (date) date.textContent = next ? formatReadableDate(next) : "Tanggal belum diisi";
+      if (meta) {
+        meta.textContent = [
+          event.recurrence && event.recurrence !== "none" ? "Berulang setiap tahun" : "Sekali",
+          event.organizer ? `Anggota: ${event.organizer}` : "",
+          event.category || "",
+        ].filter(Boolean).join(" | ");
+      }
+      if (notes) {
+        notes.hidden = !event.notes;
+        notes.textContent = event.notes || "";
+      }
+      const wish = document.getElementById("birthdayDialogWish");
+      if (wish) wish.textContent = randomBirthdayWish();
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.hidden = false;
+    }
+
+    function closeBirthdayModal() {
+      const dialog = document.getElementById("birthdayDialog");
+      if (!dialog) return;
+      if (typeof dialog.close === "function") dialog.close();
+      else dialog.hidden = true;
     }
 
     function readTime24(id, label) {

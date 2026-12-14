@@ -1841,6 +1841,14 @@
 
   $("#logoutBtn")?.addEventListener("click", logout);
   $("#deniedLogout")?.addEventListener("click", logout);
+  $("#testBirthdayBtn")?.addEventListener("click", () => {
+    if (window.JetroBirthday?.preview) {
+      window.JetroBirthday.preview();
+    } else {
+      $("#notice").hidden = false;
+      $("#notice").textContent = "Birthday celebration script belum termuat. Muat ulang halaman.";
+    }
+  });
 
   $("#linkDialog")?.addEventListener("click", (e) => {
     if (e.target.id === "linkDialog") $("#linkDialog").close();

@@ -156,7 +156,7 @@ def build_site(cfg: dict) -> Path:
     meta = {
         "title": "Jetro Knowledge Hub",
         "subtitle": "Jetro Learning Knowledge Platform",
-        "version": "2.12.3",
+        "version": "2.14.0",
         "env": cfg["env"],
         "builtAt": datetime.datetime.now().isoformat(),
         "description": (
@@ -190,6 +190,11 @@ def build_site(cfg: dict) -> Path:
 
     for page in PAGES:
         html = render_page(f"pages/{page}", context)
+        if "</body>" in html and "birthday-celebration.js" not in html:
+            html = html.replace(
+                "</body>",
+                f'<script src="assets/birthday-celebration.js?v={meta["version"]}" defer></script>\n</body>',
+            )
         (DIST / page).write_text(html, encoding="utf-8")
 
     _copy_assets()

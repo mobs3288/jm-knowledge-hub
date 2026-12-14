@@ -193,11 +193,18 @@ test("built pages keep their critical ids and navigation", () => {
   assert.ok(rpg.includes('id="toolbarDailyBadge"'));
   assert.ok(rpg.includes('data-panel="daily"'));
   assert.equal(rpg.includes("components/sidebar.html"), false, "JETRO RPG is a full-screen game shell");
+
+  for (const page of ["index.html", "jh.html", "capsule.html", "runner.html", "runner-share.html", "whistle.html", "whistle-app.html", "rpg.html", "admin.html"]) {
+    assert.ok(readDist(page).includes("assets/birthday-celebration.js"), `${page} must load the global birthday celebration`);
+  }
+  assert.ok(admin.includes('id="testBirthdayBtn"'), "Admin Hub needs the birthday test button");
+  const adminRuntime = fs.readFileSync(path.join(ROOT, "src", "js", "admin.js"), "utf8");
+  assert.ok(adminRuntime.includes("JetroBirthday.preview"), "Admin Hub must invoke the birthday preview");
 });
 
 test("build output has deployable admin assets and env config", () => {
   ensureDist();
-  for (const file of ["css/admin.css", "js/admin.js", "css/capsule.css", "js/capsule.js", "assets/time-capsule.js", "assets/time-capsule-admin.js", "env-config.js", "assets/whistle-core.js", "assets/angkatan.js", "assets/agenda-calendar.js", "assets/runner/runner-core.js", "assets/runner/tracking-contract.js", "assets/runner/native-provider.js", "assets/runner/runner-map.js", "assets/runner/runner-realtime.js", "assets/runner/runner-share-card.js", "assets/announcements-core.js", "css/rpg.css", "js/rpg.js", "assets/jetro-rpg/audio/music/roadster_theme.wav", "assets/jetro-rpg/audio/source/roadster_custom.midi", "assets/jetro-rpg/js/rpg-api.js", "assets/jetro-rpg/js/rpg-avatar.js", "assets/jetro-rpg/js/rpg-scene.js", "assets/jetro-rpg/js/rpg-ui.js", "assets/jetro-rpg/js/rpg-audio.js", "assets/jetro-rpg/rpg-admin.js", "assets/jetro-rpg/content.json", "assets/jetro-rpg/manifest.json", "assets/jetro-rpg/brand/jasa-marga-emblem.png", "assets/jetro-rpg/vendor/phaser.min.js", "assets/jetro-rpg/vendor/supabase.js"]) {
+  for (const file of ["css/admin.css", "js/admin.js", "css/capsule.css", "js/capsule.js", "assets/time-capsule.js", "assets/time-capsule-admin.js", "env-config.js", "assets/whistle-core.js", "assets/angkatan.js", "assets/agenda-calendar.js", "assets/birthday-celebration.js", "assets/jetro-rpg/audio/effects/happy-birthday.m4a", "assets/runner/runner-core.js", "assets/runner/tracking-contract.js", "assets/runner/native-provider.js", "assets/runner/runner-map.js", "assets/runner/runner-realtime.js", "assets/runner/runner-share-card.js", "assets/announcements-core.js", "css/rpg.css", "js/rpg.js", "assets/jetro-rpg/audio/music/roadster_theme.wav", "assets/jetro-rpg/audio/source/roadster_custom.midi", "assets/jetro-rpg/js/rpg-api.js", "assets/jetro-rpg/js/rpg-avatar.js", "assets/jetro-rpg/js/rpg-scene.js", "assets/jetro-rpg/js/rpg-ui.js", "assets/jetro-rpg/js/rpg-audio.js", "assets/jetro-rpg/rpg-admin.js", "assets/jetro-rpg/content.json", "assets/jetro-rpg/manifest.json", "assets/jetro-rpg/brand/jasa-marga-emblem.png", "assets/jetro-rpg/vendor/phaser.min.js", "assets/jetro-rpg/vendor/supabase.js"]) {
     assert.ok(fs.existsSync(path.join(DIST, file)), `dist/${file} must be built`);
   }
   const envConfig = fs.readFileSync(path.join(DIST, "env-config.js"), "utf8");
